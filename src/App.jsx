@@ -34,10 +34,11 @@ function parseSocialEmbed(url) {
   const ytMatch = raw.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/|live\/|v\/))([a-zA-Z0-9_-]{11})/);
   if (ytMatch) {
     const vid = ytMatch[1];
+    const origin = typeof window !== "undefined" ? encodeURIComponent(window.location.origin) : "";
     return {
       type: "youtube",
       videoId: vid,
-      src: `https://www.youtube.com/embed/${vid}?autoplay=1&mute=1&controls=0&rel=0&modestbranding=1&iv_load_policy=3&playsinline=1&loop=1&playlist=${vid}&enablejsapi=1`
+      src: `https://www.youtube.com/embed/${vid}?autoplay=1&mute=1&controls=0&rel=0&modestbranding=1&iv_load_policy=3&playsinline=1&loop=1&playlist=${vid}&enablejsapi=1&origin=${origin}`
     };
   }
   const gdMatch = raw.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?id=)([a-zA-Z0-9_-]+)/);
@@ -557,7 +558,7 @@ function Screens({ data, reload }) {
   const [pending, setPending] = useState([]);
   const [open, setOpen] = useState(false);
   const [editId, setEditId] = useState(null);
-  const [form, setForm] = useState({ name: "", areaId: "", shortCode: "", orientation: "landscape", fitMode: "contain", groupTag: "" });
+  const [form, setForm] = useState({ name: "", areaId: "", shortCode: "", orientation: "landscape", fitMode: "contain", groupTag: "", screenType: "Smart TV / Fire TV", volume: 85 });
 
   async function loadPending() {
     try { setPending(await api("/pair/pending")); } catch { setPending([]); }
@@ -579,7 +580,7 @@ function Screens({ data, reload }) {
 
   function openNew() {
     setEditId(null);
-    setForm({ name: "", areaId: "", shortCode: String(data.screens.length + 1), orientation: "landscape", fitMode: "contain", groupTag: "" });
+    setForm({ name: "", areaId: "", shortCode: String(data.screens.length + 1), orientation: "landscape", fitMode: "contain", groupTag: "", screenType: "Smart TV / Fire TV", volume: 85 });
     setOpen(true);
   }
 
@@ -591,7 +592,9 @@ function Screens({ data, reload }) {
       shortCode: sc.shortCode || "",
       orientation: sc.orientation || "landscape",
       fitMode: sc.fitMode || "contain",
-      groupTag: sc.groupTag || ""
+      groupTag: sc.groupTag || "",
+      screenType: sc.screenType || "Smart TV / Fire TV",
+      volume: sc.volume !== undefined ? Number(sc.volume) : 85
     });
     setOpen(true);
   }
@@ -608,6 +611,8 @@ function Screens({ data, reload }) {
           orientation: form.orientation,
           fitMode: form.fitMode,
           groupTag: form.groupTag.trim(),
+          screenType: form.screenType || "Smart TV / Fire TV",
+          volume: Number(form.volume ?? 85),
           status: "offline",
           lastSeen: null,
           playlistId: null,
@@ -697,6 +702,25 @@ function Screens({ data, reload }) {
                 </select>
               </div>
 
+              <div style={{ marginBottom: "10px", background: "#f8fafc", padding: "6px 8px", borderRadius: "6px", border: "1px solid #e2e8f0" }}>
+                <div style={{ display: "flex", justifyContent: "space-between", fontSize: "11px", fontWeight: "bold", color: "#334155", marginBottom: "3px" }}>
+                  <span>🔊 Audio Volume:</span>
+                  <span style={{ color: "#2563eb" }}>{screen.volume !== undefined ? screen.volume : 85}%</span>
+                </div>
+                <input
+                  type="range"
+                  min="0"
+                  max="100"
+                  value={screen.volume !== undefined ? screen.volume : 85}
+                  onChange={async (e) => {
+                    const v = Number(e.target.value);
+                    await api("/set-volume", { method: "POST", body: JSON.stringify({ target: "SCREEN", screenId: screen.id, volume: v }) });
+                    await reload();
+                  }}
+                  style={{ width: "100%", cursor: "pointer" }}
+                />
+              </div>
+
               <div style={{ display: "flex", gap: "6px" }}>
                 <button onClick={() => window.open(shortUrl, "_blank", "noopener,noreferrer")} style={{ flex: 1, padding: "6px", background: "#10b981", color: "#fff", border: "none", borderRadius: "4px", cursor: "pointer", fontSize: "12px" }}>
                   ▶ Play TV
@@ -744,6 +768,24 @@ function Screens({ data, reload }) {
               <option value="">Select Area</option>
               {data.areas.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
             </select>
+          </div>
+          <div style={{ marginBottom: "15px", background: "#f8fafc", padding: "10px", borderRadius: "6px", border: "1px solid #cbd5e1" }}>
+            <label style={{ display: "block", fontSize: "13px", fontWeight: "bold", marginBottom: "6px" }}>
+              🔊 TV / LED Screen Audio Volume: <span style={{ color: "#2563eb" }}>{form.volume}%</span>
+            </label>
+            <input
+              type="range"
+              min="0"
+              max="100"
+              value={form.volume}
+              onChange={e => setForm({ ...form, volume: Number(e.target.value) })}
+              style={{ width: "100%" }}
+            />
+            <div style={{ display: "flex", justifyContent: "space-between", fontSize: "11px", color: "#64748b" }}>
+              <span>0% (Mute)</span>
+              <span>50% (Indoor)</span>
+              <span>100% (Outdoor LED / Airport)</span>
+            </div>
           </div>
           <button className="btn" onClick={saveScreen} style={{ width: "100%", padding: "10px", background: "#2563eb", color: "#fff", border: "none", borderRadius: "6px" }}>Save TV</button>
         </Modal>
@@ -1557,6 +1599,57 @@ function LedWallsAndDthCenter({ data, reload }) {
       <p style={{ margin: "0 0 18px", fontSize: "13px", color: "#64748b" }}>
         ఇంటి దగ్గర నుండే తిరుపతి, హైదరాబాద్ ఎయిర్‌పోర్ట్ రోడ్స్, పెట్రోల్ బంక్స్ లోని పెద్ద LED స్క్రీన్స్ మరియు Tata Play, Sun Direct, JioTV సెటప్‌లలో మన యాడ్స్ & లైవ్ స్ట్రీమింగ్ ఆపరేట్ చేయండి.
       </p>
+
+      {/* MASTER & OUTDOOR LED / TV VOLUME CONTROLLER */}
+      <div style={{ background: "#f0fdf4", border: "2px solid #16a34a", padding: "16px", borderRadius: "10px", marginBottom: "20px" }}>
+        <h3 style={{ margin: "0 0 8px", color: "#166534", fontSize: "16px" }}>🔊 Audio Volume Control (All TVs, Airport Roads & Petrol Bunks Outdoor LED Screens)</h3>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "12px", alignItems: "end" }}>
+          <div>
+            <label style={{ display: "block", fontSize: "12px", fontWeight: "bold", marginBottom: "4px" }}>Select TV / LED Screen Target</label>
+            <select id="volTargetSel" defaultValue="ALL" style={{ width: "100%", padding: "9px", borderRadius: "6px", border: "1px solid #86efac" }}>
+              <option value="ALL">📡 ALL TVs & Outdoor LED Screens ({data.screens.length})</option>
+              {uniqueGroups.map(g => <option key={g} value={`GROUP:${g}`}>📍 Group / Area: {g}</option>)}
+              {data.screens.map(s => <option key={s.id} value={`SCREEN:${s.id}`}>📺 {s.name} (Current: {s.volume ?? 85}%)</option>)}
+            </select>
+          </div>
+
+          <div>
+            <label style={{ display: "block", fontSize: "12px", fontWeight: "bold", marginBottom: "4px" }}>
+              Set Sound Level (0% Mute — 100% Full Loud)
+            </label>
+            <div style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
+              {[0, 25, 50, 75, 100].map(pct => (
+                <button
+                  key={pct}
+                  type="button"
+                  onClick={async () => {
+                    const sel = document.getElementById("volTargetSel")?.value || "ALL";
+                    const body = sel.startsWith("SCREEN:")
+                      ? { target: "SCREEN", screenId: sel.slice(7), volume: pct }
+                      : { target: sel, volume: pct };
+                    await api("/set-volume", { method: "POST", body: JSON.stringify(body) });
+                    alert(`🔊 సౌండ్ స్థాయి ${pct}% కు సెట్ చేయబడింది!`);
+                    await reload();
+                  }}
+                  style={{
+                    flex: 1,
+                    padding: "8px 6px",
+                    background: pct === 0 ? "#fee2e2" : pct === 100 ? "#16a34a" : "#dcfce7",
+                    color: pct === 0 ? "#b91c1c" : pct === 100 ? "#fff" : "#166534",
+                    border: "1px solid #86efac",
+                    borderRadius: "6px",
+                    fontWeight: "bold",
+                    cursor: "pointer",
+                    fontSize: "12px"
+                  }}
+                >
+                  {pct === 0 ? "🔇 0%" : `🔊 ${pct}%`}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
 
       {/* DTH / IPTV / Outdoor LED Live Stream Controller */}
       <div style={{ background: "#eff6ff", border: "2px solid #2563eb", padding: "18px", borderRadius: "10px", marginBottom: "22px" }}>
@@ -3061,9 +3154,20 @@ function getPlayerScreenId() {
 }
 
 function PlayerMode({ screenId }) {
-  const [state, setState] = useState({ loading: true, error: "", screen: null, playlist: null, ads: [], tickers: [], brandSettings: {} });
+  const [state, setState] = useState({ loading: true, error: "", screen: null, playlist: null, ads: [], tickers: [], brandSettings: {}, volume: 85 });
   const [index, setIndex] = useState(0);
   const [muted, setMuted] = useState(false);
+
+  // Unlock browser Web AudioContext automatically when player opens
+  useEffect(() => {
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (AudioCtx) {
+        const ctx = new AudioCtx();
+        if (ctx.state === "suspended") ctx.resume().catch(() => {});
+      }
+    } catch {}
+  }, []);
   const [clockStr, setClockStr] = useState("");
 
   useEffect(() => {
@@ -3082,7 +3186,14 @@ function PlayerMode({ screenId }) {
       const result = await api(`/tv/${encodeURIComponent(screenId)}/player`);
       const ads = Array.isArray(result.ads) ? result.ads : Array.isArray(result.playlist?.ads) ? result.playlist.ads : [];
       const tickers = Array.isArray(result.tickers) ? result.tickers : [];
-      setState({ loading: false, error: "", screen: result.screen || null, playlist: result.playlist || null, ads, tickers, brandSettings: result.brandSettings || {} });
+      const vol = result.effectiveVolume !== undefined
+        ? Number(result.effectiveVolume)
+        : result.screen?.volume !== undefined
+        ? Number(result.screen.volume)
+        : result.brandSettings?.masterVolume !== undefined
+        ? Number(result.brandSettings.masterVolume)
+        : 85;
+      setState({ loading: false, error: "", screen: result.screen || null, playlist: result.playlist || null, ads, tickers, brandSettings: result.brandSettings || {}, volume: vol });
     } catch (err) {
       setState(curr => ({ ...curr, loading: false, error: err.message || "Failed to load TV ads." }));
     }
@@ -3155,7 +3266,8 @@ function PlayerMode({ screenId }) {
           key={`${currentAd.id}_${index}`}
           ad={currentAd}
           fitMode={fitMode}
-          muted={muted}
+          volume={state.volume}
+          muted={muted || state.volume === 0}
           onForceMute={() => setMuted(true)}
           onFinished={goNext}
         />
@@ -3225,7 +3337,10 @@ function PlayerMode({ screenId }) {
   );
 }
 
-function PlayerAd({ ad, fitMode, muted, onForceMute, onFinished }) {
+function PlayerAd({ ad, fitMode, volume = 85, muted, onForceMute, onFinished }) {
+  const safeVol = Math.max(0, Math.min(100, Number(volume ?? 85)));
+  const shouldMute = Boolean(muted || safeVol === 0);
+
   const isUrlItem = Boolean(
     ad.isSocial ||
     ad.fileType === "social/stream" ||
@@ -3283,6 +3398,20 @@ function PlayerAd({ ad, fitMode, muted, onForceMute, onFinished }) {
     } catch {}
   }
 
+  // Continuously enforce updated volume on live YouTube iframe when admin changes volume slider
+  useEffect(() => {
+    if (resolved?.type !== "youtube") return;
+    const ifr = document.getElementById("tam-yt-iframe");
+    if (!ifr) return;
+    if (shouldMute) {
+      sendYouTubeCommand(ifr, "mute");
+    } else {
+      sendYouTubeCommand(ifr, "unMute");
+      sendYouTubeCommand(ifr, "setVolume", [safeVol]);
+      sendYouTubeCommand(ifr, "playVideo");
+    }
+  }, [safeVol, shouldMute, resolved?.type]);
+
   if (isUrlItem && resolved) {
     if (resolved.loading) {
       return (
@@ -3302,25 +3431,24 @@ function PlayerAd({ ad, fitMode, muted, onForceMute, onFinished }) {
           style={{ width: "100%", height: "100%", objectFit: fitMode }}
           ref={(el) => {
             if (!el) return;
-            // First try playing WITH full audio immediately
-            el.muted = false;
-            el.volume = 1.0;
+            el.volume = safeVol / 100;
+            el.muted = shouldMute;
             const p = el.play();
             if (p !== undefined) {
-              p.then(() => {
-                // Audio + Video started automatically!
-              }).catch(() => {
-                // If browser strictly blocks unmuted autoplay on first boot, start muted and retry unmute after 600ms
+              p.catch(() => {
+                // Guarantee video NEVER stops on Play button; start muted and unmute right after
                 el.muted = true;
                 el.play().then(() => {
-                  setTimeout(() => {
-                    try {
-                      el.muted = false;
-                      el.volume = 1.0;
-                    } catch {
-                      onForceMute();
-                    }
-                  }, 600);
+                  if (!shouldMute) {
+                    setTimeout(() => {
+                      try {
+                        el.muted = false;
+                        el.volume = safeVol / 100;
+                      } catch {
+                        onForceMute();
+                      }
+                    }, 400);
+                  }
                 }).catch(() => onFinished());
               });
             }
@@ -3331,32 +3459,37 @@ function PlayerAd({ ad, fitMode, muted, onForceMute, onFinished }) {
       );
     }
 
-    // YouTube or Social Embed: Always boot with autoplay=1&mute=1 so it NEVER stops on "Play Video" button,
-    // then immediately trigger YouTube JS API playVideo + unMute + setVolume(100)!
+    const origin = typeof window !== "undefined" ? encodeURIComponent(window.location.origin) : "";
     const baseSrc = resolved.src;
     const iframeSrc = resolved.type === "youtube"
-      ? (baseSrc.includes("mute=") ? baseSrc : `${baseSrc}${baseSrc.includes("?") ? "&" : "?"}autoplay=1&mute=1&enablejsapi=1`)
+      ? (baseSrc.includes("origin=") ? baseSrc : `${baseSrc}${baseSrc.includes("?") ? "&" : "?"}autoplay=1&mute=1&enablejsapi=1&origin=${origin}`)
       : baseSrc;
 
     return (
       <iframe
+        id={resolved.type === "youtube" ? "tam-yt-iframe" : undefined}
         src={iframeSrc}
         style={{ width: "100%", height: "100%", border: "none", background: "#000" }}
-        allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
+        allow="autoplay *; fullscreen *; encrypted-media *; picture-in-picture *"
         allowFullScreen
         title={ad.name}
         onLoad={(e) => {
           const el = e.currentTarget;
           if (resolved.type === "youtube") {
-            const unmuteSequence = () => {
+            const syncYt = () => {
               sendYouTubeCommand(el, "playVideo");
-              sendYouTubeCommand(el, "unMute");
-              sendYouTubeCommand(el, "setVolume", [100]);
+              if (shouldMute) {
+                sendYouTubeCommand(el, "mute");
+              } else {
+                sendYouTubeCommand(el, "unMute");
+                sendYouTubeCommand(el, "setVolume", [safeVol]);
+                sendYouTubeCommand(el, "playVideo");
+              }
             };
-            unmuteSequence();
-            setTimeout(unmuteSequence, 500);
-            setTimeout(unmuteSequence, 1500);
-            setTimeout(unmuteSequence, 3000);
+            syncYt();
+            setTimeout(syncYt, 400);
+            setTimeout(syncYt, 1200);
+            setTimeout(syncYt, 2500);
           }
         }}
       />
@@ -3373,21 +3506,23 @@ function PlayerAd({ ad, fitMode, muted, onForceMute, onFinished }) {
         style={{ width: "100%", height: "100%", objectFit: fitMode }}
         ref={(el) => {
           if (!el) return;
-          el.muted = false;
-          el.volume = 1.0;
+          el.volume = safeVol / 100;
+          el.muted = shouldMute;
           const playPromise = el.play();
           if (playPromise !== undefined) {
             playPromise.catch(() => {
               el.muted = true;
               el.play().then(() => {
-                setTimeout(() => {
-                  try {
-                    el.muted = false;
-                    el.volume = 1.0;
-                  } catch {
-                    onForceMute();
-                  }
-                }, 600);
+                if (!shouldMute) {
+                  setTimeout(() => {
+                    try {
+                      el.muted = false;
+                      el.volume = safeVol / 100;
+                    } catch {
+                      onForceMute();
+                    }
+                  }, 400);
+                }
               }).catch(() => onFinished());
             });
           }
