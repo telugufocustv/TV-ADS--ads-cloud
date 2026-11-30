@@ -83,9 +83,18 @@ const defaults = {
       emergencyTitle: "",
       emergencyText: "",
       emergencyBg: "#dc2626",
+      logoSize: 64,
+      logoPosition: "top-left",
       tickerBg: "#b91c1c",
       tickerColor: "#ffffff",
-      tickerSpeed: 22
+      tickerFont: "Ramabhadra",
+      tickerSpeed: 22,
+      instantLiveActive: false,
+      instantLiveTitle: "",
+      instantLiveUrl: "",
+      instantLiveType: "social/stream",
+      instantLiveTarget: "ALL",
+      instantLiveScreenIds: []
     }
   ]
 };
@@ -574,6 +583,54 @@ for (const name of ["areas", "screens", "ads", "playlists", "schedules", "franch
   });
 }
 
+
+// Instant Live Stream / Social Link / Single Ad Override across All TVs or Selected TVs
+app.post("/api/instant-live", auth, (req, res) => {
+  const { active, title, url, adId, target, screenIds } = req.body || {};
+  const current = getSystemSettings();
+
+  if (!active) {
+    const updated = {
+      ...current,
+      id: "main_settings",
+      instantLiveActive: false,
+      updatedAt: now()
+    };
+    writeData("settings", [updated]);
+    return res.json({ ok: true, settings: updated });
+  }
+
+  let liveUrl = String(url || "").trim();
+  let liveTitle = String(title || "INSTANT LIVE STREAM").trim();
+  let liveType = "social/stream";
+
+  if (adId) {
+    const ad = readData("ads").find(a => String(a.id) === String(adId));
+    if (!ad) return res.status(404).json({ error: "Selected Ad not found" });
+    liveUrl = ad.fileUrl;
+    liveTitle = ad.name;
+    liveType = ad.isSocial ? "social/stream" : (ad.fileType || "video/mp4");
+  }
+
+  if (!liveUrl) {
+    return res.status(400).json({ error: "Live URL లేదా ఒక Ad ఎంచుకోండి." });
+  }
+
+  const updated = {
+    ...current,
+    id: "main_settings",
+    instantLiveActive: true,
+    instantLiveTitle: liveTitle,
+    instantLiveUrl: liveUrl,
+    instantLiveType: liveType,
+    instantLiveTarget: target || "ALL",
+    instantLiveScreenIds: Array.isArray(screenIds) ? screenIds : [],
+    updatedAt: now()
+  };
+  writeData("settings", [updated]);
+  res.json({ ok: true, settings: updated });
+});
+
 // Broadcast to ALL TVs or a specific Group of TVs
 app.post("/api/broadcast-all", auth, (req, res) => {
   const { playlistId, adId, group, groupTag } = req.body || {};
@@ -791,10 +848,37 @@ function resolveScreenAndPlaylist(screenIdentifier) {
   const activeTickers = readData("tickers").filter(t => t.active !== false);
   const sys = getSystemSettings();
 
+  let finalAds = playerAds;
+  let instantLiveApplied = false;
+  if (sys.instantLiveActive && sys.instantLiveUrl) {
+    const targetMode = sys.instantLiveTarget || "ALL";
+    const targetIds = Array.isArray(sys.instantLiveScreenIds) ? sys.instantLiveScreenIds.map(String) : [];
+    const appliesToScreen =
+      targetMode === "ALL" ||
+      (targetMode === "SELECTED" && targetIds.includes(String(screen.id))) ||
+      (targetMode.startsWith("GROUP:") && (screen.groupTag === targetMode.slice(6) || screen.group === targetMode.slice(6)));
+
+    if (appliesToScreen) {
+      instantLiveApplied = true;
+      finalAds = [
+        {
+          id: "instant_live_override",
+          name: sys.instantLiveTitle || "INSTANT LIVE",
+          fileUrl: sys.instantLiveUrl,
+          fileType: sys.instantLiveType || "social/stream",
+          isSocial: (sys.instantLiveType || "social/stream") === "social/stream",
+          duration: 3600,
+          isInstantLive: true
+        }
+      ];
+    }
+  }
+
   return {
     screen,
-    playlist: playlist ? { ...playlist, ads: playerAds } : null,
-    ads: playerAds,
+    playlist: playlist ? { ...playlist, ads: finalAds } : null,
+    ads: finalAds,
+    instantLiveApplied,
     activeSchedule,
     tickers: activeTickers,
     brandSettings: sys,
@@ -803,9 +887,18 @@ function resolveScreenAndPlaylist(screenIdentifier) {
       emergencyTitle: sys.emergencyTitle || sys.emergencyText || "",
       emergencyText: sys.emergencyText || sys.emergencyTitle || "",
       emergencyBg: sys.emergencyBg || "#dc2626",
+      logoUrl: sys.logoUrl || "",
+      logoSize: Number(sys.logoSize) || 64,
+      logoPosition: sys.logoPosition || "top-left",
+      showWatermark: sys.showWatermark !== false,
+      showClock: sys.showClock !== false,
       tickerBg: sys.tickerBg || "#b91c1c",
       tickerColor: sys.tickerColor || "#ffffff",
-      tickerSpeed: Number(sys.tickerSpeed) || 22
+      tickerFont: sys.tickerFont || "Ramabhadra",
+      tickerSpeed: Number(sys.tickerSpeed) || 22,
+      instantLiveActive: Boolean(sys.instantLiveActive),
+      instantLiveTitle: sys.instantLiveTitle || "",
+      instantLiveUrl: sys.instantLiveUrl || ""
     }
   };
 }
