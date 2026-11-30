@@ -36,7 +36,8 @@ function parseSocialEmbed(url) {
     const vid = ytMatch[1];
     return {
       type: "youtube",
-      src: `https://www.youtube.com/embed/${vid}?autoplay=1&controls=0&rel=0&playsinline=1&loop=1&playlist=${vid}`
+      videoId: vid,
+      src: `https://www.youtube.com/embed/${vid}?autoplay=1&mute=1&controls=0&rel=0&modestbranding=1&iv_load_policy=3&playsinline=1&loop=1&playlist=${vid}&enablejsapi=1`
     };
   }
   const gdMatch = raw.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?id=)([a-zA-Z0-9_-]+)/);
@@ -45,20 +46,20 @@ function parseSocialEmbed(url) {
   }
   const vimeoMatch = raw.match(/vimeo\.com\/(?:video\/)?(\d+)/);
   if (vimeoMatch) {
-    return { type: "iframe", src: `https://player.vimeo.com/video/${vimeoMatch[1]}?autoplay=1&loop=1` };
+    return { type: "iframe", src: `https://player.vimeo.com/video/${vimeoMatch[1]}?autoplay=1&muted=0&loop=1` };
   }
   const dmMatch = raw.match(/(?:dailymotion\.com\/video\/|dai\.ly\/)([a-zA-Z0-9]+)/);
   if (dmMatch) {
     return { type: "iframe", src: `https://www.dailymotion.com/embed/video/${dmMatch[1]}?autoplay=1` };
   }
   if (/facebook\.com|fb\.watch/i.test(raw)) {
-    return { type: "iframe", src: `https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(raw)}&show_text=false&autoplay=true` };
+    return { type: "iframe", src: `https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(raw)}&show_text=false&autoplay=true&mute=0` };
   }
   const igMatch = raw.match(/instagram\.com\/(?:reel|reels|p|tv)\/([a-zA-Z0-9_-]+)/);
   if (igMatch) {
     return { type: "iframe", src: `https://www.instagram.com/p/${igMatch[1]}/embed/captioned/` };
   }
-  if (/\.(mp4|webm|ogg|mov|m3u8)(\?|$)/i.test(raw)) {
+  if (/\.(mp4|webm|ogg|mov|m3u8|ts)(\?|$)/i.test(raw)) {
     return { type: "direct_video", src: raw };
   }
   return { type: "resolve_needed", src: raw };
@@ -72,6 +73,7 @@ const NAV = [
   ["playlists", "▶ Playlists"],
   ["schedules", "🕒 Schedules"],
   ["live", "🔴 Live & Emergency"],
+  ["led_dth", "🏟 LED Walls & DTH / JioTV"],
   ["branding", "🎨 Logo & Clock Layout"],
   ["franchise", "🏢 Franchise"],
   ["crm", "👥 Clients / CRM"],
@@ -280,6 +282,7 @@ function AdminApp() {
         {page === "playlists" && <Playlists data={data} reload={() => loadData(true)} />}
         {page === "schedules" && <Schedules data={data} reload={() => loadData(true)} />}
         {page === "live" && <LiveCenter data={data} reload={() => loadData(true)} />}
+        {page === "led_dth" && <LedWallsAndDthCenter data={data} reload={() => loadData(true)} />}
         {page === "branding" && <BrandLayoutSettings data={data} reload={() => loadData(true)} />}
         {page === "franchise" && <Franchise data={data} reload={() => loadData(true)} />}
         {page === "crm" && <CRM data={data} reload={() => loadData(true)} />}
@@ -708,9 +711,18 @@ function Screens({ data, reload }) {
 
       {open && (
         <Modal title={editId ? "Edit TV Screen & Orientation" : "Add TV Screen"} close={() => setOpen(false)}>
-          <Field label="TV Name" value={form.name} set={v => setForm({ ...form, name: v })} />
-          <Field label="Short TV Code (e.g. 1, 2, hyd1)" value={form.shortCode} set={v => setForm({ ...form, shortCode: v })} />
-          <Field label="Screen Group Tag (e.g. Tirupati, Malls, Hotels)" value={form.groupTag} set={v => setForm({ ...form, groupTag: v })} />
+          <Field label="Screen / LED Wall Name (e.g. Tirupati Airport Road LED, Petrol Bunk #1)" value={form.name} set={v => setForm({ ...form, name: v })} />
+          <div style={{ marginBottom: "15px" }}>
+            <label style={{ display: "block", fontSize: "13px", fontWeight: "600", marginBottom: "6px" }}>Screen Hardware Type</label>
+            <select value={form.screenType || "Smart TV / Fire TV"} onChange={e => setForm({ ...form, screenType: e.target.value })} style={{ width: "100%", padding: "10px", borderRadius: "6px", border: "1px solid #cbd5e1" }}>
+              <option value="Smart TV / Fire TV">📺 Smart TV / Amazon Fire TV Stick</option>
+              <option value="Airport Road Outdoor LED Wall">🏟 Airport Road / Highway Giant Outdoor LED Wall</option>
+              <option value="Petrol Bunk LED Canopy Screen">⛽ Petrol Bunk LED Screen / Canopy Display</option>
+              <option value="DTH / Set-Top Box TV (Tata Play / Sun Direct / JioTV)">📡 DTH / Set-Top Box / JioTV Channel Overlay</option>
+            </select>
+          </div>
+          <Field label="Short Player Code (e.g. 1, 2, airport1, petrol1)" value={form.shortCode} set={v => setForm({ ...form, shortCode: v })} />
+          <Field label="City / Area Group Tag (e.g. Tirupati, Hyderabad, AirportRoad, PetrolBunks)" value={form.groupTag} set={v => setForm({ ...form, groupTag: v })} />
           <div style={{ marginBottom: "15px" }}>
             <label style={{ display: "block", fontSize: "13px", fontWeight: "600", marginBottom: "6px" }}>Screen Orientation (PosterBooking Mode)</label>
             <select value={form.orientation} onChange={e => setForm({ ...form, orientation: e.target.value })} style={{ width: "100%", padding: "10px", borderRadius: "6px", border: "1px solid #cbd5e1" }}>
@@ -1485,6 +1497,179 @@ function LiveCenter({ data, reload }) {
             </div>
           );
         })}
+      </div>
+    </div>
+  );
+}
+
+function LedWallsAndDthCenter({ data, reload }) {
+  const [dthPlatform, setDthPlatform] = useState("JioTV / IPTV Live (.m3u8)");
+  const [channelName, setChannelName] = useState("");
+  const [streamUrl, setStreamUrl] = useState("");
+  const [target, setTarget] = useState("ALL");
+  const [selectedScreens, setSelectedScreens] = useState([]);
+  const [tickerBanner, setTickerBanner] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const uniqueGroups = [...new Set(data.screens.map(s => s.groupTag).filter(Boolean))];
+  const isInstantLiveOn = Boolean(data.brandSettings?.instantLiveActive);
+
+  async function launchDthOrLedStream() {
+    if (!streamUrl.trim()) return alert("JioTV / Tata Play / Sun Direct / LED Stream Link (.m3u8 / YouTube Live / Web URL) ఇవ్వండి.");
+    setBusy(true);
+    try {
+      await api("/broadcast-dth-led", {
+        method: "POST",
+        body: JSON.stringify({
+          title: channelName.trim() || dthPlatform,
+          streamUrl: streamUrl.trim(),
+          channelType: dthPlatform,
+          target,
+          screenIds: selectedScreens,
+          tickerOverride: tickerBanner.trim()
+        })
+      });
+      alert(`📡 "${channelName.trim() || dthPlatform}" ప్రసారం ఎంచుకున్న Outdoor LED Walls / TVs లో ఆటోమెటిక్‌గా ఆడియోతో ప్రారంభమైంది!`);
+      await reload();
+    } catch (err) {
+      alert(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function stopStream() {
+    setBusy(true);
+    try {
+      await api("/instant-live", { method: "POST", body: JSON.stringify({ active: false }) });
+      alert("✅ లైవ్ స్ట్రీమింగ్ ఆపివేయబడింది. సాధారణ యాడ్స్ ప్లేలిస్ట్ మళ్లీ రన్ అవుతోంది.");
+      await reload();
+    } catch (err) {
+      alert(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div style={{ background: "#fff", padding: "20px", borderRadius: "12px" }}>
+      <h2 style={{ margin: "0 0 6px" }}>🏟 Outdoor LED Walls (Airport Roads, Petrol Bunks) & 📡 DTH / JioTV Integration</h2>
+      <p style={{ margin: "0 0 18px", fontSize: "13px", color: "#64748b" }}>
+        ఇంటి దగ్గర నుండే తిరుపతి, హైదరాబాద్ ఎయిర్‌పోర్ట్ రోడ్స్, పెట్రోల్ బంక్స్ లోని పెద్ద LED స్క్రీన్స్ మరియు Tata Play, Sun Direct, JioTV సెటప్‌లలో మన యాడ్స్ & లైవ్ స్ట్రీమింగ్ ఆపరేట్ చేయండి.
+      </p>
+
+      {/* DTH / IPTV / Outdoor LED Live Stream Controller */}
+      <div style={{ background: "#eff6ff", border: "2px solid #2563eb", padding: "18px", borderRadius: "10px", marginBottom: "22px" }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "8px", marginBottom: "12px" }}>
+          <h3 style={{ margin: 0, color: "#1e3a8a", fontSize: "16px" }}>📡 Live DTH / JioTV / Tata Play / Sun Direct & Outdoor LED Stream</h3>
+          {isInstantLiveOn && (
+            <span style={{ background: "#dc2626", color: "#fff", padding: "4px 12px", borderRadius: "20px", fontSize: "12px", fontWeight: "bold" }}>
+              ● ON AIR: {data.brandSettings?.instantLiveTitle}
+            </span>
+          )}
+        </div>
+
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "12px", marginBottom: "12px" }}>
+          <div>
+            <label style={{ display: "block", fontSize: "12px", fontWeight: "bold", marginBottom: "4px" }}>Platform / DTH Source</label>
+            <select value={dthPlatform} onChange={e => setDthPlatform(e.target.value)} style={{ width: "100%", padding: "9px", borderRadius: "6px", border: "1px solid #93c5fd" }}>
+              <option value="JioTV / IPTV Live (.m3u8)">📱 JioTV / IPTV Live Stream (.m3u8)</option>
+              <option value="Tata Play Binge / Web Stream">📡 Tata Play Web / Live Stream</option>
+              <option value="Sun Direct Go / Live Stream">☀️ Sun Direct Live Stream</option>
+              <option value="Airport Road Giant LED Broadcast">🏟 Airport Road Giant LED Wall</option>
+              <option value="Petrol Bunk LED Canopy Broadcast">⛽ Petrol Bunk LED Screen</option>
+              <option value="YouTube Live News / Event">▶️ YouTube Live Channel</option>
+            </select>
+          </div>
+
+          <div>
+            <label style={{ display: "block", fontSize: "12px", fontWeight: "bold", marginBottom: "4px" }}>Channel / Campaign Title</label>
+            <input
+              type="text"
+              value={channelName}
+              onChange={e => setChannelName(e.target.value)}
+              placeholder="ఉదా: Telugu Focus TV Live / Airport LED Ads"
+              style={{ width: "100%", padding: "9px", borderRadius: "6px", border: "1px solid #93c5fd", boxSizing: "border-box" }}
+            />
+          </div>
+
+          <div>
+            <label style={{ display: "block", fontSize: "12px", fontWeight: "bold", marginBottom: "4px" }}>Target Screens / Locations</label>
+            <select value={target} onChange={e => setTarget(e.target.value)} style={{ width: "100%", padding: "9px", borderRadius: "6px", border: "1px solid #93c5fd" }}>
+              <option value="ALL">📡 All TVs & Outdoor LED Walls ({data.screens.length})</option>
+              {uniqueGroups.map(g => <option key={g} value={`GROUP:${g}`}>📍 Area/Group: {g}</option>)}
+              <option value="SELECTED">🎯 Specific Selected Screens</option>
+            </select>
+          </div>
+        </div>
+
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: "12px", marginBottom: "12px" }}>
+          <div>
+            <label style={{ display: "block", fontSize: "12px", fontWeight: "bold", marginBottom: "4px" }}>Stream URL (.m3u8 / JioTV / Tata Play / Sun Direct / YouTube Live)</label>
+            <input
+              type="text"
+              value={streamUrl}
+              onChange={e => setStreamUrl(e.target.value)}
+              placeholder="https://...m3u8 లేదా https://youtube.com/live/..."
+              style={{ width: "100%", padding: "10px", borderRadius: "6px", border: "1px solid #93c5fd", boxSizing: "border-box" }}
+            />
+          </div>
+
+          <div>
+            <label style={{ display: "block", fontSize: "12px", fontWeight: "bold", marginBottom: "4px" }}>Bottom Scroll Ad Ticker (Optional — లైవ్ ఛానల్ క్రింద మన యాడ్ స్క్రోల్)</label>
+            <input
+              type="text"
+              value={tickerBanner}
+              onChange={e => setTickerBanner(e.target.value)}
+              placeholder="ఉదా: ఈ స్క్రీన్ పై ప్రకటనల కోసం సంప్రదించండి: 8639728572"
+              style={{ width: "100%", padding: "10px", borderRadius: "6px", border: "1px solid #93c5fd", boxSizing: "border-box" }}
+            />
+          </div>
+        </div>
+
+        {target === "SELECTED" && (
+          <div style={{ display: "flex", gap: "10px", flexWrap: "wrap", background: "#fff", padding: "10px", borderRadius: "6px", border: "1px solid #bfdbfe", marginBottom: "12px" }}>
+            {data.screens.map(s => (
+              <label key={s.id} style={{ fontSize: "13px", display: "flex", alignItems: "center", gap: "5px", cursor: "pointer" }}>
+                <input
+                  type="checkbox"
+                  checked={selectedScreens.includes(s.id)}
+                  onChange={e => setSelectedScreens(curr => e.target.checked ? [...curr, s.id] : curr.filter(id => id !== s.id))}
+                />
+                {s.name}
+              </label>
+            ))}
+          </div>
+        )}
+
+        <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
+          <button disabled={busy} onClick={launchDthOrLedStream} style={{ padding: "10px 22px", background: "#2563eb", color: "#fff", border: "none", borderRadius: "6px", fontWeight: "bold", cursor: "pointer" }}>
+            🚀 Start Live Stream + Overlay Ads on Selected Screens
+          </button>
+          {isInstantLiveOn && (
+            <button disabled={busy} onClick={stopStream} style={{ padding: "10px 20px", background: "#16a34a", color: "#fff", border: "none", borderRadius: "6px", fontWeight: "bold", cursor: "pointer" }}>
+              ⏹ Stop Live & Return to Regular Ads
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Hardware Connection Guide for Outdoor LED Walls & Set-Top Boxes */}
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: "15px" }}>
+        <div style={{ border: "1px solid #e2e8f0", padding: "15px", borderRadius: "10px", background: "#f8fafc" }}>
+          <h4 style={{ margin: "0 0 8px", color: "#0f172a" }}>🏟 Airport Roads & Petrol Bunks LED Walls</h4>
+          <p style={{ margin: 0, fontSize: "13px", color: "#475569", lineHeight: 1.5 }}>
+            పెద్ద Outdoor LED స్క్రీన్ కంట్రోలర్ (Novastar / Colorlight / Huidu) HDMI ఇన్‌పుట్‌కు ఒక <b>Android TV Box / Fire TV Stick</b> కనెక్ట్ చేసి, అందులో <b>Mana Ads TV Player</b> యాప్ ఓపెన్ చేయండి. తిరుపతి, హైదరాబాద్ ఎక్కడున్నా ఇంటి నుండే 4G/Wi-Fi ద్వారా లైవ్ యాడ్స్ మార్చుకోవచ్చు.
+          </p>
+        </div>
+
+        <div style={{ border: "1px solid #e2e8f0", padding: "15px", borderRadius: "10px", background: "#f8fafc" }}>
+          <h4 style={{ margin: "0 0 8px", color: "#0f172a" }}>📡 Tata Play, Sun Direct & JioTV లో మన యాడ్స్</h4>
+          <p style={{ margin: 0, fontSize: "13px", color: "#475569", lineHeight: 1.5 }}>
+            1) <b>Smart Android TV / Fire TV</b> లో JioTV / Tata Play Binge / Sun Direct Go యాప్స్ ఇన్‌స్టాల్ చేసి, పైన ఉన్న <b>Stream URL</b> ద్వారా మన ప్లేయర్‌లోనే ఛానల్ ప్లే చేస్తూ క్రింద మన <b>Ticker Ads & Logo</b> రన్ చేయవచ్చు.<br/>
+            2) లేదా Set-Top Box HDMI అవుట్‌పుట్‌ను <b>Android TV Box HDMI-IN</b> కు ఇచ్చి మన యాడ్స్ ఓవర్‌లే చేయవచ్చు.
+          </p>
+        </div>
       </div>
     </div>
   );
@@ -3041,11 +3226,19 @@ function PlayerMode({ screenId }) {
 }
 
 function PlayerAd({ ad, fitMode, muted, onForceMute, onFinished }) {
-  const isUrlItem = Boolean(ad.isSocial || ad.fileType === "social/stream" || /^https?:\/\//i.test(String(ad.fileUrl || "")) && !ad.fileType?.startsWith("image/"));
+  const isUrlItem = Boolean(
+    ad.isSocial ||
+    ad.fileType === "social/stream" ||
+    ad.fileType === "direct_hls" ||
+    (/^https?:\/\//i.test(String(ad.fileUrl || "")) && !ad.fileType?.startsWith("image/"))
+  );
+
   const [resolved, setResolved] = useState(() => {
     if (!isUrlItem) return null;
     const initial = parseSocialEmbed(ad.fileUrl);
-    return initial.type === "resolve_needed" ? { loading: true, type: "loading", src: ad.fileUrl } : { loading: false, type: initial.type, src: initial.src };
+    return initial.type === "resolve_needed"
+      ? { loading: true, type: "loading", src: ad.fileUrl }
+      : { loading: false, type: initial.type, src: initial.src };
   });
 
   useEffect(() => {
@@ -3080,11 +3273,21 @@ function PlayerAd({ ad, fitMode, muted, onForceMute, onFinished }) {
     return () => clearTimeout(timer);
   }, [ad, resolved?.type, onFinished]);
 
+  function sendYouTubeCommand(iframeEl, func, args = []) {
+    if (!iframeEl || !iframeEl.contentWindow) return;
+    try {
+      iframeEl.contentWindow.postMessage(
+        JSON.stringify({ event: "command", func, args }),
+        "*"
+      );
+    } catch {}
+  }
+
   if (isUrlItem && resolved) {
     if (resolved.loading) {
       return (
         <div style={{ width: "100%", height: "100%", background: "#000", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "18px" }}>
-          ⏳ Loading Stream: {ad.name}...
+          ⏳ Auto-Loading Stream: {ad.name}...
         </div>
       );
     }
@@ -3094,19 +3297,31 @@ function PlayerAd({ ad, fitMode, muted, onForceMute, onFinished }) {
         <video
           src={resolved.src}
           autoPlay
-          muted={muted}
           playsInline
           preload="auto"
           style={{ width: "100%", height: "100%", objectFit: fitMode }}
           ref={(el) => {
             if (!el) return;
-            el.muted = muted;
-            const playPromise = el.play();
-            if (playPromise !== undefined) {
-              playPromise.catch(() => {
+            // First try playing WITH full audio immediately
+            el.muted = false;
+            el.volume = 1.0;
+            const p = el.play();
+            if (p !== undefined) {
+              p.then(() => {
+                // Audio + Video started automatically!
+              }).catch(() => {
+                // If browser strictly blocks unmuted autoplay on first boot, start muted and retry unmute after 600ms
                 el.muted = true;
-                onForceMute();
-                el.play().catch(() => onFinished());
+                el.play().then(() => {
+                  setTimeout(() => {
+                    try {
+                      el.muted = false;
+                      el.volume = 1.0;
+                    } catch {
+                      onForceMute();
+                    }
+                  }, 600);
+                }).catch(() => onFinished());
               });
             }
           }}
@@ -3116,9 +3331,12 @@ function PlayerAd({ ad, fitMode, muted, onForceMute, onFinished }) {
       );
     }
 
+    // YouTube or Social Embed: Always boot with autoplay=1&mute=1 so it NEVER stops on "Play Video" button,
+    // then immediately trigger YouTube JS API playVideo + unMute + setVolume(100)!
+    const baseSrc = resolved.src;
     const iframeSrc = resolved.type === "youtube"
-      ? `${resolved.src}${resolved.src.includes("?") ? "&" : "?"}mute=${muted ? 1 : 0}`
-      : resolved.src;
+      ? (baseSrc.includes("mute=") ? baseSrc : `${baseSrc}${baseSrc.includes("?") ? "&" : "?"}autoplay=1&mute=1&enablejsapi=1`)
+      : baseSrc;
 
     return (
       <iframe
@@ -3127,6 +3345,20 @@ function PlayerAd({ ad, fitMode, muted, onForceMute, onFinished }) {
         allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
         allowFullScreen
         title={ad.name}
+        onLoad={(e) => {
+          const el = e.currentTarget;
+          if (resolved.type === "youtube") {
+            const unmuteSequence = () => {
+              sendYouTubeCommand(el, "playVideo");
+              sendYouTubeCommand(el, "unMute");
+              sendYouTubeCommand(el, "setVolume", [100]);
+            };
+            unmuteSequence();
+            setTimeout(unmuteSequence, 500);
+            setTimeout(unmuteSequence, 1500);
+            setTimeout(unmuteSequence, 3000);
+          }
+        }}
       />
     );
   }
@@ -3136,19 +3368,27 @@ function PlayerAd({ ad, fitMode, muted, onForceMute, onFinished }) {
       <video
         src={mediaUrl(ad.fileUrl)}
         autoPlay
-        muted={muted}
         playsInline
         preload="auto"
         style={{ width: "100%", height: "100%", objectFit: fitMode }}
         ref={(el) => {
           if (!el) return;
-          el.muted = muted;
+          el.muted = false;
+          el.volume = 1.0;
           const playPromise = el.play();
           if (playPromise !== undefined) {
             playPromise.catch(() => {
               el.muted = true;
-              onForceMute();
-              el.play().catch(() => onFinished());
+              el.play().then(() => {
+                setTimeout(() => {
+                  try {
+                    el.muted = false;
+                    el.volume = 1.0;
+                  } catch {
+                    onForceMute();
+                  }
+                }, 600);
+              }).catch(() => onFinished());
             });
           }
         }}
