@@ -31,16 +31,21 @@ function mediaUrl(value) {
 
 function parseSocialEmbed(url) {
   const raw = String(url || "").trim();
-  const ytMatch = raw.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/|live\/))([a-zA-Z0-9_-]{11})/);
+  const ytMatch = raw.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/|live\/|v\/))([a-zA-Z0-9_-]{11})/);
   if (ytMatch) {
+    const vid = ytMatch[1];
     return {
       type: "youtube",
-      src: `https://www.youtube.com/embed/${ytMatch[1]}?autoplay=1&controls=0&rel=0&playsinline=1`
+      src: `https://www.youtube.com/embed/${vid}?autoplay=1&controls=0&rel=0&playsinline=1&loop=1&playlist=${vid}`
     };
+  }
+  const gdMatch = raw.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?id=)([a-zA-Z0-9_-]+)/);
+  if (gdMatch) {
+    return { type: "direct_video", src: `https://drive.google.com/uc?export=download&id=${gdMatch[1]}` };
   }
   const vimeoMatch = raw.match(/vimeo\.com\/(?:video\/)?(\d+)/);
   if (vimeoMatch) {
-    return { type: "iframe", src: `https://player.vimeo.com/video/${vimeoMatch[1]}?autoplay=1` };
+    return { type: "iframe", src: `https://player.vimeo.com/video/${vimeoMatch[1]}?autoplay=1&loop=1` };
   }
   const dmMatch = raw.match(/(?:dailymotion\.com\/video\/|dai\.ly\/)([a-zA-Z0-9]+)/);
   if (dmMatch) {
@@ -49,14 +54,14 @@ function parseSocialEmbed(url) {
   if (/facebook\.com|fb\.watch/i.test(raw)) {
     return { type: "iframe", src: `https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(raw)}&show_text=false&autoplay=true` };
   }
-  const igMatch = raw.match(/instagram\.com\/(?:reel|p|tv)\/([a-zA-Z0-9_-]+)/);
+  const igMatch = raw.match(/instagram\.com\/(?:reel|reels|p|tv)\/([a-zA-Z0-9_-]+)/);
   if (igMatch) {
-    return { type: "iframe", src: `https://www.instagram.com/p/${igMatch[1]}/embed` };
+    return { type: "iframe", src: `https://www.instagram.com/p/${igMatch[1]}/embed/captioned/` };
   }
   if (/\.(mp4|webm|ogg|mov|m3u8)(\?|$)/i.test(raw)) {
     return { type: "direct_video", src: raw };
   }
-  return { type: "iframe", src: raw };
+  return { type: "resolve_needed", src: raw };
 }
 
 const NAV = [
@@ -741,12 +746,13 @@ function Ads({ data, reload }) {
   const [form, setForm] = useState({ name: "", clientName: "", duration: 10, file: null });
   const [busy, setBusy] = useState(false);
 
-  function openNew() { setEditAd(null); setForm({ name: "", clientName: "", duration: 10, file: null }); setOpen(true); }
-  function openEditModal(ad) { setEditAd(ad); setForm({ name: ad.name, clientName: ad.clientName || "", duration: ad.duration || 10, file: null }); setOpen(true); }
+  function openNew() { setEditAd(null); setForm({ name: "", clientName: "", duration: 15, file: null, videoUrl: "" }); setOpen(true); }
+  function openEditModal(ad) { setEditAd(ad); setForm({ name: ad.name, clientName: ad.clientName || "", duration: ad.duration || 15, file: null, videoUrl: ad.isSocial ? (ad.fileUrl || "") : "" }); setOpen(true); }
 
   async function saveAdvertisement() {
     if (!form.name.trim()) return alert("Ad Name ఇవ్వండి.");
-    if (!editAd && !form.file) return alert("File ఎంపిక చేయండి.");
+    const cleanLink = String(form.videoUrl || "").trim();
+    if (!editAd && !form.file && !cleanLink) return alert("ఒక Video/Image File ఎంచుకోండి లేదా Social Media / Video URL ఇవ్వండి.");
     setBusy(true);
     try {
       let uploadedData = {};
@@ -754,6 +760,14 @@ function Ads({ data, reload }) {
         const formData = new FormData();
         formData.append("file", form.file);
         uploadedData = await api("/upload", { method: "POST", body: formData });
+      } else if (cleanLink) {
+        uploadedData = {
+          fileUrl: cleanLink,
+          fileType: "social/stream",
+          isSocial: true,
+          platform: "Auto Video URL",
+          permanent: true
+        };
       }
 
       const next = editAd
@@ -840,14 +854,25 @@ function Ads({ data, reload }) {
           <Field label="Ad Title" value={form.name} set={v => setForm({ ...form, name: v })} />
           <Field label="Advertiser / Client Name (Optional)" value={form.clientName} set={v => setForm({ ...form, clientName: v })} />
           <Field label="Display Duration (seconds)" type="number" value={form.duration} set={v => setForm({ ...form, duration: v })} />
-          {!editAd?.isSocial && (
-            <div style={{ marginBottom: "15px" }}>
-              <label style={{ display: "block", fontSize: "13px", fontWeight: "600", marginBottom: "6px" }}>
-                {editAd ? "Replace Video / Image (Optional)" : "Select Any Video or Image"}
-              </label>
-              <input type="file" accept="video/*,image/*" onChange={e => setForm({ ...form, file: e.target.files?.[0] || null })} />
-            </div>
-          )}
+          <div style={{ marginBottom: "15px", background: "#f8fafc", padding: "10px", borderRadius: "8px", border: "1px solid #e2e8f0" }}>
+            <label style={{ display: "block", fontSize: "13px", fontWeight: "600", marginBottom: "6px" }}>
+              Option A: Upload Video / Image File
+            </label>
+            <input type="file" accept="video/*,image/*" onChange={e => setForm({ ...form, file: e.target.files?.[0] || null, videoUrl: "" })} />
+
+            <div style={{ textAlign: "center", margin: "8px 0", fontSize: "12px", color: "#64748b", fontWeight: "bold" }}>— లేదా (OR) —</div>
+
+            <label style={{ display: "block", fontSize: "13px", fontWeight: "600", marginBottom: "6px" }}>
+              Option B: Paste Any Social Media Link / Video URL (Auto-Play)
+            </label>
+            <input
+              type="text"
+              value={form.videoUrl || ""}
+              onChange={e => setForm({ ...form, videoUrl: e.target.value, file: null })}
+              placeholder="YouTube, Instagram, Facebook, ShareChat, Moj, Google Drive, .mp4, .m3u8..."
+              style={{ width: "100%", padding: "8px", borderRadius: "6px", border: "1px solid #cbd5e1", boxSizing: "border-box" }}
+            />
+          </div>
           <button className="btn" disabled={busy} onClick={saveAdvertisement} style={{ width: "100%", padding: "10px", background: "#2563eb", color: "#fff", border: "none", borderRadius: "6px", fontWeight: "bold" }}>
             {busy ? "Saving..." : editAd ? "Save Changes" : "Upload & Save"}
           </button>
@@ -3016,19 +3041,94 @@ function PlayerMode({ screenId }) {
 }
 
 function PlayerAd({ ad, fitMode, muted, onForceMute, onFinished }) {
+  const isUrlItem = Boolean(ad.isSocial || ad.fileType === "social/stream" || /^https?:\/\//i.test(String(ad.fileUrl || "")) && !ad.fileType?.startsWith("image/"));
+  const [resolved, setResolved] = useState(() => {
+    if (!isUrlItem) return null;
+    const initial = parseSocialEmbed(ad.fileUrl);
+    return initial.type === "resolve_needed" ? { loading: true, type: "loading", src: ad.fileUrl } : { loading: false, type: initial.type, src: initial.src };
+  });
+
+  useEffect(() => {
+    let cancelled = false;
+    if (!isUrlItem) return;
+    const initial = parseSocialEmbed(ad.fileUrl);
+    if (initial.type !== "resolve_needed") {
+      setResolved({ loading: false, type: initial.type, src: initial.src });
+      return;
+    }
+    setResolved({ loading: true, type: "loading", src: ad.fileUrl });
+    fetch(`${getApiBase()}/resolve-media?url=${encodeURIComponent(ad.fileUrl)}`)
+      .then(r => r.json())
+      .then(data => {
+        if (cancelled) return;
+        setResolved({
+          loading: false,
+          type: data.type || "iframe",
+          src: data.url || ad.fileUrl
+        });
+      })
+      .catch(() => {
+        if (!cancelled) setResolved({ loading: false, type: "iframe", src: ad.fileUrl });
+      });
+    return () => { cancelled = true; };
+  }, [ad.id, ad.fileUrl, isUrlItem]);
+
   useEffect(() => {
     if (ad.fileType?.startsWith("video/") && !ad.isSocial) return;
-    const timer = setTimeout(onFinished, (ad.duration || 10) * 1000);
+    if (resolved?.type === "direct_video") return;
+    const timer = setTimeout(onFinished, (ad.duration || 15) * 1000);
     return () => clearTimeout(timer);
-  }, [ad, onFinished]);
+  }, [ad, resolved?.type, onFinished]);
 
-  if (ad.isSocial) {
-    const parsed = parseSocialEmbed(ad.fileUrl);
-    if (parsed.type === "direct_video") {
-      return <video src={parsed.src} autoPlay muted={muted} playsInline style={{ width: "100%", height: "100%", objectFit: fitMode }} onEnded={onFinished} onError={onFinished} />;
+  if (isUrlItem && resolved) {
+    if (resolved.loading) {
+      return (
+        <div style={{ width: "100%", height: "100%", background: "#000", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "18px" }}>
+          ⏳ Loading Stream: {ad.name}...
+        </div>
+      );
     }
-    const iframeSrc = parsed.type === "youtube" ? `${parsed.src}&mute=${muted ? 1 : 0}` : parsed.src;
-    return <iframe src={iframeSrc} style={{ width: "100%", height: "100%", border: "none" }} allow="autoplay; fullscreen; encrypted-media" title={ad.name} />;
+
+    if (resolved.type === "direct_video") {
+      return (
+        <video
+          src={resolved.src}
+          autoPlay
+          muted={muted}
+          playsInline
+          preload="auto"
+          style={{ width: "100%", height: "100%", objectFit: fitMode }}
+          ref={(el) => {
+            if (!el) return;
+            el.muted = muted;
+            const playPromise = el.play();
+            if (playPromise !== undefined) {
+              playPromise.catch(() => {
+                el.muted = true;
+                onForceMute();
+                el.play().catch(() => onFinished());
+              });
+            }
+          }}
+          onEnded={onFinished}
+          onError={onFinished}
+        />
+      );
+    }
+
+    const iframeSrc = resolved.type === "youtube"
+      ? `${resolved.src}${resolved.src.includes("?") ? "&" : "?"}mute=${muted ? 1 : 0}`
+      : resolved.src;
+
+    return (
+      <iframe
+        src={iframeSrc}
+        style={{ width: "100%", height: "100%", border: "none", background: "#000" }}
+        allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
+        allowFullScreen
+        title={ad.name}
+      />
+    );
   }
 
   if (ad.fileType?.startsWith("video/")) {
