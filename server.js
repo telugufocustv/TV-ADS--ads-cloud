@@ -596,7 +596,7 @@ app.all("/api/resolve-media", async (req, res) => {
       return res.json({ ok: true, type: "direct_video", url: rawUrl, originalUrl: rawUrl });
     }
 
-    // 2. YouTube (Watch, Shorts, Live, Embed, youtu.be)
+    // 2. YouTube (Watch, Shorts, Live, Embed, youtu.be) -> Always start autoplay=1 & mute=1 so browser/TV NEVER blocks playback, then immediately unmute via JS API!
     const ytMatch = rawUrl.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/|live\/|v\/))([a-zA-Z0-9_-]{11})/);
     if (ytMatch) {
       const vid = ytMatch[1];
@@ -604,7 +604,7 @@ app.all("/api/resolve-media", async (req, res) => {
         ok: true,
         type: "youtube",
         videoId: vid,
-        url: `https://www.youtube.com/embed/${vid}?autoplay=1&controls=0&rel=0&playsinline=1&loop=1&playlist=${vid}&enablejsapi=1`,
+        url: `https://www.youtube.com/embed/${vid}?autoplay=1&mute=1&controls=0&rel=0&modestbranding=1&iv_load_policy=3&playsinline=1&loop=1&playlist=${vid}&enablejsapi=1`,
         originalUrl: rawUrl
       });
     }
@@ -723,6 +723,36 @@ app.all("/api/resolve-media", async (req, res) => {
   } catch (err) {
     res.json({ ok: true, type: "iframe", url: rawUrl, originalUrl: rawUrl });
   }
+});
+
+
+// Outdoor LED Wall & DTH/IPTV Live Channel Broadcast Helper (Tata Play, Sun Direct, JioTV, HLS .m3u8, HDMI)
+app.post("/api/broadcast-dth-led", auth, (req, res) => {
+  const { title, streamUrl, channelType, target, screenIds, tickerOverride } = req.body || {};
+  const cleanUrl = String(streamUrl || "").trim();
+  if (!cleanUrl) return res.status(400).json({ error: "DTH / IPTV / LED Stream URL ఇవ్వండి." });
+
+  const current = getSystemSettings();
+  const updated = {
+    ...current,
+    id: "main_settings",
+    instantLiveActive: true,
+    instantLiveTitle: String(title || `${channelType || "DTH/IPTV"} LIVE`).trim(),
+    instantLiveUrl: cleanUrl,
+    instantLiveType: /\.(m3u8|mp4|webm|ts)(\?|$)/i.test(cleanUrl) ? "direct_hls" : "social/stream",
+    instantLiveTarget: target || "ALL",
+    instantLiveScreenIds: Array.isArray(screenIds) ? screenIds : [],
+    updatedAt: now()
+  };
+  writeData("settings", [updated]);
+
+  if (tickerOverride && String(tickerOverride).trim()) {
+    const tickers = readData("tickers");
+    tickers.unshift({ id: makeId("tk"), text: String(tickerOverride).trim(), active: true });
+    writeData("tickers", tickers);
+  }
+
+  res.json({ ok: true, settings: updated });
 });
 
 // Instant Live Stream / Social Link / Single Ad Override across All TVs or Selected TVs
