@@ -85,6 +85,7 @@ const defaults = {
       emergencyBg: "#dc2626",
       logoSize: 64,
       logoPosition: "top-left",
+      masterVolume: 85,
       tickerBg: "#b91c1c",
       tickerColor: "#ffffff",
       tickerFont: "Ramabhadra",
@@ -726,6 +727,47 @@ app.all("/api/resolve-media", async (req, res) => {
 });
 
 
+
+// Set Audio Volume (0-100%) for ALL TVs, Outdoor LED Walls, Group, or Single Screen
+app.post("/api/set-volume", auth, (req, res) => {
+  const { volume, target, screenId } = req.body || {};
+  const vol = Math.max(0, Math.min(100, Number(volume ?? 85)));
+  const current = getSystemSettings();
+
+  if (!target || target === "ALL") {
+    const updatedSettings = {
+      ...current,
+      id: "main_settings",
+      masterVolume: vol,
+      updatedAt: now()
+    };
+    writeData("settings", [updatedSettings]);
+
+    const screens = readData("screens").map(sc => ({ ...sc, volume: vol }));
+    writeData("screens", screens);
+    return res.json({ ok: true, volume: vol, scope: "ALL" });
+  }
+
+  if (target === "SCREEN" && screenId) {
+    const screens = readData("screens").map(sc =>
+      String(sc.id) === String(screenId) ? { ...sc, volume: vol } : sc
+    );
+    writeData("screens", screens);
+    return res.json({ ok: true, volume: vol, scope: "SCREEN", screenId });
+  }
+
+  if (target.startsWith("GROUP:")) {
+    const grp = target.slice(6);
+    const screens = readData("screens").map(sc =>
+      (sc.groupTag === grp || sc.group === grp) ? { ...sc, volume: vol } : sc
+    );
+    writeData("screens", screens);
+    return res.json({ ok: true, volume: vol, scope: target });
+  }
+
+  res.status(400).json({ error: "Invalid volume target" });
+});
+
 // Outdoor LED Wall & DTH/IPTV Live Channel Broadcast Helper (Tata Play, Sun Direct, JioTV, HLS .m3u8, HDMI)
 app.post("/api/broadcast-dth-led", auth, (req, res) => {
   const { title, streamUrl, channelType, target, screenIds, tickerOverride } = req.body || {};
@@ -1045,8 +1087,10 @@ function resolveScreenAndPlaylist(screenIdentifier) {
     }
   }
 
+  const effectiveVolume = screen.volume !== undefined ? Number(screen.volume) : (sys.masterVolume !== undefined ? Number(sys.masterVolume) : 85);
   return {
-    screen,
+    screen: { ...screen, volume: effectiveVolume },
+    effectiveVolume,
     playlist: playlist ? { ...playlist, ads: finalAds } : null,
     ads: finalAds,
     instantLiveApplied,
@@ -1061,6 +1105,8 @@ function resolveScreenAndPlaylist(screenIdentifier) {
       logoUrl: sys.logoUrl || "",
       logoSize: Number(sys.logoSize) || 64,
       logoPosition: sys.logoPosition || "top-left",
+      masterVolume: sys.masterVolume !== undefined ? Number(sys.masterVolume) : 85,
+      effectiveVolume: screen.volume !== undefined ? Number(screen.volume) : (sys.masterVolume !== undefined ? Number(sys.masterVolume) : 85),
       showWatermark: sys.showWatermark !== false,
       showClock: sys.showClock !== false,
       tickerBg: sys.tickerBg || "#b91c1c",
