@@ -124,6 +124,8 @@ const emptyData = {
   brandSettings: {
     brandName: "TV AD MANAGER PRO",
     logoUrl: "",
+    logoSize: 64,
+    logoPosition: "top-left",
     showClock: true,
     showWatermark: true,
     emergencyActive: false,
@@ -859,12 +861,37 @@ function Playlists({ data, reload }) {
   const [open, setOpen] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [form, setForm] = useState({ name: "", adIds: [] });
+  const [allTvSelectedAdIds, setAllTvSelectedAdIds] = useState([]);
+  const [singleAllTvAdId, setSingleAllTvAdId] = useState("");
+  const [busyAllTv, setBusyAllTv] = useState(false);
 
   function toggleAd(adId, checked) {
     setForm(curr => ({
       ...curr,
       adIds: checked ? [...curr.adIds, adId] : curr.adIds.filter(id => id !== adId),
     }));
+  }
+
+  function moveAdOrder(index, direction) {
+    setForm(curr => {
+      const arr = [...curr.adIds];
+      const targetIndex = index + direction;
+      if (targetIndex < 0 || targetIndex >= arr.length) return curr;
+      const temp = arr[index];
+      arr[index] = arr[targetIndex];
+      arr[targetIndex] = temp;
+      return { ...curr, adIds: arr };
+    });
+  }
+
+  function setAdPosition(oldIndex, newPos1Based) {
+    const pos = Math.max(1, Math.min(form.adIds.length, Number(newPos1Based) || 1)) - 1;
+    setForm(curr => {
+      const arr = [...curr.adIds];
+      const [moved] = arr.splice(oldIndex, 1);
+      arr.splice(pos, 0, moved);
+      return { ...curr, adIds: arr };
+    });
   }
 
   function openCreateModal() { setEditingId(null); setForm({ name: "", adIds: [] }); setOpen(true); }
@@ -892,6 +919,42 @@ function Playlists({ data, reload }) {
     await reload();
   }
 
+  async function applySelectedAdsToAllTVs() {
+    if (allTvSelectedAdIds.length === 0) return alert("కనీసం ఒక యాడ్ సెలెక్ట్ చేయండి.");
+    setBusyAllTv(true);
+    try {
+      const newPl = {
+        id: `pl_all_${Date.now()}`,
+        name: `All TVs Custom Queue (${allTvSelectedAdIds.length} Ads)`,
+        adIds: allTvSelectedAdIds,
+        createdAt: new Date().toISOString()
+      };
+      await api("/playlists", { method: "PUT", body: JSON.stringify([...data.playlists, newPl]) });
+      const res = await api("/broadcast-all", { method: "POST", body: JSON.stringify({ playlistId: newPl.id }) });
+      alert(`విజయవంతం! మీరు ఎంచుకున్న ${allTvSelectedAdIds.length} యాడ్స్ ఆర్డర్ ప్రకారం అన్ని (${res.count}) టీవీలలో ప్లే అవుతున్నాయి!`);
+      await reload();
+    } catch (err) {
+      alert(err.message);
+    } finally {
+      setBusyAllTv(false);
+    }
+  }
+
+  async function playSingleAdOnAllTVs() {
+    if (!singleAllTvAdId) return alert("ఒక యాడ్ ఎంచుకోండి.");
+    const found = data.ads.find(a => a.id === singleAllTvAdId);
+    setBusyAllTv(true);
+    try {
+      const res = await api("/broadcast-all", { method: "POST", body: JSON.stringify({ adId: singleAllTvAdId }) });
+      alert(`విజయవంతం! "${found?.name || "Selected Ad"}" ఒక్కటే అన్ని (${res.count}) టీవీలలో ప్లే అవుతోంది!`);
+      await reload();
+    } catch (err) {
+      alert(err.message);
+    } finally {
+      setBusyAllTv(false);
+    }
+  }
+
   async function savePlaylist() {
     if (!form.name.trim()) return alert("Playlist Name ఇవ్వండి.");
     if (form.adIds.length === 0) return alert("కనీసం ఒక Ad ఎంపిక చేయండి.");
@@ -914,22 +977,57 @@ function Playlists({ data, reload }) {
 
   return (
     <div style={{ background: "#fff", padding: "20px", borderRadius: "12px" }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: "15px", marginBottom: "22px" }}>
+        <div style={{ background: "#f0fdf4", border: "1px solid #86efac", padding: "15px", borderRadius: "10px" }}>
+          <h3 style={{ margin: "0 0 6px", fontSize: "15px", color: "#166534" }}>🎯 ఒకే యాడ్‌ను అన్ని టీవీలలో ప్లే చేయండి (Single Ad → All TVs)</h3>
+          <p style={{ margin: "0 0 10px", fontSize: "12px", color: "#15803d" }}>మన దగ్గర ఉన్న అన్ని ({data.screens.length}) టీవీలలో మనం సెలెక్ట్ చేసిన ఒక్క యాడ్ మాత్రమే లూప్ అవుతుంది.</p>
+          <div style={{ display: "flex", gap: "8px" }}>
+            <select value={singleAllTvAdId} onChange={e => setSingleAllTvAdId(e.target.value)} style={{ flex: 1, padding: "8px", borderRadius: "6px", border: "1px solid #86efac" }}>
+              <option value="">-- Select Single Ad / Social Link --</option>
+              {data.ads.map(a => <option key={a.id} value={a.id}>{a.name} ({a.duration || 10}s)</option>)}
+            </select>
+            <button disabled={busyAllTv} onClick={playSingleAdOnAllTVs} style={{ padding: "8px 14px", background: "#16a34a", color: "#fff", border: "none", borderRadius: "6px", fontWeight: "bold", cursor: "pointer" }}>
+              📡 Play All TVs
+            </button>
+          </div>
+        </div>
+
+        <div style={{ background: "#eff6ff", border: "1px solid #93c5fd", padding: "15px", borderRadius: "10px" }}>
+          <h3 style={{ margin: "0 0 6px", fontSize: "15px", color: "#1e40af" }}>📺 అన్ని టీవీలలో ఏఏ యాడ్స్ ప్లే అవ్వాలో ఎంచుకోండి</h3>
+          <div style={{ maxHeight: "95px", overflowY: "auto", background: "#fff", padding: "6px", borderRadius: "6px", border: "1px solid #bfdbfe", marginBottom: "8px" }}>
+            {data.ads.map(a => (
+              <label key={a.id} style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "12px", padding: "2px 0", cursor: "pointer" }}>
+                <input
+                  type="checkbox"
+                  checked={allTvSelectedAdIds.includes(a.id)}
+                  onChange={e => setAllTvSelectedAdIds(curr => e.target.checked ? [...curr, a.id] : curr.filter(id => id !== a.id))}
+                />
+                <span>{a.name} ({a.duration || 10}s)</span>
+              </label>
+            ))}
+          </div>
+          <button disabled={busyAllTv} onClick={applySelectedAdsToAllTVs} style={{ width: "100%", padding: "8px", background: "#2563eb", color: "#fff", border: "none", borderRadius: "6px", fontWeight: "bold", cursor: "pointer", fontSize: "13px" }}>
+            ✅ Set Selected ({allTvSelectedAdIds.length}) Ads on ALL TVs
+          </button>
+        </div>
+      </div>
+
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "15px" }}>
-        <h2 style={{ margin: 0 }}>▶ TV Playlists ({data.playlists.length})</h2>
-        <button onClick={openCreateModal} style={{ padding: "8px 16px", background: "#2563eb", color: "#fff", border: "none", borderRadius: "6px", cursor: "pointer" }}>+ Create New Playlist</button>
+        <h2 style={{ margin: 0 }}>▶ TV Playlists & Custom Play Order ({data.playlists.length})</h2>
+        <button onClick={openCreateModal} style={{ padding: "8px 16px", background: "#2563eb", color: "#fff", border: "none", borderRadius: "6px", cursor: "pointer" }}>+ Create Ordered Playlist</button>
       </div>
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(290px, 1fr))", gap: "15px" }}>
         {data.playlists.map(pl => (
           <div key={pl.id} style={{ border: "1px solid #e2e8f0", padding: "15px", borderRadius: "8px" }}>
             <h3 style={{ margin: "0 0 5px" }}>{pl.name}</h3>
-            <p style={{ margin: "0 0 10px", fontSize: "13px", color: "#64748b" }}>{pl.adIds.length} Advertisements in Loop</p>
-            <div style={{ fontSize: "12px", background: "#f8fafc", padding: "8px", borderRadius: "4px", marginBottom: "10px", maxHeight: "140px", overflowY: "auto" }}>
+            <p style={{ margin: "0 0 10px", fontSize: "13px", color: "#64748b" }}>{pl.adIds.length} Items in Exact Play Order</p>
+            <div style={{ fontSize: "12px", background: "#f8fafc", padding: "8px", borderRadius: "4px", marginBottom: "10px", maxHeight: "150px", overflowY: "auto" }}>
               {pl.adIds.map((aid, idx) => {
                 const found = data.ads.find(a => a.id === aid);
                 return (
-                  <div key={`${aid}_${idx}`} style={{ padding: "2px 0", display: "flex", justifyContent: "space-between" }}>
-                    <span>{idx + 1}. {found?.name || "Ad"}</span>
+                  <div key={`${aid}_${idx}`} style={{ padding: "3px 0", display: "flex", justifyContent: "space-between", borderBottom: "1px dashed #e2e8f0" }}>
+                    <span><b>#{idx + 1}</b> {found?.name || "Ad"}</span>
                     <span style={{ color: "#64748b" }}>{found?.duration || 10}s</span>
                   </div>
                 );
@@ -937,7 +1035,7 @@ function Playlists({ data, reload }) {
             </div>
             <div style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
               <button onClick={() => openEditModal(pl)} style={{ flex: 1, padding: "6px 10px", background: "#2563eb", color: "#fff", border: "none", borderRadius: "4px", cursor: "pointer", fontSize: "12px", fontWeight: "600" }}>
-                ✏️ Edit / Add Ads
+                ↕ Edit Order / Ads
               </button>
               <button onClick={() => broadcastPlaylistToAll(pl)} style={{ padding: "6px 10px", background: "#10b981", color: "#fff", border: "none", borderRadius: "4px", cursor: "pointer", fontSize: "12px", fontWeight: "600" }}>
                 📡 All TVs
@@ -951,11 +1049,42 @@ function Playlists({ data, reload }) {
       </div>
 
       {open && (
-        <Modal title={editingId ? "Edit Playlist & Manage Ads" : "Create New Playlist"} close={() => { setOpen(false); setEditingId(null); }}>
+        <Modal title={editingId ? "Edit Playlist & Custom Play Order" : "Create Playlist with Exact Play Order"} close={() => { setOpen(false); setEditingId(null); }}>
           <Field label="Playlist Name" value={form.name} set={v => setForm({ ...form, name: v })} />
+
+          {form.adIds.length > 0 && (
+            <div style={{ marginBottom: "15px", background: "#eff6ff", padding: "10px", borderRadius: "8px", border: "1px solid #bfdbfe" }}>
+              <label style={{ display: "block", fontSize: "13px", fontWeight: "bold", color: "#1e40af", marginBottom: "6px" }}>
+                🔢 Current Play Sequence (ఈ ఆర్డర్ ప్రకారమే టీవీలో ప్లే అవుతుంది):
+              </label>
+              <div style={{ maxHeight: "180px", overflowY: "auto", display: "flex", flexDirection: "column", gap: "5px" }}>
+                {form.adIds.map((aid, idx) => {
+                  const adObj = data.ads.find(a => a.id === aid);
+                  return (
+                    <div key={`ord_${aid}_${idx}`} style={{ display: "flex", alignItems: "center", gap: "6px", background: "#fff", padding: "5px 8px", borderRadius: "6px", border: "1px solid #cbd5e1", fontSize: "12px" }}>
+                      <input
+                        type="number"
+                        min="1"
+                        max={form.adIds.length}
+                        value={idx + 1}
+                        onChange={e => setAdPosition(idx, e.target.value)}
+                        style={{ width: "42px", padding: "3px", textAlign: "center", fontWeight: "bold", borderRadius: "4px", border: "1px solid #94a3b8" }}
+                        title="Order Number"
+                      />
+                      <span style={{ flex: 1, fontWeight: "600", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{adObj?.name || "Ad"}</span>
+                      <button type="button" disabled={idx === 0} onClick={() => moveAdOrder(idx, -1)} style={{ padding: "2px 6px", cursor: "pointer" }} title="Move Up">⬆</button>
+                      <button type="button" disabled={idx === form.adIds.length - 1} onClick={() => moveAdOrder(idx, 1)} style={{ padding: "2px 6px", cursor: "pointer" }} title="Move Down">⬇</button>
+                      <button type="button" onClick={() => toggleAd(aid, false)} style={{ padding: "2px 6px", background: "#fee2e2", color: "#b91c1c", border: "none", borderRadius: "4px", cursor: "pointer" }}>✕</button>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
           <div style={{ marginBottom: "15px" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "6px" }}>
-              <label style={{ fontSize: "13px", fontWeight: "600" }}>Select Ads ({form.adIds.length} selected)</label>
+              <label style={{ fontSize: "13px", fontWeight: "600" }}>Add / Remove Ads & Social Links ({form.adIds.length} selected)</label>
               {data.ads.length > 0 && (
                 <button
                   type="button"
@@ -971,9 +1100,9 @@ function Playlists({ data, reload }) {
             </div>
 
             {data.ads.length === 0 ? (
-              <p style={{ fontSize: "13px", color: "#b91c1c" }}>ముందుగా 'Advertisements' లో కొన్ని Ads అప్‌లోడ్ చేయండి.</p>
+              <p style={{ fontSize: "13px", color: "#b91c1c" }}>ముందుగా 'Advertisements' లేదా 'Social Media Sync' లో యాడ్స్ జోడించండి.</p>
             ) : (
-              <div style={{ maxHeight: "260px", overflowY: "auto", border: "1px solid #cbd5e1", borderRadius: "6px", padding: "8px" }}>
+              <div style={{ maxHeight: "200px", overflowY: "auto", border: "1px solid #cbd5e1", borderRadius: "6px", padding: "8px" }}>
                 {data.ads.map(ad => (
                   <div key={ad.id} style={{ display: "flex", alignItems: "center", gap: "8px", padding: "6px 4px", borderBottom: "1px solid #f1f5f9", fontSize: "13px" }}>
                     <input type="checkbox" checked={form.adIds.includes(ad.id)} onChange={e => toggleAd(ad.id, e.target.checked)} />
@@ -990,7 +1119,7 @@ function Playlists({ data, reload }) {
             )}
           </div>
           <button className="btn" onClick={savePlaylist} style={{ width: "100%", padding: "10px", background: "#2563eb", color: "#fff", border: "none", borderRadius: "6px", fontWeight: "bold", cursor: "pointer" }}>
-            {editingId ? "Save Changes" : "Save Playlist"}
+            {editingId ? "💾 Save Ordered Playlist" : "💾 Save Playlist"}
           </button>
         </Modal>
       )}
@@ -1093,13 +1222,72 @@ function Schedules({ data, reload }) {
   );
 }
 
+function getLogoPositionStyle(pos) {
+  switch (pos) {
+    case "top-right":
+      return { top: "18px", right: "18px" };
+    case "bottom-left":
+      return { bottom: "60px", left: "18px" };
+    case "bottom-right":
+      return { bottom: "60px", right: "18px" };
+    case "top-center":
+      return { top: "18px", left: "50%", transform: "translateX(-50%)" };
+    case "center":
+      return { top: "50%", left: "50%", transform: "translate(-50%, -50%)" };
+    case "top-left":
+    default:
+      return { top: "18px", left: "18px" };
+  }
+}
+
 function LiveCenter({ data, reload }) {
   const [selectedPlaylistId, setSelectedPlaylistId] = useState("");
   const [groupTag, setGroupTag] = useState("");
   const [emergencyText, setEmergencyText] = useState(data.brandSettings?.emergencyTitle || "");
+  const [liveModeSource, setLiveModeSource] = useState("url");
+  const [liveUrl, setLiveUrl] = useState(data.brandSettings?.instantLiveUrl || "");
+  const [liveTitle, setLiveTitle] = useState(data.brandSettings?.instantLiveTitle || "");
+  const [liveAdId, setLiveAdId] = useState("");
+  const [liveTarget, setLiveTarget] = useState("ALL");
+  const [liveSelectedScreens, setLiveSelectedScreens] = useState([]);
   const [busy, setBusy] = useState(false);
 
   const uniqueGroups = [...new Set(data.screens.map(s => s.groupTag).filter(Boolean))];
+  const isInstantLiveOn = Boolean(data.brandSettings?.instantLiveActive);
+
+  async function startInstantLive() {
+    setBusy(true);
+    try {
+      const payload = {
+        active: true,
+        title: liveTitle.trim() || "INSTANT LIVE STREAM",
+        url: liveModeSource === "url" ? liveUrl.trim() : "",
+        adId: liveModeSource === "ad" ? liveAdId : "",
+        target: liveTarget,
+        screenIds: liveSelectedScreens
+      };
+      await api("/instant-live", { method: "POST", body: JSON.stringify(payload) });
+      alert("🔴 Instant Live ప్రసారం ప్రారంభమైంది! ఎంచుకున్న టీవీలలో వెంటనే లైవ్ ప్లే అవుతుంది.");
+      await reload();
+    } catch (err) {
+      alert(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function stopInstantLive() {
+    setBusy(true);
+    try {
+      await api("/instant-live", { method: "POST", body: JSON.stringify({ active: false }) });
+      alert("✅ Instant Live ఆపివేయబడింది. సాధారణ యాడ్స్ మళ్లీ ప్రారంభమయ్యాయి.");
+      await reload();
+    } catch (err) {
+      alert(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function pushToTVs() {
     if (!selectedPlaylistId) return alert("ముందుగా ఒక Playlist ఎంచుకోండి.");
@@ -1128,32 +1316,115 @@ function LiveCenter({ data, reload }) {
 
   return (
     <div style={{ background: "#fff", padding: "20px", borderRadius: "12px" }}>
-      <h2 style={{ margin: "0 0 15px" }}>🔴 Live TV Broadcast & Emergency Alert Center</h2>
+      <h2 style={{ margin: "0 0 15px" }}>🔴 Instant Live, TV Broadcast & Emergency Alert Center</h2>
 
-      <div style={{ background: "#fff1f2", border: "2px solid #f43f5e", padding: "15px", borderRadius: "10px", marginBottom: "20px" }}>
-        <h3 style={{ margin: "0 0 8px", color: "#be123c", fontSize: "16px" }}>🚨 Instant Emergency / Breaking Full-Screen Override (All TVs)</h3>
+      <div style={{ background: "#fef2f2", border: "2px solid #dc2626", padding: "18px", borderRadius: "10px", marginBottom: "20px" }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "8px", marginBottom: "10px" }}>
+          <h3 style={{ margin: 0, color: "#991b1b", fontSize: "17px" }}>📡 INSTANT LIVE (ఏదైనా Social Media Link / Live Stream URL / Ad తక్షణ ప్రసారం)</h3>
+          {isInstantLiveOn && (
+            <span style={{ background: "#dc2626", color: "#fff", padding: "4px 12px", borderRadius: "20px", fontSize: "12px", fontWeight: "bold" }}>
+              ● LIVE ON AIR: {data.brandSettings?.instantLiveTitle}
+            </span>
+          )}
+        </div>
+
+        <div style={{ display: "flex", gap: "10px", marginBottom: "12px", flexWrap: "wrap" }}>
+          <button
+            type="button"
+            onClick={() => setLiveModeSource("url")}
+            style={{ padding: "6px 14px", borderRadius: "6px", border: "none", cursor: "pointer", fontWeight: "600", background: liveModeSource === "url" ? "#dc2626" : "#fee2e2", color: liveModeSource === "url" ? "#fff" : "#991b1b" }}
+          >
+            🔗 Social Media / Live Stream Link (.m3u8 / YouTube / FB / Insta)
+          </button>
+          <button
+            type="button"
+            onClick={() => setLiveModeSource("ad")}
+            style={{ padding: "6px 14px", borderRadius: "6px", border: "none", cursor: "pointer", fontWeight: "600", background: liveModeSource === "ad" ? "#dc2626" : "#fee2e2", color: liveModeSource === "ad" ? "#fff" : "#991b1b" }}
+          >
+            🎞 Saved Ad / Social Link ఎంచుకోండి
+          </button>
+        </div>
+
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "10px", marginBottom: "12px" }}>
+          <input
+            type="text"
+            value={liveTitle}
+            onChange={e => setLiveTitle(e.target.value)}
+            placeholder="Live Title (ఉదా: Telugu Focus TV Breaking Live)"
+            style={{ padding: "10px", borderRadius: "6px", border: "1px solid #fca5a5" }}
+          />
+          {liveModeSource === "url" ? (
+            <input
+              type="text"
+              value={liveUrl}
+              onChange={e => setLiveUrl(e.target.value)}
+              placeholder="Paste YouTube Live / Facebook / Instagram / .m3u8 / .mp4 Link"
+              style={{ padding: "10px", borderRadius: "6px", border: "1px solid #fca5a5" }}
+            />
+          ) : (
+            <select value={liveAdId} onChange={e => setLiveAdId(e.target.value)} style={{ padding: "10px", borderRadius: "6px", border: "1px solid #fca5a5" }}>
+              <option value="">-- Select Saved Video / Social Link --</option>
+              {data.ads.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
+            </select>
+          )}
+          <select value={liveTarget} onChange={e => setLiveTarget(e.target.value)} style={{ padding: "10px", borderRadius: "6px", border: "1px solid #fca5a5" }}>
+            <option value="ALL">📡 All TVs ({data.screens.length} Screens)</option>
+            {uniqueGroups.map(g => <option key={g} value={`GROUP:${g}`}>Group: {g}</option>)}
+            <option value="SELECTED">📺 Specific Selected TVs</option>
+          </select>
+        </div>
+
+        {liveTarget === "SELECTED" && (
+          <div style={{ display: "flex", gap: "10px", flexWrap: "wrap", background: "#fff", padding: "10px", borderRadius: "6px", border: "1px solid #fecaca", marginBottom: "12px" }}>
+            {data.screens.map(s => (
+              <label key={s.id} style={{ fontSize: "13px", display: "flex", alignItems: "center", gap: "5px", cursor: "pointer" }}>
+                <input
+                  type="checkbox"
+                  checked={liveSelectedScreens.includes(s.id)}
+                  onChange={e => setLiveSelectedScreens(curr => e.target.checked ? [...curr, s.id] : curr.filter(id => id !== s.id))}
+                />
+                {s.name}
+              </label>
+            ))}
+          </div>
+        )}
+
+        <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
+          <button disabled={busy} onClick={startInstantLive} style={{ padding: "10px 22px", background: "#dc2626", color: "#fff", border: "none", borderRadius: "6px", fontWeight: "bold", cursor: "pointer" }}>
+            🔴 Go Instant Live Now
+          </button>
+          {isInstantLiveOn && (
+            <button disabled={busy} onClick={stopInstantLive} style={{ padding: "10px 22px", background: "#16a34a", color: "#fff", border: "none", borderRadius: "6px", fontWeight: "bold", cursor: "pointer" }}>
+              ⏹ Stop Instant Live & Resume Playlist
+            </button>
+          )}
+        </div>
+      </div>
+
+      <div style={{ background: "#fff7ed", border: "1px solid #fdba74", padding: "15px", borderRadius: "10px", marginBottom: "20px" }}>
+        <h3 style={{ margin: "0 0 8px", color: "#9a3412", fontSize: "16px" }}>🚨 Emergency Text Banner Override (All TVs)</h3>
         <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
           <input
             type="text"
             value={emergencyText}
             onChange={e => setEmergencyText(e.target.value)}
             placeholder="ఉదాహరణ: బంపర్ ఆఫర్! ఈ రోజు మాత్రమే 70% తగ్గింపు..."
-            style={{ flex: 1, minWidth: "240px", padding: "10px", borderRadius: "6px", border: "1px solid #fda4af" }}
+            style={{ flex: 1, minWidth: "240px", padding: "10px", borderRadius: "6px", border: "1px solid #fdba74" }}
           />
           {!data.brandSettings?.emergencyActive ? (
-            <button onClick={() => toggleEmergency(true)} style={{ padding: "10px 18px", background: "#e11d48", color: "#fff", border: "none", borderRadius: "6px", fontWeight: "bold", cursor: "pointer" }}>
-              🚨 Start Emergency Alert on All TVs
+            <button onClick={() => toggleEmergency(true)} style={{ padding: "10px 18px", background: "#ea580c", color: "#fff", border: "none", borderRadius: "6px", fontWeight: "bold", cursor: "pointer" }}>
+              🚨 Start Text Alert
             </button>
           ) : (
             <button onClick={() => toggleEmergency(false)} style={{ padding: "10px 18px", background: "#16a34a", color: "#fff", border: "none", borderRadius: "6px", fontWeight: "bold", cursor: "pointer" }}>
-              ✅ Stop Alert & Resume Ads
+              ✅ Stop Text Alert
             </button>
           )}
         </div>
       </div>
 
       <div style={{ background: "#eff6ff", border: "1px solid #bfdbfe", padding: "15px", borderRadius: "10px", marginBottom: "20px" }}>
-        <h3 style={{ margin: "0 0 8px", color: "#1e40af", fontSize: "16px" }}>📡 Push Playlist to All TVs or Specific Group</h3>
+        <h3 style={{ margin: "0 0 8px", color: "#1e40af", fontSize: "16px" }}>📺 Push Ordered Playlist to All TVs or Group</h3>
         <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
           <select value={groupTag} onChange={e => setGroupTag(e.target.value)} style={{ padding: "10px", borderRadius: "6px", border: "1px solid #cbd5e1" }}>
             <option value="">All TVs ({data.screens.length})</option>
@@ -1164,7 +1435,7 @@ function LiveCenter({ data, reload }) {
             {data.playlists.map(p => <option key={p.id} value={p.id}>{p.name} ({p.adIds.length} Ads)</option>)}
           </select>
           <button disabled={busy} onClick={pushToTVs} style={{ padding: "10px 20px", background: "#2563eb", color: "#fff", border: "none", borderRadius: "6px", fontWeight: "bold", cursor: "pointer" }}>
-            {busy ? "Sending..." : "📡 Broadcast Now"}
+            {busy ? "Sending..." : "📡 Broadcast Playlist"}
           </button>
         </div>
       </div>
@@ -1199,6 +1470,8 @@ function BrandLayoutSettings({ data, reload }) {
   const [form, setForm] = useState({
     brandName: bs.brandName || "TV AD MANAGER PRO",
     logoUrl: bs.logoUrl || "",
+    logoSize: Number(bs.logoSize) || 64,
+    logoPosition: bs.logoPosition || "top-left",
     showClock: bs.showClock !== false,
     showWatermark: bs.showWatermark !== false,
   });
@@ -1222,24 +1495,100 @@ function BrandLayoutSettings({ data, reload }) {
 
   async function saveBrandSettings() {
     await api("/system-settings", { method: "PUT", body: JSON.stringify(form) });
-    alert("లోగో మరియు స్క్రీన్ లేఅవుట్ సెట్టింగ్స్ సేవ్ అయ్యాయి!");
+    alert("లోగో సైజు, ప్లేస్‌మెంట్ మరియు స్క్రీన్ లేఅవుట్ సెట్టింగ్స్ సేవ్ అయ్యాయి!");
     await reload();
   }
 
+  const posLabels = [
+    ["top-left", "↖ Top Left (ఎడమ పైన)"],
+    ["top-right", "↗ Top Right (కుడి పైన)"],
+    ["top-center", "⬆ Top Center (మధ్యలో పైన)"],
+    ["bottom-left", "↙ Bottom Left (ఎడమ క్రింద)"],
+    ["bottom-right", "↘ Bottom Right (కుడి క్రింద)"],
+    ["center", "🎯 Center (స్క్రీన్ మధ్యలో)"],
+  ];
+
   return (
-    <div style={{ background: "#fff", padding: "20px", borderRadius: "12px", maxWidth: "650px" }}>
-      <h2>🎨 Channel Logo Watermark & Live Clock Overlay</h2>
+    <div style={{ background: "#fff", padding: "20px", borderRadius: "12px", maxWidth: "720px" }}>
+      <h2>🎨 Channel Logo Watermark (Size & Placement) & Live Clock Overlay</h2>
       <Field label="Channel / Network Name" value={form.brandName} set={v => setForm({ ...form, brandName: v })} />
 
       <div style={{ marginBottom: "15px" }}>
         <label style={{ display: "block", fontSize: "13px", fontWeight: "600", marginBottom: "6px" }}>Upload PNG/JPG Logo Watermark</label>
         <input type="file" accept="image/*" onChange={uploadLogo} disabled={busy} />
-        {form.logoUrl && (
-          <div style={{ marginTop: "10px", padding: "10px", background: "#0f172a", borderRadius: "8px", display: "inline-block" }}>
-            <img src={mediaUrl(form.logoUrl)} alt="Logo" style={{ height: "50px", objectFit: "contain" }} />
-          </div>
-        )}
       </div>
+
+      {/* Logo Size & Placement Controls */}
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "15px", background: "#f8fafc", padding: "15px", borderRadius: "10px", border: "1px solid #e2e8f0", marginBottom: "15px" }}>
+        <div>
+          <label style={{ display: "block", fontSize: "13px", fontWeight: "bold", marginBottom: "6px" }}>
+            📐 Logo Size: <span style={{ color: "#2563eb" }}>{form.logoSize}px</span>
+          </label>
+          <input
+            type="range"
+            min="30"
+            max="220"
+            value={form.logoSize}
+            onChange={e => setForm({ ...form, logoSize: Number(e.target.value) })}
+            style={{ width: "100%" }}
+          />
+          <div style={{ display: "flex", justifyContent: "space-between", fontSize: "11px", color: "#64748b" }}>
+            <span>Small (30px)</span>
+            <span>Medium (90px)</span>
+            <span>Large (220px)</span>
+          </div>
+        </div>
+
+        <div>
+          <label style={{ display: "block", fontSize: "13px", fontWeight: "bold", marginBottom: "6px" }}>
+            📍 Logo Placement (ఎక్కడ కనిపించాలి?)
+          </label>
+          <select
+            value={form.logoPosition}
+            onChange={e => setForm({ ...form, logoPosition: e.target.value })}
+            style={{ width: "100%", padding: "9px", borderRadius: "6px", border: "1px solid #cbd5e1" }}
+          >
+            {posLabels.map(([val, label]) => (
+              <option key={val} value={val}>{label}</option>
+            ))}
+          </select>
+        </div>
+      </div>
+
+      {/* Live TV Screen Preview Box */}
+      {form.logoUrl && (
+        <div style={{ marginBottom: "18px" }}>
+          <label style={{ display: "block", fontSize: "12px", fontWeight: "bold", color: "#475569", marginBottom: "6px" }}>
+            🖥 TV Screen Live Logo Preview:
+          </label>
+          <div style={{ position: "relative", width: "100%", height: "210px", background: "#0f172a", borderRadius: "10px", overflow: "hidden", border: "2px solid #334155" }}>
+            <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", color: "#475569", fontSize: "14px" }}>
+              TV Video / Ad Area
+            </div>
+            {form.showWatermark && (
+              <img
+                src={mediaUrl(form.logoUrl)}
+                alt="Logo Preview"
+                style={{
+                  position: "absolute",
+                  ...getLogoPositionStyle(form.logoPosition),
+                  height: `${Math.max(24, Math.round(form.logoSize * 0.65))}px`,
+                  objectFit: "contain",
+                  zIndex: 10
+                }}
+              />
+            )}
+            {form.showClock && (
+              <div style={{ position: "absolute", top: "10px", right: "10px", background: "rgba(0,0,0,0.7)", color: "#fff", padding: "3px 8px", borderRadius: "5px", fontSize: "11px" }}>
+                🕒 10:15 AM
+              </div>
+            )}
+            <div style={{ position: "absolute", bottom: 0, left: 0, right: 0, background: "#b91c1c", color: "#fff", padding: "4px 10px", fontSize: "11px" }}>
+              📢 Bottom Scroll Ticker Area
+            </div>
+          </div>
+        </div>
+      )}
 
       <label style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "12px", cursor: "pointer" }}>
         <input type="checkbox" checked={form.showWatermark} onChange={e => setForm({ ...form, showWatermark: e.target.checked })} />
@@ -1252,7 +1601,7 @@ function BrandLayoutSettings({ data, reload }) {
       </label>
 
       <button onClick={saveBrandSettings} disabled={busy} style={{ padding: "10px 24px", background: "#2563eb", color: "#fff", border: "none", borderRadius: "6px", fontWeight: "bold", cursor: "pointer" }}>
-        💾 Save Screen Layout Settings
+        💾 Save Logo Size, Placement & Layout Settings
       </button>
     </div>
   );
@@ -1261,15 +1610,43 @@ function BrandLayoutSettings({ data, reload }) {
 function Franchise({ data, reload }) {
   const [open, setOpen] = useState(false);
   const [editId, setEditId] = useState(null);
-  const [form, setForm] = useState({ name: "", city: "", phone: "", commission: "20%" });
+  const [form, setForm] = useState({
+    name: "",
+    city: "",
+    phone: "",
+    email: "",
+    commission: "20%",
+    tvCount: "5",
+    monthlyTarget: "",
+    status: "Active",
+    notes: ""
+  });
 
-  function openNew() { setEditId(null); setForm({ name: "", city: "", phone: "", commission: "20%" }); setOpen(true); }
-  function openEdit(fr) { setEditId(fr.id); setForm({ name: fr.name, city: fr.city, phone: fr.phone, commission: fr.commission }); setOpen(true); }
+  function openNew() {
+    setEditId(null);
+    setForm({ name: "", city: "", phone: "", email: "", commission: "20%", tvCount: "5", monthlyTarget: "", status: "Active", notes: "" });
+    setOpen(true);
+  }
+  function openEdit(fr) {
+    setEditId(fr.id);
+    setForm({
+      name: fr.name || "",
+      city: fr.city || "",
+      phone: fr.phone || "",
+      email: fr.email || "",
+      commission: fr.commission || "20%",
+      tvCount: fr.tvCount || "5",
+      monthlyTarget: fr.monthlyTarget || "",
+      status: fr.status || "Active",
+      notes: fr.notes || ""
+    });
+    setOpen(true);
+  }
 
   async function saveFranchise() {
     if (!form.name.trim()) return alert("Franchise Partner Name ఇవ్వండి.");
     const list = data.franchises || [];
-    const next = editId ? list.map(f => f.id === editId ? { ...f, ...form } : f) : [...list, { id: `fr_${Date.now()}`, ...form }];
+    const next = editId ? list.map(f => f.id === editId ? { ...f, ...form } : f) : [...list, { id: `fr_${Date.now()}`, ...form, createdAt: new Date().toISOString() }];
     await api("/franchises", { method: "PUT", body: JSON.stringify(next) });
     setOpen(false);
     await reload();
@@ -1284,18 +1661,31 @@ function Franchise({ data, reload }) {
   return (
     <div style={{ background: "#fff", padding: "20px", borderRadius: "12px" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "15px" }}>
-        <h2 style={{ margin: 0 }}>🏢 Franchise Partners Management</h2>
+        <div>
+          <h2 style={{ margin: 0 }}>🏢 Franchise Partners Management ({(data.franchises || []).length})</h2>
+          <small style={{ color: "#64748b" }}>Area/City Partners, Revenue Share %, Assigned TVs & Monthly Targets</small>
+        </div>
         <button onClick={openNew} style={{ padding: "8px 16px", background: "#2563eb", color: "#fff", border: "none", borderRadius: "6px", cursor: "pointer" }}>+ Add Franchise Partner</button>
       </div>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))", gap: "15px" }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))", gap: "15px" }}>
         {(data.franchises || []).map(fr => (
           <div key={fr.id} style={{ border: "1px solid #e2e8f0", padding: "15px", borderRadius: "8px" }}>
-            <h3 style={{ margin: "0 0 5px" }}>{fr.name}</h3>
-            <p style={{ margin: "0 0 5px", fontSize: "13px", color: "#64748b" }}>City: {fr.city} • {fr.phone}</p>
-            <span style={{ fontSize: "12px", background: "#e0f2fe", color: "#0369a1", padding: "3px 8px", borderRadius: "4px" }}>Revenue Share: {fr.commission}</span>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <h3 style={{ margin: 0 }}>{fr.name}</h3>
+              <span style={{ fontSize: "11px", padding: "2px 8px", borderRadius: "12px", fontWeight: "bold", background: fr.status === "Inactive" ? "#fee2e2" : "#dcfce7", color: fr.status === "Inactive" ? "#b91c1c" : "#15803d" }}>
+                {fr.status || "Active"}
+              </span>
+            </div>
+            <p style={{ margin: "6px 0", fontSize: "13px", color: "#64748b" }}>📍 {fr.city} • 📞 {fr.phone}</p>
+            <div style={{ display: "flex", gap: "6px", flexWrap: "wrap", marginBottom: "8px" }}>
+              <span style={{ fontSize: "12px", background: "#e0f2fe", color: "#0369a1", padding: "3px 8px", borderRadius: "4px" }}>Share: {fr.commission}</span>
+              {fr.tvCount && <span style={{ fontSize: "12px", background: "#f3e8ff", color: "#6b21a8", padding: "3px 8px", borderRadius: "4px" }}>📺 {fr.tvCount} TVs</span>}
+              {fr.monthlyTarget && <span style={{ fontSize: "12px", background: "#fef3c7", color: "#92400e", padding: "3px 8px", borderRadius: "4px" }}>Target: ₹{fr.monthlyTarget}</span>}
+            </div>
+            {fr.notes && <p style={{ margin: "0 0 8px", fontSize: "12px", color: "#475569" }}>{fr.notes}</p>}
             <div style={{ display: "flex", gap: "6px", marginTop: "10px" }}>
-              <button onClick={() => openEdit(fr)} style={{ padding: "4px 8px", background: "#e0f2fe", color: "#0369a1", border: "none", borderRadius: "4px", cursor: "pointer", fontSize: "12px" }}>✏️ Edit</button>
-              <button onClick={() => removeFranchise(fr.id)} style={{ padding: "4px 8px", background: "#fee2e2", color: "#b91c1c", border: "none", borderRadius: "4px", cursor: "pointer", fontSize: "12px" }}>🗑 Delete</button>
+              <button onClick={() => openEdit(fr)} style={{ padding: "4px 10px", background: "#e0f2fe", color: "#0369a1", border: "none", borderRadius: "4px", cursor: "pointer", fontSize: "12px" }}>✏️ Edit</button>
+              <button onClick={() => removeFranchise(fr.id)} style={{ padding: "4px 10px", background: "#fee2e2", color: "#b91c1c", border: "none", borderRadius: "4px", cursor: "pointer", fontSize: "12px" }}>🗑 Delete</button>
             </div>
           </div>
         ))}
@@ -1303,9 +1693,20 @@ function Franchise({ data, reload }) {
       {open && (
         <Modal title={editId ? "Edit Franchise Partner" : "Add City Franchise Partner"} close={() => setOpen(false)}>
           <Field label="Partner Name" value={form.name} set={v => setForm({ ...form, name: v })} />
-          <Field label="Operational City" value={form.city} set={v => setForm({ ...form, city: v })} />
-          <Field label="Phone Number" value={form.phone} set={v => setForm({ ...form, phone: v })} />
-          <Field label="Commission" value={form.commission} set={v => setForm({ ...form, commission: v })} />
+          <Field label="Operational City / Mandal" value={form.city} set={v => setForm({ ...form, city: v })} />
+          <Field label="Phone / WhatsApp Number" value={form.phone} set={v => setForm({ ...form, phone: v })} />
+          <Field label="Email (Optional)" value={form.email} set={v => setForm({ ...form, email: v })} />
+          <Field label="Revenue Share / Commission (%)" value={form.commission} set={v => setForm({ ...form, commission: v })} />
+          <Field label="Assigned TV Count" type="number" value={form.tvCount} set={v => setForm({ ...form, tvCount: v })} />
+          <Field label="Monthly Revenue Target (₹)" type="number" value={form.monthlyTarget} set={v => setForm({ ...form, monthlyTarget: v })} />
+          <div style={{ marginBottom: "12px" }}>
+            <label style={{ display: "block", fontSize: "13px", fontWeight: "600", marginBottom: "4px" }}>Status</label>
+            <select value={form.status} onChange={e => setForm({ ...form, status: e.target.value })} style={{ width: "100%", padding: "8px", borderRadius: "6px" }}>
+              <option value="Active">Active</option>
+              <option value="Inactive">Inactive</option>
+            </select>
+          </div>
+          <Field label="Agreement Notes" value={form.notes} set={v => setForm({ ...form, notes: v })} />
           <button className="btn" onClick={saveFranchise} style={{ width: "100%", padding: "10px", background: "#2563eb", color: "#fff", border: "none", borderRadius: "6px" }}>Save Partner</button>
         </Modal>
       )}
@@ -1316,10 +1717,39 @@ function Franchise({ data, reload }) {
 function CRM({ data, reload }) {
   const [open, setOpen] = useState(false);
   const [editId, setEditId] = useState(null);
-  const [form, setForm] = useState({ name: "", business: "", phone: "", budget: "" });
+  const [search, setSearch] = useState("");
+  const [form, setForm] = useState({
+    name: "",
+    business: "",
+    category: "Retail / Showroom",
+    phone: "",
+    budget: "",
+    startDate: new Date().toISOString().split("T")[0],
+    endDate: "",
+    status: "Active",
+    notes: ""
+  });
 
-  function openNew() { setEditId(null); setForm({ name: "", business: "", phone: "", budget: "" }); setOpen(true); }
-  function openEdit(cl) { setEditId(cl.id); setForm({ name: cl.name, business: cl.business, phone: cl.phone, budget: cl.budget }); setOpen(true); }
+  function openNew() {
+    setEditId(null);
+    setForm({ name: "", business: "", category: "Retail / Showroom", phone: "", budget: "", startDate: new Date().toISOString().split("T")[0], endDate: "", status: "Active", notes: "" });
+    setOpen(true);
+  }
+  function openEdit(cl) {
+    setEditId(cl.id);
+    setForm({
+      name: cl.name || "",
+      business: cl.business || "",
+      category: cl.category || "Retail / Showroom",
+      phone: cl.phone || "",
+      budget: cl.budget || "",
+      startDate: cl.startDate || "",
+      endDate: cl.endDate || "",
+      status: cl.status || "Active",
+      notes: cl.notes || ""
+    });
+    setOpen(true);
+  }
 
   async function saveClient() {
     if (!form.name.trim()) return alert("Client Name ఇవ్వండి.");
@@ -1336,43 +1766,93 @@ function CRM({ data, reload }) {
     await reload();
   }
 
+  const filteredClients = (data.clients || []).filter(c =>
+    !search.trim() ||
+    String(c.name || "").toLowerCase().includes(search.toLowerCase()) ||
+    String(c.business || "").toLowerCase().includes(search.toLowerCase()) ||
+    String(c.phone || "").includes(search)
+  );
+
   return (
     <div style={{ background: "#fff", padding: "20px", borderRadius: "12px" }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "15px" }}>
-        <h2 style={{ margin: 0 }}>👥 Advertisers & Clients (CRM)</h2>
-        <button onClick={openNew} style={{ padding: "8px 16px", background: "#2563eb", color: "#fff", border: "none", borderRadius: "6px", cursor: "pointer" }}>+ Add Advertiser</button>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "15px", flexWrap: "wrap", gap: "10px" }}>
+        <div>
+          <h2 style={{ margin: 0 }}>👥 Advertisers & Clients CRM ({(data.clients || []).length})</h2>
+          <small style={{ color: "#64748b" }}>Campaign Validity Dates, WhatsApp Follow-Up & Monthly Ad Contracts</small>
+        </div>
+        <div style={{ display: "flex", gap: "8px" }}>
+          <input type="text" placeholder="Search client / shop / phone..." value={search} onChange={e => setSearch(e.target.value)} style={{ padding: "8px 12px", borderRadius: "6px", border: "1px solid #cbd5e1" }} />
+          <button onClick={openNew} style={{ padding: "8px 16px", background: "#2563eb", color: "#fff", border: "none", borderRadius: "6px", cursor: "pointer" }}>+ Add Advertiser</button>
+        </div>
       </div>
       <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left", fontSize: "14px" }}>
         <thead>
           <tr style={{ borderBottom: "2px solid #e2e8f0" }}>
-            <th style={{ padding: "10px" }}>Client Name</th>
-            <th style={{ padding: "10px" }}>Business</th>
-            <th style={{ padding: "10px" }}>Phone</th>
+            <th style={{ padding: "10px" }}>Client & Business</th>
+            <th style={{ padding: "10px" }}>Category</th>
+            <th style={{ padding: "10px" }}>Phone / WhatsApp</th>
+            <th style={{ padding: "10px" }}>Contract Period</th>
             <th style={{ padding: "10px" }}>Budget</th>
+            <th style={{ padding: "10px" }}>Status</th>
             <th style={{ padding: "10px" }}>Actions</th>
           </tr>
         </thead>
         <tbody>
-          {(data.clients || []).map(cl => (
+          {filteredClients.map(cl => (
             <tr key={cl.id} style={{ borderBottom: "1px solid #f1f5f9" }}>
-              <td style={{ padding: "10px", fontWeight: "600" }}>{cl.name}</td>
-              <td style={{ padding: "10px" }}>{cl.business}</td>
-              <td style={{ padding: "10px" }}>{cl.phone}</td>
+              <td style={{ padding: "10px" }}>
+                <b>{cl.name}</b>
+                <div style={{ fontSize: "12px", color: "#64748b" }}>{cl.business}</div>
+              </td>
+              <td style={{ padding: "10px", fontSize: "12px" }}>{cl.category || "-"}</td>
+              <td style={{ padding: "10px" }}>
+                {cl.phone}
+                {cl.phone && (
+                  <a
+                    href={`https://wa.me/91${String(cl.phone).replace(/\D/g, "").slice(-10)}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    style={{ marginLeft: "6px", fontSize: "11px", color: "#16a34a", fontWeight: "bold", textDecoration: "none" }}
+                  >
+                    💬 WA
+                  </a>
+                )}
+              </td>
+              <td style={{ padding: "10px", fontSize: "12px" }}>{cl.startDate || "-"} → {cl.endDate || "Ongoing"}</td>
               <td style={{ padding: "10px", color: "#16a34a", fontWeight: "bold" }}>₹{cl.budget}</td>
+              <td style={{ padding: "10px" }}>
+                <span style={{ padding: "3px 8px", borderRadius: "10px", fontSize: "11px", fontWeight: "bold", background: cl.status === "Expired" ? "#fee2e2" : "#dcfce7", color: cl.status === "Expired" ? "#b91c1c" : "#15803d" }}>
+                  {cl.status || "Active"}
+                </span>
+              </td>
               <td style={{ padding: "10px", display: "flex", gap: "6px" }}>
                 <button onClick={() => openEdit(cl)} style={{ padding: "4px 8px", background: "#e0f2fe", color: "#0369a1", border: "none", borderRadius: "4px", cursor: "pointer", fontSize: "12px" }}>✏️ Edit</button>
-                <button onClick={() => removeClient(cl.id)} style={{ padding: "4px 8px", background: "#fee2e2", color: "#b91c1c", border: "none", borderRadius: "4px", cursor: "pointer", fontSize: "12px" }}>🗑 Delete</button>
+                <button onClick={() => removeClient(cl.id)} style={{ padding: "4px 8px", background: "#fee2e2", color: "#b91c1c", border: "none", borderRadius: "4px", cursor: "pointer", fontSize: "12px" }}>🗑</button>
               </td>
             </tr>
           ))}
         </tbody>
       </table>
       {open && (
-        <Modal title={editId ? "Edit Client" : "Add New Advertiser Client"} close={() => setOpen(false)}>
+        <Modal title={editId ? "Edit Advertiser Client" : "Add New Advertiser Client"} close={() => setOpen(false)}>
           <Field label="Client Name" value={form.name} set={v => setForm({ ...form, name: v })} />
           <Field label="Shop / Business Name" value={form.business} set={v => setForm({ ...form, business: v })} />
-          <Field label="Phone Number" value={form.phone} set={v => setForm({ ...form, phone: v })} />
-          <Field label="Monthly Contract (₹)" value={form.budget} set={v => setForm({ ...form, budget: v })} />
+          <Field label="Business Category (e.g. Jewellery, Hospital, Real Estate)" value={form.category} set={v => setForm({ ...form, category: v })} />
+          <Field label="Phone / WhatsApp Number" value={form.phone} set={v => setForm({ ...form, phone: v })} />
+          <Field label="Monthly Contract Value (₹)" type="number" value={form.budget} set={v => setForm({ ...form, budget: v })} />
+          <div style={{ display: "flex", gap: "10px" }}>
+            <div style={{ flex: 1 }}><Field label="Campaign Start Date" type="date" value={form.startDate} set={v => setForm({ ...form, startDate: v })} /></div>
+            <div style={{ flex: 1 }}><Field label="Campaign End Date" type="date" value={form.endDate} set={v => setForm({ ...form, endDate: v })} /></div>
+          </div>
+          <div style={{ marginBottom: "12px" }}>
+            <label style={{ display: "block", fontSize: "13px", fontWeight: "600", marginBottom: "4px" }}>Campaign Status</label>
+            <select value={form.status} onChange={e => setForm({ ...form, status: e.target.value })} style={{ width: "100%", padding: "8px", borderRadius: "6px" }}>
+              <option value="Active">Active</option>
+              <option value="Renewal Due">Renewal Due</option>
+              <option value="Expired">Expired</option>
+            </select>
+          </div>
+          <Field label="Follow-up Notes" value={form.notes} set={v => setForm({ ...form, notes: v })} />
           <button className="btn" onClick={saveClient} style={{ width: "100%", padding: "10px", background: "#2563eb", color: "#fff", border: "none", borderRadius: "6px" }}>Save Client</button>
         </Modal>
       )}
@@ -1383,10 +1863,45 @@ function CRM({ data, reload }) {
 function Billing({ data, reload }) {
   const [open, setOpen] = useState(false);
   const [editId, setEditId] = useState(null);
-  const [form, setForm] = useState({ client: "", amount: "", status: "Paid", date: new Date().toISOString().split("T")[0] });
+  const [form, setForm] = useState({
+    invoiceNo: `INV-${Math.floor(1000 + Math.random() * 9000)}`,
+    client: "",
+    description: "TV Digital Ad Broadcast Package",
+    amount: "",
+    gstPercent: "0",
+    status: "Paid",
+    date: new Date().toISOString().split("T")[0],
+    dueDate: ""
+  });
 
-  function openNew() { setEditId(null); setForm({ client: "", amount: "", status: "Paid", date: new Date().toISOString().split("T")[0] }); setOpen(true); }
-  function openEdit(inv) { setEditId(inv.id); setForm({ client: inv.client, amount: inv.amount, status: inv.status, date: inv.date }); setOpen(true); }
+  function openNew() {
+    setEditId(null);
+    setForm({
+      invoiceNo: `INV-${Math.floor(1000 + Math.random() * 9000)}`,
+      client: "",
+      description: "TV Digital Ad Broadcast Package",
+      amount: "",
+      gstPercent: "0",
+      status: "Paid",
+      date: new Date().toISOString().split("T")[0],
+      dueDate: ""
+    });
+    setOpen(true);
+  }
+  function openEdit(inv) {
+    setEditId(inv.id);
+    setForm({
+      invoiceNo: inv.invoiceNo || `INV-${String(inv.id).slice(-4)}`,
+      client: inv.client || "",
+      description: inv.description || "TV Digital Ad Broadcast Package",
+      amount: inv.amount || "",
+      gstPercent: inv.gstPercent || "0",
+      status: inv.status || "Paid",
+      date: inv.date || "",
+      dueDate: inv.dueDate || ""
+    });
+    setOpen(true);
+  }
 
   async function saveInvoice() {
     if (!form.client.trim()) return alert("Client Name ఇవ్వండి.");
@@ -1403,16 +1918,45 @@ function Billing({ data, reload }) {
     await reload();
   }
 
+  function printInvoice(inv) {
+    const baseAmt = Number(inv.amount) || 0;
+    const gstAmt = Math.round((baseAmt * (Number(inv.gstPercent) || 0)) / 100);
+    const totalAmt = baseAmt + gstAmt;
+    const win = window.open("", "_blank", "width=800,height=650");
+    if (!win) return alert("Popup అనుమతించండి.");
+    win.document.write(`
+      <html><head><title>Invoice ${inv.invoiceNo || ""}</title>
+      <style>body{font-family:Arial,sans-serif;padding:30px;color:#0f172a}table{width:100%;border-collapse:collapse;margin-top:20px}th,td{border:1px solid #cbd5e1;padding:10px;text-align:left}th{background:#f1f5f9}</style>
+      </head><body>
+      <h1>📺 ${data.brandSettings?.brandName || "TV AD MANAGER PRO"}</h1>
+      <p><b>Tax / Commercial Invoice</b> • Invoice #: <b>${inv.invoiceNo || inv.id}</b></p>
+      <p><b>Billed To:</b> ${inv.client}<br/><b>Date:</b> ${inv.date} ${inv.dueDate ? `• <b>Due Date:</b> ${inv.dueDate}` : ""}<br/><b>Payment Status:</b> ${inv.status}</p>
+      <table><thead><tr><th>Description</th><th>Base Amount</th><th>GST (${inv.gstPercent || 0}%)</th><th>Total Payable</th></tr></thead>
+      <tbody><tr><td>${inv.description || "TV Advertising Services"}</td><td>₹${baseAmt.toLocaleString()}</td><td>₹${gstAmt.toLocaleString()}</td><td><b>₹${totalAmt.toLocaleString()}</b></td></tr></tbody></table>
+      <script>setTimeout(()=>window.print(),300)</script>
+      </body></html>
+    `);
+    win.document.close();
+  }
+
+  const paidTotal = (data.billings || []).filter(b => b.status === "Paid").reduce((s, b) => s + (Number(b.amount) || 0), 0);
+  const pendingTotal = (data.billings || []).filter(b => b.status !== "Paid").reduce((s, b) => s + (Number(b.amount) || 0), 0);
+
   return (
     <div style={{ background: "#fff", padding: "20px", borderRadius: "12px" }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "15px" }}>
-        <h2 style={{ margin: 0 }}>💰 Invoices & Billing Management</h2>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "15px", flexWrap: "wrap", gap: "10px" }}>
+        <div>
+          <h2 style={{ margin: 0 }}>💰 Invoices & Billing Management</h2>
+          <small style={{ color: "#16a34a", fontWeight: "600" }}>Paid: ₹{paidTotal.toLocaleString()} • Pending: ₹{pendingTotal.toLocaleString()}</small>
+        </div>
         <button onClick={openNew} style={{ padding: "8px 16px", background: "#2563eb", color: "#fff", border: "none", borderRadius: "6px", cursor: "pointer" }}>+ Generate Invoice</button>
       </div>
       <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left", fontSize: "14px" }}>
         <thead>
           <tr style={{ borderBottom: "2px solid #e2e8f0" }}>
+            <th style={{ padding: "10px" }}>Invoice #</th>
             <th style={{ padding: "10px" }}>Client</th>
+            <th style={{ padding: "10px" }}>Description</th>
             <th style={{ padding: "10px" }}>Amount</th>
             <th style={{ padding: "10px" }}>Date</th>
             <th style={{ padding: "10px" }}>Status</th>
@@ -1422,13 +1966,20 @@ function Billing({ data, reload }) {
         <tbody>
           {(data.billings || []).map(inv => (
             <tr key={inv.id} style={{ borderBottom: "1px solid #f1f5f9" }}>
+              <td style={{ padding: "10px", fontSize: "12px", color: "#2563eb", fontWeight: "bold" }}>{inv.invoiceNo || "-"}</td>
               <td style={{ padding: "10px", fontWeight: "600" }}>{inv.client}</td>
+              <td style={{ padding: "10px", fontSize: "12px", color: "#475569" }}>{inv.description || "-"}</td>
               <td style={{ padding: "10px", fontWeight: "bold" }}>₹{inv.amount}</td>
               <td style={{ padding: "10px" }}>{inv.date}</td>
-              <td style={{ padding: "10px" }}>{inv.status}</td>
+              <td style={{ padding: "10px" }}>
+                <span style={{ padding: "3px 8px", borderRadius: "10px", fontSize: "11px", fontWeight: "bold", background: inv.status === "Paid" ? "#dcfce7" : "#fef3c7", color: inv.status === "Paid" ? "#15803d" : "#b45309" }}>
+                  {inv.status}
+                </span>
+              </td>
               <td style={{ padding: "10px", display: "flex", gap: "6px" }}>
+                <button onClick={() => printInvoice(inv)} style={{ padding: "4px 8px", background: "#f3e8ff", color: "#6b21a8", border: "none", borderRadius: "4px", cursor: "pointer", fontSize: "12px" }}>🖨 PDF</button>
                 <button onClick={() => openEdit(inv)} style={{ padding: "4px 8px", background: "#e0f2fe", color: "#0369a1", border: "none", borderRadius: "4px", cursor: "pointer", fontSize: "12px" }}>✏️ Edit</button>
-                <button onClick={() => removeInvoice(inv.id)} style={{ padding: "4px 8px", background: "#fee2e2", color: "#b91c1c", border: "none", borderRadius: "4px", cursor: "pointer", fontSize: "12px" }}>🗑 Delete</button>
+                <button onClick={() => removeInvoice(inv.id)} style={{ padding: "4px 8px", background: "#fee2e2", color: "#b91c1c", border: "none", borderRadius: "4px", cursor: "pointer", fontSize: "12px" }}>🗑</button>
               </td>
             </tr>
           ))}
@@ -1436,14 +1987,23 @@ function Billing({ data, reload }) {
       </table>
       {open && (
         <Modal title={editId ? "Edit Invoice" : "Create Invoicing Entry"} close={() => setOpen(false)}>
-          <Field label="Advertiser Name" value={form.client} set={v => setForm({ ...form, client: v })} />
-          <Field label="Invoice Amount (₹)" type="number" value={form.amount} set={v => setForm({ ...form, amount: v })} />
-          <Field label="Date" type="date" value={form.date} set={v => setForm({ ...form, date: v })} />
+          <Field label="Invoice Number" value={form.invoiceNo} set={v => setForm({ ...form, invoiceNo: v })} />
+          <Field label="Advertiser / Client Name" value={form.client} set={v => setForm({ ...form, client: v })} />
+          <Field label="Service / Ad Package Description" value={form.description} set={v => setForm({ ...form, description: v })} />
+          <div style={{ display: "flex", gap: "10px" }}>
+            <div style={{ flex: 2 }}><Field label="Invoice Amount (₹)" type="number" value={form.amount} set={v => setForm({ ...form, amount: v })} /></div>
+            <div style={{ flex: 1 }}><Field label="GST %" type="number" value={form.gstPercent} set={v => setForm({ ...form, gstPercent: v })} /></div>
+          </div>
+          <div style={{ display: "flex", gap: "10px" }}>
+            <div style={{ flex: 1 }}><Field label="Invoice Date" type="date" value={form.date} set={v => setForm({ ...form, date: v })} /></div>
+            <div style={{ flex: 1 }}><Field label="Due Date" type="date" value={form.dueDate} set={v => setForm({ ...form, dueDate: v })} /></div>
+          </div>
           <div style={{ marginBottom: "15px" }}>
             <label style={{ display: "block", fontSize: "13px", marginBottom: "6px" }}>Status</label>
             <select value={form.status} onChange={e => setForm({ ...form, status: e.target.value })} style={{ width: "100%", padding: "8px", borderRadius: "6px" }}>
               <option value="Paid">Paid</option>
               <option value="Pending">Pending</option>
+              <option value="Overdue">Overdue</option>
             </select>
           </div>
           <button className="btn" onClick={saveInvoice} style={{ width: "100%", padding: "10px", background: "#2563eb", color: "#fff", border: "none", borderRadius: "6px" }}>Save Invoice</button>
@@ -1453,9 +2013,62 @@ function Billing({ data, reload }) {
   );
 }
 
+const TELUGU_FONTS = [
+  "Ramabhadra",
+  "Noto Sans Telugu",
+  "Noto Serif Telugu",
+  "Gurajada",
+  "NTR",
+  "Mandali",
+  "Ponnala",
+  "Tenali Ramakrishna",
+  "Mallanna",
+  "Sree Krushnadevaraya",
+  "Timmana",
+  "Suranna",
+  "Chathura",
+  "Dhurjati",
+  "Gidugu",
+  "Lakki Reddy",
+  "Peddana",
+  "Ramaraja",
+  "Ravi Prakash",
+  "Suravaram"
+];
+
+const ENGLISH_FONTS = [
+  "Poppins",
+  "Roboto",
+  "Inter",
+  "Montserrat",
+  "Oswald",
+  "Bebas Neue",
+  "Open Sans",
+  "Lato",
+  "Arial"
+];
+
+const GOOGLE_FONTS_URL = "https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Chathura:wght@700&family=Dhurjati&family=Gidugu&family=Gurajada&family=Inter:wght@600;700&family=Lakki+Reddy&family=Lato:wght@700&family=Mallanna&family=Mandali&family=Montserrat:wght@700&family=NTR&family=Noto+Sans+Telugu:wght@600;700&family=Noto+Serif+Telugu:wght@600;700&family=Open+Sans:wght@700&family=Oswald:wght@600;700&family=Peddana&family=Ponnala&family=Poppins:wght@600;700&family=Ramabhadra&family=Ramaraja&family=Ravi+Prakash&family=Roboto:wght@700&family=Sree+Krushnadevaraya&family=Suranna&family=Suravaram&family=Tenali+Ramakrishna&family=Timmana&display=swap";
+
 function FlashNews({ data, reload }) {
+  const bs = data.brandSettings || {};
   const [text, setText] = useState("");
   const [editId, setEditId] = useState(null);
+  const [tickerStyle, setTickerStyle] = useState({
+    tickerBg: bs.tickerBg || "#b91c1c",
+    tickerColor: bs.tickerColor || "#ffffff",
+    tickerFont: bs.tickerFont || "Ramabhadra",
+    tickerSpeed: Number(bs.tickerSpeed) || 22
+  });
+
+  async function saveTickerStyle() {
+    await api("/system-settings", {
+      method: "PUT",
+      body: JSON.stringify(tickerStyle)
+    });
+    alert("టిక్కర్ బ్యాక్‌గ్రౌండ్ కలర్, టెక్స్ట్ కలర్ మరియు ఫాంట్ సెట్టింగ్స్ సేవ్ అయ్యాయి! అన్ని టీవీలలో ఇవే అప్లై అవుతాయి.");
+    await reload();
+  }
 
   async function saveTicker() {
     if (!text.trim()) return;
@@ -1477,26 +2090,99 @@ function FlashNews({ data, reload }) {
 
   return (
     <div style={{ background: "#fff", padding: "20px", borderRadius: "12px" }}>
-      <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Ramabhadra&display=swap" />
-      <h2 style={{ margin: "0 0 6px" }}>📰 Flash News & Bottom Screen Tickers (Ramabhadra Font)</h2>
+      <link rel="stylesheet" href={GOOGLE_FONTS_URL} />
+      <h2 style={{ margin: "0 0 6px" }}>📰 Flash News & Bottom Screen Tickers (Telugu & English Fonts + Colors)</h2>
+      <p style={{ margin: "0 0 15px", fontSize: "13px", color: "#64748b" }}>
+        బ్యాక్‌గ్రౌండ్ కలర్, టెక్స్ట్ కలర్, స్క్రోల్ స్పీడ్ మరియు అన్ని తెలుగు & ఇంగ్లీష్ ఫాంట్లను ఇక్కడి నుండి మార్చుకోవచ్చు.
+      </p>
+
+      <div style={{ background: "#f8fafc", padding: "15px", borderRadius: "10px", border: "1px solid #e2e8f0", marginBottom: "20px" }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: "12px", marginBottom: "12px" }}>
+          <div>
+            <label style={{ display: "block", fontSize: "12px", fontWeight: "bold", marginBottom: "4px" }}>🎨 Background Color</label>
+            <div style={{ display: "flex", gap: "6px", alignItems: "center" }}>
+              <input type="color" value={tickerStyle.tickerBg} onChange={e => setTickerStyle({ ...tickerStyle, tickerBg: e.target.value })} style={{ width: "44px", height: "36px", border: "none", cursor: "pointer" }} />
+              <input type="text" value={tickerStyle.tickerBg} onChange={e => setTickerStyle({ ...tickerStyle, tickerBg: e.target.value })} style={{ flex: 1, padding: "7px", borderRadius: "6px", border: "1px solid #cbd5e1", fontSize: "12px" }} />
+            </div>
+          </div>
+
+          <div>
+            <label style={{ display: "block", fontSize: "12px", fontWeight: "bold", marginBottom: "4px" }}>🖍 Text Color</label>
+            <div style={{ display: "flex", gap: "6px", alignItems: "center" }}>
+              <input type="color" value={tickerStyle.tickerColor} onChange={e => setTickerStyle({ ...tickerStyle, tickerColor: e.target.value })} style={{ width: "44px", height: "36px", border: "none", cursor: "pointer" }} />
+              <input type="text" value={tickerStyle.tickerColor} onChange={e => setTickerStyle({ ...tickerStyle, tickerColor: e.target.value })} style={{ flex: 1, padding: "7px", borderRadius: "6px", border: "1px solid #cbd5e1", fontSize: "12px" }} />
+            </div>
+          </div>
+
+          <div>
+            <label style={{ display: "block", fontSize: "12px", fontWeight: "bold", marginBottom: "4px" }}>🔤 Font Family (తెలుగు & English)</label>
+            <select
+              value={tickerStyle.tickerFont}
+              onChange={e => setTickerStyle({ ...tickerStyle, tickerFont: e.target.value })}
+              style={{ width: "100%", padding: "8px", borderRadius: "6px", border: "1px solid #cbd5e1", fontFamily: `'${tickerStyle.tickerFont}', sans-serif` }}
+            >
+              <optgroup label="--- తెలుగు ఫాంట్స్ (Telugu Fonts) ---">
+                {TELUGU_FONTS.map(f => <option key={f} value={f}>{f}</option>)}
+              </optgroup>
+              <optgroup label="--- ఇంగ్లీష్ ఫాంట్స్ (English Fonts) ---">
+                {ENGLISH_FONTS.map(f => <option key={f} value={f}>{f}</option>)}
+              </optgroup>
+            </select>
+          </div>
+
+          <div>
+            <label style={{ display: "block", fontSize: "12px", fontWeight: "bold", marginBottom: "4px" }}>⚡ Scroll Speed ({tickerStyle.tickerSpeed}s)</label>
+            <input
+              type="range"
+              min="8"
+              max="45"
+              value={tickerStyle.tickerSpeed}
+              onChange={e => setTickerStyle({ ...tickerStyle, tickerSpeed: Number(e.target.value) })}
+              style={{ width: "100%", marginTop: "8px" }}
+            />
+          </div>
+        </div>
+
+        <div
+          style={{
+            background: tickerStyle.tickerBg,
+            color: tickerStyle.tickerColor,
+            fontFamily: `'${tickerStyle.tickerFont}', sans-serif`,
+            padding: "10px 16px",
+            borderRadius: "6px",
+            fontSize: "20px",
+            marginBottom: "10px",
+            overflow: "hidden",
+            whiteSpace: "nowrap"
+          }}
+        >
+          Live Preview ({tickerStyle.tickerFont}): 📢 తెలుగు ఫోకస్ టీవీ బ్రేకింగ్ న్యూస్ & స్పెషల్ ఆఫర్స్ — Special Mega Sale Today!
+        </div>
+
+        <button onClick={saveTickerStyle} style={{ padding: "8px 18px", background: "#16a34a", color: "#fff", border: "none", borderRadius: "6px", fontWeight: "bold", cursor: "pointer" }}>
+          💾 Save Ticker Colors & Font to All TVs
+        </button>
+      </div>
+
       <div style={{ display: "flex", gap: "10px", marginBottom: "20px" }}>
         <input
           type="text"
           value={text}
           onChange={e => setText(e.target.value)}
           placeholder="ఉదాహరణ: 50% స్పెషల్ డిస్కౌంట్ ఆఫర్ అందుబాటులో ఉంది..."
-          style={{ flex: 1, padding: "10px", borderRadius: "6px", border: "1px solid #cbd5e1", fontFamily: "'Ramabhadra', sans-serif", fontSize: "16px" }}
+          style={{ flex: 1, padding: "10px", borderRadius: "6px", border: "1px solid #cbd5e1", fontFamily: `'${tickerStyle.tickerFont}', sans-serif`, fontSize: "17px" }}
         />
-        <button onClick={saveTicker} style={{ padding: "10px 20px", background: "#2563eb", color: "#fff", border: "none", borderRadius: "6px", cursor: "pointer" }}>
+        <button onClick={saveTicker} style={{ padding: "10px 20px", background: "#2563eb", color: "#fff", border: "none", borderRadius: "6px", cursor: "pointer", fontWeight: "600" }}>
           {editId ? "Update Ticker" : "+ Add Scroll Ticker"}
         </button>
       </div>
+
       <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
         {(data.tickers || []).map(tk => (
-          <div key={tk.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "12px", background: "#f8fafc", borderRadius: "8px", borderLeft: "4px solid #ef4444" }}>
-            <span style={{ fontFamily: "'Ramabhadra', sans-serif", fontSize: "17px" }}>📢 {tk.text}</span>
+          <div key={tk.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "12px", background: tickerStyle.tickerBg, color: tickerStyle.tickerColor, borderRadius: "8px" }}>
+            <span style={{ fontFamily: `'${tickerStyle.tickerFont}', sans-serif`, fontSize: "18px" }}>📢 {tk.text}</span>
             <div style={{ display: "flex", gap: "6px" }}>
-              <button onClick={() => { setEditId(tk.id); setText(tk.text); }} style={{ padding: "4px 8px", background: "#e0f2fe", color: "#0369a1", border: "none", borderRadius: "4px", cursor: "pointer" }}>✏️ Edit</button>
+              <button onClick={() => { setEditId(tk.id); setText(tk.text); }} style={{ padding: "4px 8px", background: "#fff", color: "#0369a1", border: "none", borderRadius: "4px", cursor: "pointer" }}>✏️ Edit</button>
               <button onClick={() => removeTicker(tk.id)} style={{ padding: "4px 8px", background: "#fee2e2", color: "#b91c1c", border: "none", borderRadius: "4px", cursor: "pointer" }}>🗑 Delete</button>
             </div>
           </div>
@@ -1556,7 +2242,9 @@ function SocialMedia({ data, reload }) {
 
     await api("/ads", { method: "PUT", body: JSON.stringify(nextAds) });
 
-    if (form.targetScreenId === "ALL_TVS") {
+    if (form.targetScreenId === "INSTANT_LIVE_ALL") {
+      await api("/instant-live", { method: "POST", body: JSON.stringify({ active: true, adId: targetAdId, target: "ALL" }) });
+    } else if (form.targetScreenId === "ALL_TVS") {
       await api("/broadcast-all", { method: "POST", body: JSON.stringify({ adId: targetAdId }) });
     } else if (form.targetScreenId) {
       const targetScreen = data.screens.find(s => s.id === form.targetScreenId);
@@ -1577,7 +2265,7 @@ function SocialMedia({ data, reload }) {
 
     setEditId(null);
     setForm({ title: "", platform: "YouTube / Shorts / Live", url: "", duration: 30, targetScreenId: "" });
-    alert(editId ? "సోషల్ మీడియా లింక్ అప్‌డేట్ అయింది!" : "సోషల్ మీడియా వీడియో యాడ్ జోడించబడింది!");
+    alert(editId ? "సోషల్ మీడియా లింక్ అప్‌డేట్ అయింది!" : "సోషల్ మీడియా వీడియో/లైవ్ లింక్ జోడించబడింది!");
     await reload();
   }
 
@@ -1592,6 +2280,12 @@ function SocialMedia({ data, reload }) {
     });
   }
 
+  async function goInstantLiveWithSocial(sa) {
+    await api("/instant-live", { method: "POST", body: JSON.stringify({ active: true, adId: sa.id, target: "ALL" }) });
+    alert(`🔴 "${sa.name}" ఇప్పుడు అన్ని టీవీలలో Instant Live ప్రసారం అవుతోంది!`);
+    await reload();
+  }
+
   async function removeSocialAd(id) {
     if (!confirm("ఈ సోషల్ మీడియా లింక్‌ను డిలీట్ చేయాలా?")) return;
     await api("/ads", { method: "PUT", body: JSON.stringify(data.ads.filter(a => a.id !== id)) });
@@ -1602,7 +2296,7 @@ function SocialMedia({ data, reload }) {
 
   return (
     <div style={{ background: "#fff", padding: "20px", borderRadius: "12px" }}>
-      <h2>📱 India Social Media & Live Video Integration</h2>
+      <h2>📱 Social Media Sync & Instant Live Stream Links</h2>
       <div style={{ background: "#f8fafc", padding: "15px", borderRadius: "8px", border: "1px solid #e2e8f0", marginBottom: "20px" }}>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "10px" }}>
           <div>
@@ -1620,11 +2314,12 @@ function SocialMedia({ data, reload }) {
             <input type="number" value={form.duration} onChange={e => setForm({ ...form, duration: e.target.value })} style={{ width: "100%", padding: "8px", borderRadius: "6px", border: "1px solid #cbd5e1" }} />
           </div>
           <div>
-            <label style={{ fontSize: "12px", fontWeight: "600", display: "block", marginBottom: "4px" }}>Broadcast Target TV</label>
+            <label style={{ fontSize: "12px", fontWeight: "600", display: "block", marginBottom: "4px" }}>Action / Target TV</label>
             <select value={form.targetScreenId} onChange={e => setForm({ ...form, targetScreenId: e.target.value })} style={{ width: "100%", padding: "8px", borderRadius: "6px", border: "1px solid #cbd5e1" }}>
-              <option value="">Save to Ads Library</option>
-              <option value="ALL_TVS">📡 ALL TVs (100+ Screens Live)</option>
-              {data.screens.map(s => <option key={s.id} value={s.id}>📺 {s.name}</option>)}
+              <option value="">Save to Ads Library (Use in Playlists)</option>
+              <option value="INSTANT_LIVE_ALL">🔴 Go INSTANT LIVE on ALL TVs Now</option>
+              <option value="ALL_TVS">📡 Play Single Ad on ALL TVs</option>
+              {data.screens.map(s => <option key={s.id} value={s.id}>📺 Add to {s.name}</option>)}
             </select>
           </div>
         </div>
@@ -1636,7 +2331,7 @@ function SocialMedia({ data, reload }) {
 
         <div style={{ display: "flex", gap: "10px", marginTop: "12px" }}>
           <button onClick={saveSocialAd} style={{ padding: "10px 20px", background: "#2563eb", color: "#fff", border: "none", borderRadius: "6px", cursor: "pointer", fontWeight: "600" }}>
-            {editId ? "💾 Update Social Link" : "+ Add Social Video & Broadcast"}
+            {editId ? "💾 Update Social Link" : "+ Add Social Video / Live Link"}
           </button>
           {editId && (
             <button onClick={() => { setEditId(null); setForm({ title: "", platform: "YouTube / Shorts / Live", url: "", duration: 30, targetScreenId: "" }); }} style={{ padding: "10px 16px", background: "#e2e8f0", border: "none", borderRadius: "6px", cursor: "pointer" }}>
@@ -1646,14 +2341,15 @@ function SocialMedia({ data, reload }) {
         </div>
       </div>
 
-      <h3 style={{ margin: "0 0 10px" }}>Connected Social Media Streams ({socialAds.length})</h3>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(290px, 1fr))", gap: "12px" }}>
+      <h3 style={{ margin: "0 0 10px" }}>Connected Social Media & Live Streams ({socialAds.length})</h3>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: "12px" }}>
         {socialAds.map(sa => (
           <div key={sa.id} style={{ border: "1px solid #e2e8f0", padding: "12px", borderRadius: "8px" }}>
             <div style={{ fontWeight: "bold", fontSize: "14px" }}>{sa.name}</div>
             <div style={{ fontSize: "12px", color: "#2563eb", margin: "4px 0", wordBreak: "break-all" }}>{sa.fileUrl}</div>
             <div style={{ fontSize: "12px", color: "#64748b", marginBottom: "8px" }}>Duration: {sa.duration}s</div>
-            <div style={{ display: "flex", gap: "6px" }}>
+            <div style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
+              <button onClick={() => goInstantLiveWithSocial(sa)} style={{ padding: "4px 10px", background: "#dc2626", color: "#fff", border: "none", borderRadius: "4px", cursor: "pointer", fontSize: "12px", fontWeight: "bold" }}>🔴 Instant Live</button>
               <button onClick={() => startEdit(sa)} style={{ padding: "4px 10px", background: "#e0f2fe", color: "#0369a1", border: "none", borderRadius: "4px", cursor: "pointer", fontSize: "12px" }}>✏️ Edit</button>
               <button onClick={() => removeSocialAd(sa.id)} style={{ padding: "4px 10px", background: "#fee2e2", color: "#b91c1c", border: "none", borderRadius: "4px", cursor: "pointer", fontSize: "12px" }}>🗑 Delete</button>
             </div>
@@ -2258,7 +2954,14 @@ function PlayerMode({ screenId }) {
           <img
             src={mediaUrl(state.brandSettings.logoUrl)}
             alt="Channel Logo"
-            style={{ position: "absolute", top: "18px", left: "18px", height: "54px", objectFit: "contain", zIndex: 45, opacity: 0.9 }}
+            style={{
+              position: "absolute",
+              ...getLogoPositionStyle(state.brandSettings?.logoPosition || "top-left"),
+              height: `${Number(state.brandSettings?.logoSize) || 64}px`,
+              objectFit: "contain",
+              zIndex: 45,
+              opacity: 0.94
+            }}
           />
         )}
 
@@ -2278,7 +2981,22 @@ function PlayerMode({ screenId }) {
         )}
 
         {tickerText && (
-          <div style={{ position: "absolute", bottom: 0, left: 0, right: 0, background: "linear-gradient(90deg, #b91c1c, #dc2626)", color: "#fff", padding: "10px 0", fontSize: "22px", fontFamily: "'Ramabhadra', sans-serif", zIndex: 40, overflow: "hidden", whiteSpace: "nowrap", boxShadow: "0 -2px 10px rgba(0,0,0,0.6)" }}>
+          <div style={{
+            position: "absolute",
+            bottom: 0,
+            left: 0,
+            right: 0,
+            background: state.brandSettings?.tickerBg || "#b91c1c",
+            color: state.brandSettings?.tickerColor || "#ffffff",
+            padding: "10px 0",
+            fontSize: "22px",
+            fontFamily: `'${state.brandSettings?.tickerFont || "Ramabhadra"}', sans-serif`,
+            zIndex: 40,
+            overflow: "hidden",
+            whiteSpace: "nowrap",
+            boxShadow: "0 -2px 10px rgba(0,0,0,0.6)"
+          }}>
+            <link rel="stylesheet" href={GOOGLE_FONTS_URL} />
             <style>{`
               @keyframes tamMarquee {
                 0% { transform: translateX(100%); }
@@ -2286,7 +3004,7 @@ function PlayerMode({ screenId }) {
               }
               .tam-scroll-text {
                 display: inline-block;
-                animation: tamMarquee 22s linear infinite;
+                animation: tamMarquee ${Number(state.brandSettings?.tickerSpeed) || 22}s linear infinite;
               }
             `}</style>
             <div className="tam-scroll-text">{tickerText}</div>
