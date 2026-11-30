@@ -584,6 +584,147 @@ for (const name of ["areas", "screens", "ads", "playlists", "schedules", "franch
 }
 
 
+
+// Universal Social Media & Video URL Auto-Resolver (YouTube, Instagram, Facebook, ShareChat, Moj, Josh, X, Google Drive, Web Pages, .m3u8, .mp4)
+app.all("/api/resolve-media", async (req, res) => {
+  const rawUrl = String((req.query && req.query.url) || (req.body && req.body.url) || "").trim();
+  if (!rawUrl) return res.status(400).json({ error: "URL required" });
+
+  try {
+    // 1. Direct video / HLS stream
+    if (/\.(mp4|webm|ogg|mov|m3u8|mpd)(\?|$)/i.test(rawUrl)) {
+      return res.json({ ok: true, type: "direct_video", url: rawUrl, originalUrl: rawUrl });
+    }
+
+    // 2. YouTube (Watch, Shorts, Live, Embed, youtu.be)
+    const ytMatch = rawUrl.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/|live\/|v\/))([a-zA-Z0-9_-]{11})/);
+    if (ytMatch) {
+      const vid = ytMatch[1];
+      return res.json({
+        ok: true,
+        type: "youtube",
+        videoId: vid,
+        url: `https://www.youtube.com/embed/${vid}?autoplay=1&controls=0&rel=0&playsinline=1&loop=1&playlist=${vid}&enablejsapi=1`,
+        originalUrl: rawUrl
+      });
+    }
+
+    // 3. Google Drive share link -> direct streaming link
+    const gdMatch = rawUrl.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?id=)([a-zA-Z0-9_-]+)/);
+    if (gdMatch) {
+      return res.json({
+        ok: true,
+        type: "direct_video",
+        url: `https://drive.google.com/uc?export=download&id=${gdMatch[1]}`,
+        originalUrl: rawUrl
+      });
+    }
+
+    // 4. Vimeo
+    const vimeoMatch = rawUrl.match(/vimeo\.com\/(?:video\/)?(\d+)/);
+    if (vimeoMatch) {
+      return res.json({
+        ok: true,
+        type: "iframe",
+        url: `https://player.vimeo.com/video/${vimeoMatch[1]}?autoplay=1&muted=0&loop=1`,
+        originalUrl: rawUrl
+      });
+    }
+
+    // 5. Dailymotion
+    const dmMatch = rawUrl.match(/(?:dailymotion\.com\/video\/|dai\.ly\/)([a-zA-Z0-9]+)/);
+    if (dmMatch) {
+      return res.json({
+        ok: true,
+        type: "iframe",
+        url: `https://www.dailymotion.com/embed/video/${dmMatch[1]}?autoplay=1`,
+        originalUrl: rawUrl
+      });
+    }
+
+    // 6. Try scraping OpenGraph / HTML5 video tag (og:video, og:video:secure_url, .mp4, .m3u8) for Instagram, Facebook, ShareChat, Moj, Josh, X, News sites, etc.
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 7000);
+    let html = "";
+    let finalUrl = rawUrl;
+    try {
+      const resp = await fetch(rawUrl, {
+        redirect: "follow",
+        signal: controller.signal,
+        headers: {
+          "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+          "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"
+        }
+      });
+      finalUrl = resp.url || rawUrl;
+      const ctype = resp.headers.get("content-type") || "";
+      if (ctype.startsWith("video/") || ctype.includes("mpegurl")) {
+        clearTimeout(timer);
+        return res.json({ ok: true, type: "direct_video", url: finalUrl, originalUrl: rawUrl });
+      }
+      html = await resp.text();
+    } catch {}
+    clearTimeout(timer);
+
+    if (html) {
+      // Check og:video:secure_url / og:video:url / og:video / twitter:player:stream
+      const metaPatterns = [
+        /<meta[^>]+(?:property|name)=["'](?:og:video:secure_url|og:video:url|og:video|twitter:player:stream)["'][^>]+content=["']([^"']+)["']/i,
+        /<meta[^>]+content=["']([^"']+)["'][^>]+(?:property|name)=["'](?:og:video:secure_url|og:video:url|og:video|twitter:player:stream)["']/i,
+        /"contentUrl"\s*:\s*"([^"]+\.(?:mp4|m3u8)[^"]*)"/i,
+        /"playable_url_quality_hd"\s*:\s*"([^"]+)"/i,
+        /"playable_url"\s*:\s*"([^"]+)"/i,
+        /"video_url"\s*:\s*"([^"]+)"/i,
+        /(https?:\/\/[^"'\s<>]+\.(?:mp4|m3u8)(?:\?[^"'\s<>]*)?)/i
+      ];
+
+      for (const rx of metaPatterns) {
+        const m = html.match(rx);
+        if (m && m[1]) {
+          let extracted = m[1]
+            .replace(/\\u0026/g, "&")
+            .replace(/\\\//g, "/")
+            .replace(/&amp;/g, "&");
+          if (extracted.startsWith("//")) extracted = "https:" + extracted;
+          if (/^https?:\/\//i.test(extracted)) {
+            const isDirect = /\.(mp4|webm|m3u8|mov)(\?|$)/i.test(extracted) || /fbcdn|cdninstagram|scdn|moj|sharechat|twimg/i.test(extracted);
+            return res.json({
+              ok: true,
+              type: isDirect ? "direct_video" : "iframe",
+              url: extracted,
+              originalUrl: rawUrl
+            });
+          }
+        }
+      }
+    }
+
+    // 7. Platform-specific clean embed fallbacks
+    if (/facebook\.com|fb\.watch/i.test(finalUrl)) {
+      return res.json({
+        ok: true,
+        type: "iframe",
+        url: `https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(finalUrl)}&show_text=false&autoplay=true&mute=0`,
+        originalUrl: rawUrl
+      });
+    }
+
+    const igMatch = finalUrl.match(/instagram\.com\/(?:reel|p|tv|reels)\/([a-zA-Z0-9_-]+)/);
+    if (igMatch) {
+      return res.json({
+        ok: true,
+        type: "iframe",
+        url: `https://www.instagram.com/p/${igMatch[1]}/embed/captioned/`,
+        originalUrl: rawUrl
+      });
+    }
+
+    return res.json({ ok: true, type: "iframe", url: finalUrl, originalUrl: rawUrl });
+  } catch (err) {
+    res.json({ ok: true, type: "iframe", url: rawUrl, originalUrl: rawUrl });
+  }
+});
+
 // Instant Live Stream / Social Link / Single Ad Override across All TVs or Selected TVs
 app.post("/api/instant-live", auth, (req, res) => {
   const { active, title, url, adId, target, screenIds } = req.body || {};
