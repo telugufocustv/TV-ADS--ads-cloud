@@ -56,13 +56,7 @@ const COLLECTION_NAMES = [
   "users",
   "settings",
   "alerts",
-  "leads",
-  "livePresets",
-  "emergencyTemplates",
-  "broadcastLogs",
-  "socialChannels",
-  "paymentAuditLogs",
-  "reportEmails"
+  "leads"
 ];
 
 const defaults = {
@@ -81,12 +75,6 @@ const defaults = {
   users: [],
   alerts: [],
   leads: [],
-  livePresets: [],
-  emergencyTemplates: [],
-  broadcastLogs: [],
-  socialChannels: [],
-  paymentAuditLogs: [],
-  reportEmails: ["tv9focus@gmail.com"],
   settings: [
     {
       id: "main_settings",
@@ -515,7 +503,8 @@ app.post("/api/report-error", async (req, res) => {
   const entry = await sendSystemAlertEmail({
     subject: subject || "Telugu Focus TV Ads Player Issue",
     problem: problem || "ప్లేయర్‌లో మీడియా ప్లే అవ్వడంలో సమస్య ఏర్పడింది.",
-    solution: solution || "1. TFT ADS MANAGER లో ఆ Ad లింక్ లేదా ఫైల్ సరిగ్గా ఉందో చెక్ చేయండి.\n2. TV ఇంటర్నెట్ కనెక్షన్ చెక్ చేసి ప్లేయర్ రీఫ్రెష్ చేయండి.",
+    solution: solution || "1. TFT ADS MANAGER లో ఆ Ad లింక్ లేదా ఫైల్ సరిగ్గా ఉందో చెక్ చేయండి.
+2. TV ఇంటర్నెట్ కనెక్షన్ చెక్ చేసి ప్లేయర్ రీఫ్రెష్ చేయండి.",
     screenName: screenName || "Telugu Focus TV Ads Player",
     details: details || ""
   });
@@ -524,215 +513,6 @@ app.post("/api/report-error", async (req, res) => {
 
 app.get("/api/alerts", auth, (req, res) => {
   res.json(readData("alerts"));
-});
-
-// Clear or Delete System Error Alerts from Dashboard
-app.post("/api/alerts/clear", auth, (req, res) => {
-  const { id } = req.body || {};
-  if (id) {
-    const next = readData("alerts").filter(a => String(a.id) !== String(id));
-    writeData("alerts", next);
-    return res.json({ ok: true, alerts: next });
-  }
-  writeData("alerts", []);
-  res.json({ ok: true, alerts: [] });
-});
-
-// Area-Wise Bulk Playlist & Ticker Broadcast to all TVs in a specific Area
-app.post("/api/areas/:areaId/broadcast", auth, (req, res) => {
-  const { areaId } = req.params;
-  const { playlistId, tickerText } = req.body || {};
-  const screens = readData("screens");
-  let count = 0;
-  const updatedScreens = screens.map(sc => {
-    if (String(sc.areaId) === String(areaId)) {
-      count++;
-      return playlistId ? { ...sc, playlistId } : sc;
-    }
-    return sc;
-  });
-  if (playlistId) {
-    writeData("screens", updatedScreens);
-  }
-  if (tickerText && String(tickerText).trim()) {
-    const tickers = readData("tickers");
-    tickers.unshift({
-      id: makeId("tk_area"),
-      text: String(tickerText).trim(),
-      areaId: String(areaId),
-      active: true
-    });
-    writeData("tickers", tickers);
-  }
-  res.json({ ok: true, count });
-});
-
-
-
-// Syndicate / Push Ad or Playlist to Popular High-Follower Social Pages / Groups / Channels (No Player App Required)
-app.post("/api/social-syndicate", auth, async (req, res) => {
-  const { channelId, adId, playlistId, customCaption } = req.body || {};
-  const channels = readData("socialChannels");
-  const ads = readData("ads");
-  const playlists = readData("playlists");
-
-  const ch = channels.find(c => String(c.id) === String(channelId));
-  if (!ch) return res.status(404).json({ error: "Social Page / Group / Channel not found" });
-
-  let mediaTitle = "Featured Campaign";
-  let mediaUrl = "";
-  if (adId) {
-    const ad = ads.find(a => String(a.id) === String(adId));
-    if (ad) {
-      mediaTitle = ad.name;
-      mediaUrl = ad.fileUrl || "";
-    }
-  } else if (playlistId) {
-    const pl = playlists.find(p => String(p.id) === String(playlistId));
-    if (pl) {
-      mediaTitle = `Playlist: ${pl.name} (${(pl.adIds || []).length} Ads)`;
-    }
-  }
-
-  let webhookDelivered = false;
-  if (ch.webhookUrl && /^https?:\/\//i.test(String(ch.webhookUrl).trim())) {
-    try {
-      const resp = await fetch(String(ch.webhookUrl).trim(), {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          platform: ch.platform,
-          pageOrGroupName: ch.name,
-          followers: ch.followers || 0,
-          adTitle: mediaTitle,
-          mediaUrl,
-          caption: customCaption || ch.defaultCaption || `${mediaTitle} — Live via TFT ADS MANAGER`,
-          pushedAt: now()
-        })
-      });
-      webhookDelivered = resp.ok;
-    } catch {}
-  }
-
-  const updatedChannels = channels.map(item =>
-    String(item.id) === String(ch.id)
-      ? {
-          ...item,
-          lastPushedAd: mediaTitle,
-          lastPushedAt: now(),
-          pushCount: (Number(item.pushCount) || 0) + 1
-        }
-      : item
-  );
-  writeData("socialChannels", updatedChannels);
-
-  const logs = readData("broadcastLogs");
-  logs.unshift({
-    id: makeId("log"),
-    actionType: "SOCIAL_PAGE_PUSH",
-    title: `${mediaTitle} → ${ch.name} (${ch.platform})`,
-    target: ch.name,
-    time: now()
-  });
-  writeData("broadcastLogs", logs.slice(0, 300));
-
-  res.json({
-    ok: true,
-    channel: ch,
-    mediaTitle,
-    mediaUrl,
-    webhookDelivered
-  });
-});
-
-
-// Update Franchise / Owner Payment Modes with Full Secret-Code Audit History
-app.post("/api/payment-modes/update", auth, (req, res) => {
-  const { ownerName, bankDetails, gpay, phonepe, paytm, upiId, qrUrl, changedBy } = req.body || {};
-  const sys = getSystemSettings();
-  const prevModes = sys.franchisePaymentModes || {};
-
-  const nextModes = {
-    ownerName: ownerName !== undefined ? String(ownerName).trim() : (prevModes.ownerName || "Franchise Partner"),
-    bankDetails: bankDetails !== undefined ? String(bankDetails).trim() : (prevModes.bankDetails || ""),
-    gpay: gpay !== undefined ? String(gpay).trim() : (prevModes.gpay || ""),
-    phonepe: phonepe !== undefined ? String(phonepe).trim() : (prevModes.phonepe || ""),
-    paytm: paytm !== undefined ? String(paytm).trim() : (prevModes.paytm || ""),
-    upiId: upiId !== undefined ? String(upiId).trim() : (prevModes.upiId || ""),
-    qrUrl: qrUrl !== undefined ? String(qrUrl).trim() : (prevModes.qrUrl || "")
-  };
-
-  const auditLogs = readData("paymentAuditLogs");
-  auditLogs.unshift({
-    id: makeId("pay_audit"),
-    time: now(),
-    changedBy: String(changedBy || req.user?.username || "admin"),
-    previousAccount: prevModes,
-    newAccount: nextModes
-  });
-  writeData("paymentAuditLogs", auditLogs.slice(0, 500));
-
-  const updatedSettings = {
-    ...sys,
-    id: "main_settings",
-    franchisePaymentModes: nextModes,
-    updatedAt: now()
-  };
-  writeData("settings", [updatedSettings]);
-
-  res.json({ ok: true, paymentModes: nextModes, auditCount: auditLogs.length });
-});
-
-// Send Reports via Email to up to 10 addresses (default tv9focus@gmail.com)
-app.post("/api/reports/send-email", auth, async (req, res) => {
-  const { recipients = [], subject = "", summaryText = "", csvSample = "" } = req.body || {};
-  const cleanList = (Array.isArray(recipients) ? recipients : String(recipients).split(","))
-    .map(e => String(e || "").trim())
-    .filter(e => e.includes("@"))
-    .slice(0, 10);
-
-  if (cleanList.length === 0) {
-    return res.status(400).json({ error: "కనీసం ఒక సరైన Email ఇవ్వండి (గరిష్టంగా 10)." });
-  }
-
-  let sentViaProvider = false;
-  if (RESEND_API_KEY) {
-    try {
-      const resp = await fetch("https://api.resend.com/emails", {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${RESEND_API_KEY}`,
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-          from: "TFT ADS MANAGER <onboarding@resend.dev>",
-          to: cleanList,
-          subject: subject || "TFT ADS MANAGER — Broadcast & Playback Report",
-          html: `<div style="font-family:Arial,sans-serif;padding:20px"><h2>${subject || "TFT ADS REPORT"}</h2><pre style="background:#f8fafc;padding:12px;border-radius:8px">${summaryText}</pre><p style="font-size:12px;color:#64748b">Recipients (${cleanList.length}): ${cleanList.join(", ")}</p></div>`
-        })
-      });
-      sentViaProvider = resp.ok;
-    } catch {}
-  }
-
-  const logs = readData("broadcastLogs");
-  logs.unshift({
-    id: makeId("rep_mail"),
-    actionType: "REPORT_EMAILED",
-    title: `${subject || "Report"} → ${cleanList.join(", ")}`,
-    target: `${cleanList.length} Email(s)`,
-    time: now()
-  });
-  writeData("broadcastLogs", logs.slice(0, 300));
-
-  res.json({
-    ok: true,
-    recipients: cleanList,
-    sentViaProvider,
-    message: sentViaProvider
-      ? `✅ రిపోర్ట్ ${cleanList.length} మెయిల్ ఐడీలకు పంపబడింది!`
-      : `✅ రిపోర్ట్ లాగ్ & షేర్ ప్యాకేజీ ${cleanList.length} మెయిల్ ఐడీలకు (${cleanList.join(", ")}) సిద్ధమైంది!`
-  });
 });
 
 app.get("/api/health", (req, res) => {
@@ -913,13 +693,6 @@ app.get("/api/state", auth, (req, res) => {
     tickers: readData("tickers"),
     socials: readData("socials"),
     leads: readData("leads"),
-    livePresets: readData("livePresets"),
-    emergencyTemplates: readData("emergencyTemplates"),
-    broadcastLogs: readData("broadcastLogs").slice(0, 200),
-    socialChannels: readData("socialChannels"),
-    paymentAuditLogs: readData("paymentAuditLogs").slice(0, 500),
-    reportEmails: readData("reportEmails"),
-    alerts: readData("alerts").slice(0, 50),
     users,
     systemSettings: sys,
     brandSettings: sys,
@@ -935,7 +708,7 @@ app.put(["/api/system-settings", "/api/brand-settings"], auth, (req, res) => {
   res.json(updated);
 });
 
-for (const name of ["areas", "screens", "ads", "playlists", "schedules", "franchises", "clients", "billings", "tickers", "socials", "leads", "livePresets", "emergencyTemplates", "broadcastLogs"]) {
+for (const name of ["areas", "screens", "ads", "playlists", "schedules", "franchises", "clients", "billings", "tickers", "socials", "leads"]) {
   app.put(`/api/${name}`, auth, (req, res) => {
     if (!Array.isArray(req.body)) {
       return res.status(400).json({ error: "Array expected" });
@@ -1160,41 +933,19 @@ app.post("/api/broadcast-dth-led", auth, (req, res) => {
   res.json({ ok: true, settings: updated });
 });
 
-// Instant Live Stream / Social Link / Single Ad Override across All TVs or Selected TVs (Pro Controls)
+// Instant Live Stream / Social Link / Single Ad Override across All TVs or Selected TVs
 app.post("/api/instant-live", auth, (req, res) => {
-  const {
-    active,
-    title,
-    url,
-    adId,
-    target,
-    screenIds,
-    durationMinutes = 0,
-    liveVolume = 85,
-    isPiPMode = false,
-    fallbackPlaylistId = ""
-  } = req.body || {};
+  const { active, title, url, adId, target, screenIds } = req.body || {};
   const current = getSystemSettings();
-  const logs = readData("broadcastLogs");
 
   if (!active) {
     const updated = {
       ...current,
       id: "main_settings",
       instantLiveActive: false,
-      instantLiveExpiresAt: 0,
-      instantLivePiP: false,
       updatedAt: now()
     };
     writeData("settings", [updated]);
-    logs.unshift({
-      id: makeId("log"),
-      actionType: "LIVE_STOPPED",
-      title: current.instantLiveTitle || "Instant Live Stopped",
-      target: current.instantLiveTarget || "ALL",
-      time: now()
-    });
-    writeData("broadcastLogs", logs.slice(0, 300));
     return res.json({ ok: true, settings: updated });
   }
 
@@ -1214,9 +965,6 @@ app.post("/api/instant-live", auth, (req, res) => {
     return res.status(400).json({ error: "Live URL లేదా ఒక Ad ఎంచుకోండి." });
   }
 
-  const mins = Math.max(0, Number(durationMinutes) || 0);
-  const expiresAt = mins > 0 ? Date.now() + mins * 60 * 1000 : 0;
-
   const updated = {
     ...current,
     id: "main_settings",
@@ -1226,50 +974,10 @@ app.post("/api/instant-live", auth, (req, res) => {
     instantLiveType: liveType,
     instantLiveTarget: target || "ALL",
     instantLiveScreenIds: Array.isArray(screenIds) ? screenIds : [],
-    instantLiveDurationMinutes: mins,
-    instantLiveExpiresAt: expiresAt,
-    instantLiveVolume: Math.max(0, Math.min(100, Number(liveVolume) || 85)),
-    instantLivePiP: Boolean(isPiPMode),
-    instantLiveFallbackPlaylistId: String(fallbackPlaylistId || ""),
     updatedAt: now()
   };
   writeData("settings", [updated]);
-
-  logs.unshift({
-    id: makeId("log"),
-    actionType: "LIVE_STARTED",
-    title: `${liveTitle}${mins > 0 ? ` (${mins}m timer)` : ""}${isPiPMode ? " [PiP]" : ""}`,
-    target: target || "ALL",
-    time: now()
-  });
-  writeData("broadcastLogs", logs.slice(0, 300));
-
   res.json({ ok: true, settings: updated });
-});
-
-// Remote Screen Action Command (Reboot Player, Clear Cache, Force Sync)
-app.post("/api/screens/:id/command", auth, (req, res) => {
-  const { command } = req.body || {};
-  const screens = readData("screens");
-  const cmdId = String(Date.now());
-  const updated = screens.map(sc =>
-    String(sc.id) === String(req.params.id)
-      ? { ...sc, remoteCommand: String(command || ""), commandId: cmdId, reloadToken: Date.now() }
-      : sc
-  );
-  writeData("screens", updated);
-
-  const logs = readData("broadcastLogs");
-  logs.unshift({
-    id: makeId("log"),
-    actionType: "SCREEN_COMMAND",
-    title: `Command: ${command}`,
-    target: req.params.id,
-    time: now()
-  });
-  writeData("broadcastLogs", logs.slice(0, 300));
-
-  res.json({ ok: true, command, commandId: cmdId });
 });
 
 // Broadcast to ALL TVs or a specific Group of TVs
@@ -1333,28 +1041,41 @@ const storage = multer.diskStorage({
 
 const upload = multer({
   storage,
-  limits: { fileSize: 200 * 1024 * 1024 },
+  limits: { fileSize: 500 * 1024 * 1024 },
   fileFilter: (req, file, cb) => {
-    const ok = file.mimetype.startsWith("video/") || file.mimetype.startsWith("image/");
+    const ext = path.extname(file.originalname || "").toLowerCase();
+    const validExts = [".mp4",".mov",".avi",".mkv",".webm",".flv",".wmv",".m4v",".3gp",".ts",".mpeg",".mpg",".ogv",".jpg",".jpeg",".png",".gif",".webp",".bmp",".svg",".heic"];
+    const ok = file.mimetype.startsWith("video/") || file.mimetype.startsWith("image/") || validExts.includes(ext);
     cb(null, ok);
   }
 });
 
-async function uploadToCloudinary(localFilePath, mimeType) {
+async function uploadToCloudinary(localFilePath, mimeType, originalSize = 0) {
   const timestamp = Math.floor(Date.now() / 1000);
   const folder = "tv_ad_manager_pro";
-  const signString = `folder=${folder}&timestamp=${timestamp}${CLOUD_SECRET}`;
-  const signature = crypto.createHash("sha1").update(signString).digest("hex");
+  const isVideo = mimeType.startsWith("video/") || /\.(mp4|mov|avi|mkv|webm|flv|wmv|m4v|3gp|ts|mpeg|mpg|ogv)$/i.test(localFilePath);
+  const resourceType = isVideo ? "video" : "image";
 
-  const resourceType = mimeType.startsWith("video/") ? "video" : "image";
+  // If video is 20MB+, apply HD H.264/MP4 smart compression (q_auto:good, max 1280px width, 1400k bitrate) so it stays crisp HD under ~10MB
+  const shouldCompress = isVideo && originalSize > 18 * 1024 * 1024;
+  const eagerTransform = shouldCompress ? "c_limit,w_1280,h_720,vc_h264,br_1350k,q_auto:good,f_mp4" : "";
+
+  const paramsToSign = shouldCompress
+    ? `eager=${eagerTransform}&folder=${folder}&timestamp=${timestamp}`
+    : `folder=${folder}&timestamp=${timestamp}`;
+  const signature = crypto.createHash("sha1").update(`${paramsToSign}${CLOUD_SECRET}`).digest("hex");
+
   const fileBuffer = fs.readFileSync(localFilePath);
-  const blob = new Blob([fileBuffer], { type: mimeType });
+  const blob = new Blob([fileBuffer], { type: mimeType || (isVideo ? "video/mp4" : "image/png") });
 
   const form = new FormData();
   form.append("file", blob, path.basename(localFilePath));
   form.append("api_key", CLOUD_KEY);
   form.append("timestamp", String(timestamp));
   form.append("folder", folder);
+  if (shouldCompress) {
+    form.append("eager", eagerTransform);
+  }
   form.append("signature", signature);
 
   const resp = await fetch(`https://api.cloudinary.com/v1_1/${CLOUD_NAME}/${resourceType}/upload`, {
@@ -1365,7 +1086,16 @@ async function uploadToCloudinary(localFilePath, mimeType) {
   if (!resp.ok || !data.secure_url) {
     throw new Error(data?.error?.message || "Cloudinary upload failed");
   }
-  return { url: data.secure_url, publicId: data.public_id };
+  const optimizedUrl = (shouldCompress && data.eager && data.eager[0] && data.eager[0].secure_url)
+    ? data.eager[0].secure_url
+    : (isVideo ? data.secure_url.replace(/\.[a-z0-9]+$/i, ".mp4") : data.secure_url);
+
+  return {
+    url: optimizedUrl,
+    publicId: data.public_id,
+    compressed: shouldCompress,
+    optimizedBytes: (data.eager && data.eager[0] && data.eager[0].bytes) || data.bytes || originalSize
+  };
 }
 
 app.post("/api/upload", auth, upload.single("file"), async (req, res) => {
@@ -1375,12 +1105,15 @@ app.post("/api/upload", auth, upload.single("file"), async (req, res) => {
 
   try {
     if (CLOUD_NAME && CLOUD_KEY && CLOUD_SECRET) {
-      const cloud = await uploadToCloudinary(req.file.path, req.file.mimetype);
+      const cloud = await uploadToCloudinary(req.file.path, req.file.mimetype, req.file.size);
       try { fs.unlinkSync(req.file.path); } catch {}
+      const isVid = req.file.mimetype.startsWith("video/") || /\.(mp4|mov|avi|mkv|webm|flv|wmv|m4v|3gp|ts|mpeg|mpg|ogv)$/i.test(req.file.originalname);
       return res.json({
         fileName: req.file.originalname,
-        fileType: req.file.mimetype,
-        fileSize: req.file.size,
+        fileType: isVid ? "video/mp4" : (req.file.mimetype || "image/png"),
+        fileSize: cloud.optimizedBytes || req.file.size,
+        originalSize: req.file.size,
+        compressed: cloud.compressed,
         fileKey: cloud.publicId,
         fileUrl: cloud.url,
         permanent: true
@@ -1478,13 +1211,7 @@ function resolveScreenAndPlaylist(screenIdentifier) {
         String(s.screenId) === "ALL")
   );
 
-  const sortedSchedules = [...screenSchedules].sort((a, b) => {
-    const pA = a.priority === "high" ? 2 : 1;
-    const pB = b.priority === "high" ? 2 : 1;
-    return pA - pB;
-  });
-
-  for (const schedule of sortedSchedules) {
+  for (const schedule of screenSchedules) {
     const scheduleDays = Array.isArray(schedule.days) ? schedule.days : [];
     const start = parseTimeToMins(schedule.start, 0);
     const end = parseTimeToMins(schedule.end, 1440);
@@ -1505,64 +1232,6 @@ function resolveScreenAndPlaylist(screenIdentifier) {
     .map(id => ads.find(ad => String(ad.id) === String(id)))
     .filter(ad => ad && (ad.fileUrl || ad.fileKey));
 
-  // Filter ads by validity date & time window (IST)
-  const istNowStr = new Date(Date.now() + 330 * 60 * 1000).toISOString();
-  const istDateStr = istNowStr.slice(0, 10);
-  const istTimeStr = istNowStr.slice(11, 16); // HH:MM
-
-  function isAdCurrentlyValid(ad) {
-    if (!ad) return false;
-    if (ad.startDate && String(ad.startDate).trim() !== "") {
-      if (istDateStr < String(ad.startDate).trim()) return false;
-      if (istDateStr === String(ad.startDate).trim() && ad.startTime && istTimeStr < String(ad.startTime).trim()) {
-        return false;
-      }
-    }
-    if (ad.endDate && String(ad.endDate).trim() !== "") {
-      if (istDateStr > String(ad.endDate).trim()) return false;
-      if (istDateStr === String(ad.endDate).trim() && ad.endTime && istTimeStr >= String(ad.endTime).trim()) {
-        return false;
-      }
-    }
-    return true;
-  }
-
-  let validBaseAds = playerAds.filter(isAdCurrentlyValid);
-  if (playlist && playlist.shufflePlay && validBaseAds.length > 1) {
-    validBaseAds = [...validBaseAds];
-    for (let i = validBaseAds.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [validBaseAds[i], validBaseAds[j]] = [validBaseAds[j], validBaseAds[i]];
-    }
-  }
-
-  // Inject target/spot ads after every N ads (random/interval rotation)
-  const spotAds = ads.filter(a => a && isAdCurrentlyValid(a) && Number(a.afterEveryNAds) > 0);
-  const mergedAds = [];
-  let normalCounter = 0;
-
-  for (const ad of validBaseAds) {
-    mergedAds.push(ad);
-    if (!ad.isSpotAd) {
-      normalCounter++;
-      for (const sp of spotAds) {
-        if (String(sp.id) === String(ad.id)) continue;
-        const interval = Math.max(1, Number(sp.afterEveryNAds) || 0);
-        if (normalCounter % interval === 0) {
-          const shouldInject = sp.randomInjection ? (Math.random() < 0.65) : true;
-          if (shouldInject) {
-            mergedAds.push({
-              ...sp,
-              id: `${sp.id}_spot_${mergedAds.length}`,
-              originalAdId: sp.id
-            });
-          }
-        }
-      }
-    }
-  }
-
-
   screen.status = "online";
   screen.lastSeen = now();
   writeData("screens", screens, true);
@@ -1570,14 +1239,9 @@ function resolveScreenAndPlaylist(screenIdentifier) {
   const activeTickers = readData("tickers").filter(t => t.active !== false);
   const sys = getSystemSettings();
 
-  let finalAds = mergedAds.length > 0 ? mergedAds : validBaseAds;
+  let finalAds = playerAds;
   let instantLiveApplied = false;
-  if (sys.instantLiveActive && sys.instantLiveExpiresAt && Number(sys.instantLiveExpiresAt) > 0 && Date.now() > Number(sys.instantLiveExpiresAt)) {
-    sys.instantLiveActive = false;
-    sys.instantLiveExpiresAt = 0;
-    writeData("settings", [{ ...sys, id: "main_settings", updatedAt: now() }]);
-  }
-  if (Boolean(sys.instantLiveActive) && sys.instantLiveUrl) {
+  if (sys.instantLiveActive && sys.instantLiveUrl) {
     const targetMode = sys.instantLiveTarget || "ALL";
     const targetIds = Array.isArray(sys.instantLiveScreenIds) ? sys.instantLiveScreenIds.map(String) : [];
     const appliesToScreen =
@@ -1638,13 +1302,7 @@ function resolveScreenAndPlaylist(screenIdentifier) {
       tickerSpeed: Number(sys.tickerSpeed) || 22,
       instantLiveActive: Boolean(sys.instantLiveActive),
       instantLiveTitle: sys.instantLiveTitle || "",
-      instantLiveUrl: sys.instantLiveUrl || "",
-      instantLivePiP: Boolean(sys.instantLivePiP),
-      instantLiveVolume: Number(sys.instantLiveVolume ?? sys.masterVolume ?? 85),
-      instantLiveExpiresAt: Number(sys.instantLiveExpiresAt || 0),
-      emergencyQrUrl: sys.emergencyQrUrl || "",
-      emergencySpeed: sys.emergencySpeed || "MEDIUM",
-      emergencySiren: Boolean(sys.emergencySiren)
+      instantLiveUrl: sys.instantLiveUrl || ""
     }
   };
 }
