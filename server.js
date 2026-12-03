@@ -503,8 +503,7 @@ app.post("/api/report-error", async (req, res) => {
   const entry = await sendSystemAlertEmail({
     subject: subject || "Telugu Focus TV Ads Player Issue",
     problem: problem || "ప్లేయర్‌లో మీడియా ప్లే అవ్వడంలో సమస్య ఏర్పడింది.",
-    solution: solution || "1. TFT ADS MANAGER లో ఆ Ad లింక్ లేదా ఫైల్ సరిగ్గా ఉందో చెక్ చేయండి.
-2. TV ఇంటర్నెట్ కనెక్షన్ చెక్ చేసి ప్లేయర్ రీఫ్రెష్ చేయండి.",
+    solution: solution || "1. TFT ADS MANAGER లో ఆ Ad లింక్ లేదా ఫైల్ సరిగ్గా ఉందో చెక్ చేయండి.\n2. TV ఇంటర్నెట్ కనెక్షన్ చెక్ చేసి ప్లేయర్ రీఫ్రెష్ చేయండి.",
     screenName: screenName || "Telugu Focus TV Ads Player",
     details: details || ""
   });
