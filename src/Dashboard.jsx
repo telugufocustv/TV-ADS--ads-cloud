@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 export default function Dashboard({ counts, data, setPage, reload, api, getServerOrigin }) {
   const bs = data.brandSettings || {};
@@ -7,15 +7,20 @@ export default function Dashboard({ counts, data, setPage, reload, api, getServe
   const billings = data.billings || [];
   const alerts = data.alerts || [];
 
-  const [masterVol, setMasterVol] = useState(bs.masterVolume ?? 85);
+  const [masterVol, setMasterVol] = useState(bs.masterVolume !== undefined ? Number(bs.masterVolume) : 5);
+  const [volSavedMsg, setVolSavedMsg] = useState("");
   const [editingScreen, setEditingScreen] = useState(null);
-  const [editForm, setEditForm] = useState({ name: "", areaId: "", groupTag: "", volume: 85 });
+  const [editForm, setEditForm] = useState({ name: "", areaId: "", groupTag: "", volume: 5 });
 
-  // Today's Live Analytics (IST Date)
+  useEffect(() => {
+    if (bs.masterVolume !== undefined) {
+      setMasterVol(Number(bs.masterVolume));
+    }
+  }, [bs.masterVolume]);
+
   const todayStr = new Date(Date.now() + 330 * 60 * 1000).toISOString().slice(0, 10);
   const todayPlays = playback.filter(p => String(p.createdAt || "").startsWith(todayStr));
 
-  // Top 5 Most Played Ads Today
   const adPlayCounts = {};
   todayPlays.forEach(p => {
     const key = p.adName || "Unknown Ad";
@@ -25,16 +30,16 @@ export default function Dashboard({ counts, data, setPage, reload, api, getServe
     .sort((a, b) => b[1] - a[1])
     .slice(0, 5);
 
-  // Billing Summary
   const paidRevenue = billings.filter(b => b.status === "Paid").reduce((s, b) => s + (Number(b.amount) || 0), 0);
   const pendingRevenue = billings.filter(b => b.status !== "Paid").reduce((s, b) => s + (Number(b.amount) || 0), 0);
-
-  // Offline TVs Alert Check
   const offlineScreens = screens.filter(s => s.status !== "online");
 
-  async function applyMasterVolume(vol) {
-    setMasterVol(vol);
-    await api("/set-volume", { method: "POST", body: JSON.stringify({ target: "ALL", volume: vol }) });
+  async function applyAndSaveMasterVolume(vol) {
+    const cleanVol = Math.max(0, Math.min(100, Number(vol)));
+    setMasterVol(cleanVol);
+    await api("/set-volume", { method: "POST", body: JSON.stringify({ target: "ALL", volume: cleanVol }) });
+    setVolSavedMsg(`✅ Master Volume ${cleanVol}% సేవ్ అయింది! 5 సెకండ్లలోపు అన్ని టీవీలలో అప్‌డేట్ అవుతుంది.`);
+    setTimeout(() => setVolSavedMsg(""), 4000);
     await reload();
   }
 
@@ -54,10 +59,14 @@ export default function Dashboard({ counts, data, setPage, reload, api, getServe
   }
 
   async function forceSyncAllTVs() {
+    await api("/system-settings", {
+      method: "PUT",
+      body: JSON.stringify({ reloadToken: Date.now(), forceSyncAt: new Date().toISOString() })
+    });
     for (const sc of screens) {
-      await api(`/screens/${sc.id}/command`, { method: "POST", body: JSON.stringify({ command: "RESTART" }) });
+      await api(`/screens/${sc.id}/command`, { method: "POST", body: JSON.stringify({ command: "SYNC_NOW" }) });
     }
-    alert(`🔄 మొత్తం ${screens.length} Telugu Focus TV Ads ప్లేయర్లకు రిఫ్రెష్ కమాండ్ పంపబడింది!`);
+    alert(`🔄 మొత్తం ${screens.length} Telugu Focus TV Ads ప్లేయర్లకు తక్షణ సింక్ (< 5s) పంపబడింది!`);
     await reload();
   }
 
@@ -85,7 +94,7 @@ export default function Dashboard({ counts, data, setPage, reload, api, getServe
       name: sc.name || "",
       areaId: sc.areaId || "",
       groupTag: sc.groupTag || "",
-      volume: sc.volume ?? 85
+      volume: sc.volume ?? masterVol ?? 5
     });
   }
 
@@ -108,7 +117,6 @@ export default function Dashboard({ counts, data, setPage, reload, api, getServe
 
   return (
     <div>
-      {/* 1. REAL-TIME TV HEALTH & OFFLINE ALERT BANNER */}
       {offlineScreens.length > 0 && (
         <div style={{ background: "#fef2f2", border: "2px solid #ef4444", padding: "14px 18px", borderRadius: "10px", marginBottom: "18px", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "10px" }}>
           <div>
@@ -125,7 +133,6 @@ export default function Dashboard({ counts, data, setPage, reload, api, getServe
         </div>
       )}
 
-      {/* 2. TOP KPI STAT CARDS */}
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(195px, 1fr))", gap: "14px", marginBottom: "20px" }}>
         <KpiCard icon="📺" title="Total TV Screens" value={counts.screens} sub={`${counts.online} Online • ${offlineScreens.length} Offline`} color="#2563eb" />
         <KpiCard icon="▶" title="Today's Ad Plays" value={todayPlays.length} sub={`Total All-Time: ${counts.plays.toLocaleString()}`} color="#16a34a" />
@@ -134,7 +141,7 @@ export default function Dashboard({ counts, data, setPage, reload, api, getServe
         <KpiCard icon="🎞" title="Ads & Playlists" value={`${counts.ads} / ${counts.playlists}`} sub={bs.instantLiveActive ? "🔴 INSTANT LIVE ON" : "🟢 Normal Loop"} color="#ea580c" />
       </div>
 
-      {/* 3. 1-CLICK MASTER REMOTE CONTROLS FOR TELUGU FOCUS TV ADS PLAYER */}
+      {/* Master Player Quick Controls (Default 5% + Save Option) */}
       <div style={{ background: "#fff", padding: "18px", borderRadius: "12px", boxShadow: "0 1px 3px rgba(0,0,0,0.06)", marginBottom: "20px", border: "1px solid #e2e8f0" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "10px", marginBottom: "14px" }}>
           <h2 style={{ margin: 0, fontSize: "17px", color: "#0f172a" }}>🎛️ Master Player Quick Controls (Telugu Focus TV Ads)</h2>
@@ -143,32 +150,31 @@ export default function Dashboard({ counts, data, setPage, reload, api, getServe
               {bs.emergencyActive ? "✅ Stop Emergency Alert" : "🚨 Quick Emergency Alert"}
             </button>
             <button onClick={forceSyncAllTVs} style={{ padding: "8px 14px", background: "#0f172a", color: "#fff", border: "none", borderRadius: "6px", fontWeight: "bold", cursor: "pointer", fontSize: "12px" }}>
-              🔄 Force Sync All TVs
+              🔄 Force Sync All TVs (&lt; 5s)
             </button>
           </div>
         </div>
 
-        {/* Master Volume Slider + Quick Navigation */}
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: "15px", alignItems: "center", background: "#f8fafc", padding: "12px", borderRadius: "8px" }}>
           <div>
             <div style={{ display: "flex", justifyContent: "space-between", fontSize: "13px", fontWeight: "bold", marginBottom: "6px" }}>
-              <span>🔊 All TVs Master Audio Volume:</span>
+              <span>🔊 All TVs Master Audio Volume (Default 5%):</span>
               <span style={{ color: "#2563eb" }}>{masterVol}%</span>
             </div>
-            <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+            <div style={{ display: "flex", gap: "6px", alignItems: "center", flexWrap: "wrap" }}>
               <input
                 type="range"
                 min="0"
                 max="100"
                 value={masterVol}
                 onChange={e => setMasterVol(Number(e.target.value))}
-                onMouseUp={e => applyMasterVolume(Number(e.target.value))}
-                onTouchEnd={e => applyMasterVolume(Number(e.target.value))}
-                style={{ flex: 1, cursor: "pointer" }}
+                style={{ flex: 1, minWidth: "120px", cursor: "pointer" }}
               />
-              <button onClick={() => applyMasterVolume(0)} style={{ padding: "4px 8px", background: "#fee2e2", color: "#b91c1c", border: "none", borderRadius: "4px", fontSize: "11px", fontWeight: "bold", cursor: "pointer" }}>Mute</button>
-              <button onClick={() => applyMasterVolume(85)} style={{ padding: "4px 8px", background: "#dcfce7", color: "#15803d", border: "none", borderRadius: "4px", fontSize: "11px", fontWeight: "bold", cursor: "pointer" }}>85%</button>
+              <button onClick={() => applyAndSaveMasterVolume(masterVol)} style={{ padding: "5px 10px", background: "#2563eb", color: "#fff", border: "none", borderRadius: "4px", fontSize: "11px", fontWeight: "bold", cursor: "pointer" }}>💾 Save {masterVol}%</button>
+              <button onClick={() => applyAndSaveMasterVolume(0)} style={{ padding: "5px 8px", background: "#fee2e2", color: "#b91c1c", border: "none", borderRadius: "4px", fontSize: "11px", fontWeight: "bold", cursor: "pointer" }}>Mute</button>
+              <button onClick={() => applyAndSaveMasterVolume(5)} style={{ padding: "5px 8px", background: "#dcfce7", color: "#15803d", border: "none", borderRadius: "4px", fontSize: "11px", fontWeight: "bold", cursor: "pointer" }}>5% Default</button>
             </div>
+            {volSavedMsg && <div style={{ fontSize: "11px", color: "#15803d", fontWeight: "bold", marginTop: "5px" }}>{volSavedMsg}</div>}
           </div>
 
           <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", justifyContent: "flex-end" }}>
@@ -180,9 +186,8 @@ export default function Dashboard({ counts, data, setPage, reload, api, getServe
         </div>
       </div>
 
-      {/* 4. TODAY'S TOP PLAYED ADS & SYSTEM ALERTS (tv9focus@gmail.com) */}
+      {/* Today's Top Played Ads & System Alerts */}
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: "18px", marginBottom: "20px" }}>
-        {/* Top 5 Ads Today */}
         <div style={{ background: "#fff", padding: "18px", borderRadius: "12px", boxShadow: "0 1px 3px rgba(0,0,0,0.06)" }}>
           <h3 style={{ margin: "0 0 12px", fontSize: "16px", color: "#0f172a" }}>🏆 Today's Top Played Ads ({todayStr})</h3>
           {topAdsToday.length === 0 ? (
@@ -199,7 +204,6 @@ export default function Dashboard({ counts, data, setPage, reload, api, getServe
           )}
         </div>
 
-        {/* System & Player Diagnostic Alerts */}
         <div style={{ background: "#fff", padding: "18px", borderRadius: "12px", boxShadow: "0 1px 3px rgba(0,0,0,0.06)" }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "12px" }}>
             <h3 style={{ margin: 0, fontSize: "16px", color: "#0f172a" }}>🔔 System & Player Alerts ({alerts.length})</h3>
@@ -230,7 +234,7 @@ export default function Dashboard({ counts, data, setPage, reload, api, getServe
         </div>
       </div>
 
-      {/* 5. LIVE TV SCREENS TABLE WITH DIRECT CHANGE / EDIT / DELETE / REBOOT */}
+      {/* Live TV Screens Table */}
       <div style={{ background: "#fff", padding: "20px", borderRadius: "12px", boxShadow: "0 1px 3px rgba(0,0,0,0.06)" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "15px" }}>
           <h2 style={{ margin: 0, fontSize: "18px" }}>📺 Live TV Screen Status & Direct Actions</h2>
@@ -261,7 +265,7 @@ export default function Dashboard({ counts, data, setPage, reload, api, getServe
                     <tr key={screen.id} style={{ borderBottom: "1px solid #f1f5f9" }}>
                       <td style={{ padding: "10px" }}>
                         <div style={{ fontWeight: "bold", color: "#0f172a" }}>{screen.name}</div>
-                        <div style={{ fontSize: "11px", color: "#64748b" }}>📍 {areaName} • Vol: {screen.volume ?? 85}%</div>
+                        <div style={{ fontSize: "11px", color: "#64748b" }}>📍 {areaName} • Vol: {screen.volume ?? 5}%</div>
                       </td>
                       <td style={{ padding: "10px", fontSize: "12px", color: "#2563eb" }}>{shortUrl}</td>
                       <td style={{ padding: "10px" }}>
@@ -294,7 +298,6 @@ export default function Dashboard({ counts, data, setPage, reload, api, getServe
         )}
       </div>
 
-      {/* Quick Edit TV Modal */}
       {editingScreen && (
         <div style={{ position: "fixed", inset: 0, background: "rgba(15,23,42,0.65)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 9999, padding: "16px" }}>
           <div style={{ background: "#fff", padding: "22px", borderRadius: "12px", width: "100%", maxWidth: "430px" }}>
