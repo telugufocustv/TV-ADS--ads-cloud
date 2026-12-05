@@ -1,80 +1,517 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>TV AD MANAGER PLAYER</title>
-<style>
-html,body{margin:0;width:100%;height:100%;background:#000;color:#fff;font-family:Arial;overflow:hidden}
-#screen{width:100vw;height:100vh;display:grid;place-items:center;background:#000}
-#screen img,#screen video{width:100%;height:100%;object-fit:contain}
-#pair{position:fixed;inset:0;display:grid;place-items:center;background:#071126;text-align:center}
-#pair .box{padding:40px;border-radius:20px;background:#102348}
-#code{font-size:56px;font-weight:900;letter-spacing:8px;margin:20px 0}
-#status{position:fixed;right:10px;bottom:10px;background:#000a;padding:5px 8px;font-size:11px}
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no" />
+  <title>Telugu Focus TV Ads Player</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100vw;
+      height: 100vh;
+      background: #000;
+      color: #fff;
+      overflow: hidden;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+    #stage {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      background: #000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      transform-origin: center center;
+      transition: transform 0.3s ease;
+    }
+    #stage.portrait-90 {
+      width: 100vh;
+      height: 100vw;
+      left: calc(50vw - 50vh);
+      top: calc(50vh - 50vw);
+      transform: rotate(90deg);
+    }
+    #stage.portrait-270 {
+      width: 100vh;
+      height: 100vw;
+      left: calc(50vw - 50vh);
+      top: calc(50vh - 50vw);
+      transform: rotate(270deg);
+    }
+    #mediaContainer video, #mediaContainer img, #mediaContainer iframe {
+      width: 100%;
+      height: 100%;
+      border: none;
+      background: #000;
+      display: block;
+    }
+    .fit-contain { object-fit: contain !important; }
+    .fit-cover { object-fit: cover !important; }
+
+    #logoLayer {
+      position: absolute;
+      top: 3%;
+      left: 2%;
+      z-index: 30;
+      pointer-events: none;
+      display: none;
+    }
+    #logoLayer img, #logoLayer video, #logoLayer canvas {
+      width: auto !important;
+      height: 64px;
+      max-width: 280px;
+      object-fit: contain !important;
+      display: block;
+    }
+
+    #clockBox {
+      position: absolute;
+      top: 3%;
+      right: 2%;
+      z-index: 30;
+      background: rgba(0, 0, 0, 0.68);
+      padding: 6px 14px;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 16px;
+      letter-spacing: 0.5px;
+    }
+    #emergencyBanner {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 50;
+      background: #dc2626;
+      color: #fff;
+      padding: 12px 20px;
+      font-size: 22px;
+      font-weight: 800;
+      text-align: center;
+      display: none;
+    }
+    #tickerBar {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 40;
+      background: #b91c1c;
+      color: #fff;
+      padding: 8px 0;
+      font-size: 20px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      display: none;
+    }
+    #tickerTrack {
+      display: inline-block;
+      padding-left: 100%;
+      animation: tftScroll 22s linear infinite;
+    }
+    @keyframes tftScroll {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-100%); }
+    }
+    #statusOverlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: #090d16;
+      z-index: 20;
+      text-align: center;
+      padding: 20px;
+    }
+    #statusBadge {
+      position: absolute;
+      bottom: 8px;
+      right: 10px;
+      z-index: 45;
+      background: rgba(0,0,0,0.6);
+      color: #4ade80;
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 4px;
+    }
+  </style>
 </head>
 <body>
-<div id="screen"></div>
-<div id="pair"><div class="box"><h1>TV AD MANAGER</h1><p>Pair this player from the Admin Dashboard</p><div id="code">------</div><p id="device">Connecting…</p></div></div>
-<div id="status">Connecting…</div>
-<script>
-const API="/api";
-const deviceKey="tam_device_id";
-let deviceId=localStorage.getItem(deviceKey);
-if(!deviceId){deviceId="dev_"+crypto.randomUUID();localStorage.setItem(deviceKey,deviceId)}
-const pair=document.getElementById("pair"), code=document.getElementById("code"), device=document.getElementById("device"), screen=document.getElementById("screen"), statusEl=document.getElementById("status");
-let config=null,index=0,timer=null,currentKey="";
-const DB="tam-player-cache-v1";
-function openDB(){return new Promise((resolve,reject)=>{const r=indexedDB.open(DB,1);r.onupgradeneeded=()=>r.result.createObjectStore("media");r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)})}
-async function cacheMedia(ad){
-  if(!ad?.fileUrl)return ad?.fileUrl;
-  try{
-    const db=await openDB();
-    const tx=db.transaction("media","readonly"); const req=tx.objectStore("media").get(ad.fileUrl);
-    const blob=await new Promise((res,rej)=>{req.onsuccess=()=>res(req.result);req.onerror=()=>rej(req.error)});
-    if(blob)return URL.createObjectURL(blob);
-  }catch{}
-  try{
-    const r=await fetch(ad.fileUrl,{cache:"no-store"}); if(!r.ok) throw new Error();
-    const blob=await r.blob(); const db=await openDB();
-    await new Promise((res,rej)=>{const tx=db.transaction("media","readwrite");tx.objectStore("media").put(blob,ad.fileUrl);tx.oncomplete=res;tx.onerror=()=>rej(tx.error)});
-    return URL.createObjectURL(blob);
-  }catch{return ad.fileUrl}
-}
+  <div id="stage">
+    <div id="emergencyBanner"></div>
+    <div id="logoLayer"></div>
+    <div id="clockBox" style="display:none;"></div>
+    <div id="mediaContainer" style="width:100%;height:100%;"></div>
+    <div id="tickerBar"><div id="tickerTrack"></div></div>
+    <div id="statusBadge">Online • TV Player</div>
+    <div id="statusOverlay">
+      <h2 id="statusTitle" style="font-size:26px;margin-bottom:10px;">Connecting to Telugu Focus TV...</h2>
+      <p id="statusSub" style="color:#94a3b8;font-size:15px;"></p>
+    </div>
+  </div>
 
-async function register(){
-  const r=await fetch(API+"/device/register",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({deviceId,deviceName:"TV Player"})});
-  return r.json();
-}
-async function sync(){
-  try{
-    const r=await fetch(API+"/device/"+encodeURIComponent(deviceId)+"/config?ts="+Date.now());
-    if(!r.ok) throw new Error("offline");
-    const c=await r.json(); config=c;
-    if(!c.paired){pair.style.display="grid";code.textContent=c.pairCode||"------";device.textContent="Device ID: "+deviceId;statusEl.textContent="Waiting for pairing";return}
-    pair.style.display="none";statusEl.textContent="Online • "+(c.screen?.name||"TV");
-    if(c.playlist?.ads?.length) { if(currentKey!==c.playlist.id){currentKey=c.playlist.id;index=0;play()} }
-    else {screen.innerHTML='<div style="font-size:24px">No playlist assigned</div>'}
-  }catch(e){statusEl.textContent="Offline • cached player";playCached()}
-}
-async function heartbeat(){try{await fetch(API+"/device/"+encodeURIComponent(deviceId)+"/heartbeat",{method:"POST"})}catch{}}
-async function play(){
-  clearTimeout(timer);const ads=config?.playlist?.ads||[];if(!ads.length)return;
-  if(index>=ads.length)index=0;const ad=ads[index];screen.innerHTML="";
-  const src=await cacheMedia(ad);
-  if(index>=ads.length)return;
-  if(ad.fileType?.startsWith("video/")){
-    const v=document.createElement("video");v.src=src;v.autoplay=true;v.playsInline=true;v.controls=false;screen.appendChild(v);
-    v.onended=()=>{report(ad);index=(index+1)%ads.length;play()};
-    v.onerror=()=>{index=(index+1)%ads.length;play()};v.play().catch(()=>{});
-  }else{
-    const img=document.createElement("img");img.src=src;screen.appendChild(img);
-    timer=setTimeout(()=>{report(ad);index=(index+1)%ads.length;play()},Math.max(1,Number(ad.duration)||10)*1000);
-  }
-}
-function playCached(){if(config?.playlist?.ads?.length){pair.style.display="none";play()}}
-async function report(ad){try{await fetch(API+"/device/"+encodeURIComponent(deviceId)+"/playback",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({adId:ad.id,playlistId:config?.playlist?.id})})}catch{}}
-(async()=>{const r=await register();code.textContent=r.pairCode||"------";setInterval(sync,10000);setInterval(heartbeat,15000);sync()})();
-</script>
+  <script>
+    const ORIGIN = window.location.origin;
+    const params = new URLSearchParams(window.location.search);
+    const pathMatch = window.location.pathname.match(/^\/tv\/([^/]+)/i);
+    const SHORT_CODE = pathMatch ? decodeURIComponent(pathMatch[1]) : (params.get("code") || localStorage.getItem("tft_short_player_code") || "1");
+    localStorage.setItem("tft_short_player_code", SHORT_CODE);
+
+    let adsList = [];
+    let currentIndex = 0;
+    let slideTimer = null;
+    let lastSyncVersion = 0;
+    let lastCommandId = "";
+    let currentSettings = {};
+    let currentScreen = {};
+    let isSharingScreen = false;
+    let lastLogoSignature = "";
+    let chromaAnimId = null;
+
+    const stage = document.getElementById("stage");
+    const mediaContainer = document.getElementById("mediaContainer");
+    const statusOverlay = document.getElementById("statusOverlay");
+    const logoLayer = document.getElementById("logoLayer");
+
+    function updateClock() {
+      const box = document.getElementById("clockBox");
+      if (currentSettings.showClock === false) {
+        box.style.display = "none";
+        return;
+      }
+      box.style.display = "block";
+      if (currentSettings.clockManualX !== undefined) {
+        box.style.left = currentSettings.clockManualX + "%";
+        box.style.right = "auto";
+      }
+      if (currentSettings.clockManualY !== undefined) {
+        box.style.top = currentSettings.clockManualY + "%";
+      }
+      const now = new Date();
+      const is24 = currentSettings.clockFormat === "24h";
+      const timeStr = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: !is24 });
+      const dateStr = currentSettings.showDateOnClock !== false ? " • " + now.toLocaleDateString([], { day: "2-digit", month: "short" }) : "";
+      box.innerText = timeStr + dateStr;
+    }
+    setInterval(updateClock, 1000);
+
+    function renderLogoLayer(sys) {
+      if (sys?.showWatermark === false || !sys?.logoUrl) {
+        if (chromaAnimId) cancelAnimationFrame(chromaAnimId);
+        logoLayer.style.display = "none";
+        logoLayer.innerHTML = "";
+        lastLogoSignature = "";
+        return;
+      }
+
+      logoLayer.style.display = "block";
+      logoLayer.style.left = (sys.logoManualX ?? 2) + "%";
+      logoLayer.style.top = (sys.logoManualY ?? 3) + "%";
+      logoLayer.style.opacity = String((sys.logoOpacity ?? 95) / 100);
+
+      const hPx = (sys.logoSize || 64) + "px";
+      const maxWPx = (sys.logoMaxWidth || 280) + "px";
+      const rawUrl = sys.logoUrl;
+      const fullLogoUrl = (/^https?:|^data:|^blob:/i.test(rawUrl)) ? rawUrl : (ORIGIN + rawUrl);
+      const isVideoLogo = sys.logoMediaType === "video" || /\.(mp4|webm|mov|ogg)(\?|$)/i.test(fullLogoUrl);
+      const useGreenScreen = Boolean(sys.logoGreenScreen);
+      const useWhiteRemove = Boolean(sys.logoRemoveWhiteBg);
+      const sig = `${fullLogoUrl}|${isVideoLogo}|${useGreenScreen}|${useWhiteRemove}`;
+
+      if (sig === lastLogoSignature) {
+        const child = logoLayer.firstElementChild;
+        if (child) {
+          child.style.height = hPx;
+          child.style.maxWidth = maxWPx;
+          child.style.mixBlendMode = useWhiteRemove ? "screen" : "normal";
+        }
+        return;
+      }
+
+      lastLogoSignature = sig;
+      if (chromaAnimId) cancelAnimationFrame(chromaAnimId);
+      logoLayer.innerHTML = "";
+
+      if (isVideoLogo && useGreenScreen) {
+        const vid = document.createElement("video");
+        vid.crossOrigin = "anonymous";
+        vid.src = fullLogoUrl;
+        vid.autoplay = true;
+        vid.loop = true;
+        vid.muted = true;
+        vid.playsInline = true;
+
+        const canvas = document.createElement("canvas");
+        canvas.style.height = hPx;
+        canvas.style.maxWidth = maxWPx;
+        canvas.style.width = "auto";
+        logoLayer.appendChild(canvas);
+        const ctx = canvas.getContext("2d", { willReadFrequently: true });
+
+        vid.addEventListener("loadeddata", () => {
+          canvas.width = vid.videoWidth || 320;
+          canvas.height = vid.videoHeight || 180;
+          const processFrame = () => {
+            if (vid.paused || vid.ended) {
+              chromaAnimId = requestAnimationFrame(processFrame);
+              return;
+            }
+            ctx.drawImage(vid, 0, 0, canvas.width, canvas.height);
+            try {
+              const frame = ctx.getImageData(0, 0, canvas.width, canvas.height);
+              const d = frame.data;
+              for (let i = 0; i < d.length; i += 4) {
+                const r = d[i], g = d[i + 1], b = d[i + 2];
+                if (g > 95 && g > r * 1.25 && g > b * 1.25) {
+                  d[i + 3] = 0;
+                }
+              }
+              ctx.putImageData(frame, 0, 0);
+            } catch {}
+            chromaAnimId = requestAnimationFrame(processFrame);
+          };
+          processFrame();
+        });
+        vid.play().catch(() => {});
+      } else if (isVideoLogo) {
+        const vid = document.createElement("video");
+        vid.src = fullLogoUrl;
+        vid.autoplay = true;
+        vid.loop = true;
+        vid.muted = true;
+        vid.playsInline = true;
+        vid.style.height = hPx;
+        vid.style.maxWidth = maxWPx;
+        vid.style.mixBlendMode = useWhiteRemove ? "screen" : "normal";
+        logoLayer.appendChild(vid);
+        vid.play().catch(() => {});
+      } else {
+        const img = document.createElement("img");
+        img.src = fullLogoUrl;
+        img.alt = "Brand Logo";
+        img.style.height = hPx;
+        img.style.maxWidth = maxWPx;
+        img.style.mixBlendMode = useWhiteRemove ? "screen" : "normal";
+        logoLayer.appendChild(img);
+      }
+    }
+
+    function applyLayoutAndSettings(screen, sys, tickers) {
+      currentScreen = screen || {};
+      currentSettings = sys || {};
+
+      stage.className = "";
+      const ori = String(screen?.orientation || "landscape").toLowerCase();
+      if (ori === "portrait" || ori === "portrait-90") stage.classList.add("portrait-90");
+      else if (ori === "portrait-270") stage.classList.add("portrait-270");
+
+      renderLogoLayer(sys);
+
+      const em = document.getElementById("emergencyBanner");
+      if (sys?.emergencyActive && (sys.emergencyText || sys.emergencyTitle)) {
+        em.innerText = "🚨 " + (sys.emergencyText || sys.emergencyTitle);
+        em.style.background = sys.emergencyBg || "#dc2626";
+        em.style.display = "block";
+      } else {
+        em.style.display = "none";
+      }
+
+      const tBar = document.getElementById("tickerBar");
+      const tTrack = document.getElementById("tickerTrack");
+      if (sys?.tickerEnabled !== false && Array.isArray(tickers) && tickers.length > 0) {
+        tBar.style.background = sys.tickerBg || "#b91c1c";
+        tBar.style.color = sys.tickerColor || "#ffffff";
+        tTrack.style.animationDuration = (sys.tickerSpeed || 22) + "s";
+        tTrack.innerText = tickers.map(t => "📢 " + t.text).join("     •     ");
+        tBar.style.display = "block";
+      } else {
+        tBar.style.display = "none";
+      }
+
+      const activeVol = screen?.volume ?? sys?.effectiveVolume ?? sys?.masterVolume ?? 5;
+      document.getElementById("statusBadge").innerText = `Online • Code #${SHORT_CODE} • Vol ${activeVol}%`;
+    }
+
+    function playNextAd() {
+      if (slideTimer) clearTimeout(slideTimer);
+      if (!adsList || adsList.length === 0) {
+        mediaContainer.innerHTML = "";
+        statusOverlay.style.display = "flex";
+        document.getElementById("statusTitle").innerText = "No playlist assigned";
+        document.getElementById("statusSub").innerText = `Assign a playlist to Code #${SHORT_CODE} in TFT Ads Manager`;
+        return;
+      }
+
+      statusOverlay.style.display = "none";
+      if (currentIndex >= adsList.length) currentIndex = 0;
+      const ad = adsList[currentIndex];
+      currentIndex = (currentIndex + 1) % adsList.length;
+
+      const fitClass = (currentScreen?.fitMode === "cover") ? "fit-cover" : "fit-contain";
+      const url = (/^https?:|^data:|^blob:/i.test(ad.fileUrl)) ? ad.fileUrl : (ORIGIN + ad.fileUrl);
+      const isVideo = (ad.fileType || "").startsWith("video/") || /\.(mp4|webm|ogg|mov|m3u8)(\?|$)/i.test(url);
+      const isSocial = ad.isSocial || /youtube\.com|youtu\.be|facebook\.com|instagram\.com/i.test(url);
+
+      fetch(`${ORIGIN}/api/tv/${encodeURIComponent(SHORT_CODE)}/playback`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ adId: ad.id, adName: ad.name, duration: ad.duration || 15 })
+      }).catch(() => {});
+
+      if (isSocial) {
+        fetch(`${ORIGIN}/api/resolve-media?url=${encodeURIComponent(url)}`)
+          .then(r => r.json())
+          .then(res => {
+            if (res.type === "direct_video") renderVideo(res.url, fitClass, ad.duration, ad.isInstantLive);
+            else {
+              mediaContainer.innerHTML = `<iframe src="${res.url}" allow="autoplay; fullscreen"></iframe>`;
+              slideTimer = setTimeout(playNextAd, (Number(ad.duration) || 30) * 1000);
+            }
+          })
+          .catch(() => {
+            mediaContainer.innerHTML = `<iframe src="${url}" allow="autoplay; fullscreen"></iframe>`;
+            slideTimer = setTimeout(playNextAd, (Number(ad.duration) || 30) * 1000);
+          });
+      } else if (isVideo) {
+        renderVideo(url, fitClass, ad.duration, ad.isInstantLive);
+      } else {
+        mediaContainer.innerHTML = `<img id="activeMediaEl" src="${url}" class="${fitClass}" alt="${ad.name}" />`;
+        slideTimer = setTimeout(playNextAd, (Number(ad.duration) || 10) * 1000);
+      }
+    }
+
+    function renderVideo(src, fitClass, fallbackDur, isInstantLive = false) {
+      const targetVolPercent = isInstantLive
+        ? Number(currentSettings?.instantLiveVolume ?? 5)
+        : Number(currentScreen?.volume ?? currentSettings?.effectiveVolume ?? currentSettings?.masterVolume ?? 5);
+      const vol = Math.max(0, Math.min(1, targetVolPercent / 100));
+
+      mediaContainer.innerHTML = `<video id="activeMediaEl" src="${src}" class="${fitClass}" autoplay playsinline></video>`;
+      const vid = document.getElementById("activeMediaEl");
+      vid.volume = vol;
+      vid.muted = vol === 0;
+      vid.onended = () => playNextAd();
+      vid.onerror = () => setTimeout(playNextAd, 1500);
+      vid.play().catch(() => {
+        vid.muted = true;
+        vid.play().catch(() => {});
+      });
+      if (fallbackDur) {
+        slideTimer = setTimeout(playNextAd, (Number(fallbackDur) + 2) * 1000);
+      }
+    }
+
+    async function fetchPlayerConfig(forceRestartPlayback = false) {
+      try {
+        const res = await fetch(`${ORIGIN}/api/tv/${encodeURIComponent(SHORT_CODE)}/player`);
+        if (!res.ok) return;
+        const data = await res.json();
+        lastSyncVersion = data.syncVersion || lastSyncVersion;
+
+        const oldIds = adsList.map(a => a.id).join(",");
+        const newAds = data.ads || [];
+        const newIds = newAds.map(a => a.id).join(",");
+
+        applyLayoutAndSettings(data.screen, data.brandSettings || data.systemSettings, data.tickers);
+
+        const activeVid = document.getElementById("activeMediaEl");
+        if (activeVid && activeVid.tagName === "VIDEO") {
+          const isLive = Boolean(data.instantLiveApplied);
+          const vPct = isLive
+            ? Number(data.systemSettings?.instantLiveVolume ?? 5)
+            : Number(data.effectiveVolume ?? data.screen?.volume ?? 5);
+          activeVid.volume = Math.max(0, Math.min(1, vPct / 100));
+          activeVid.muted = vPct === 0;
+        }
+
+        if (forceRestartPlayback || oldIds !== newIds) {
+          adsList = newAds;
+          currentIndex = 0;
+          playNextAd();
+        }
+      } catch (e) {
+        console.error("Sync fetch error:", e);
+      }
+    }
+
+    async function captureAndSendScreenFrame() {
+      if (!isSharingScreen) return;
+      try {
+        const canvas = document.createElement("canvas");
+        canvas.width = 640;
+        canvas.height = 360;
+        const ctx = canvas.getContext("2d");
+        ctx.fillStyle = "#000";
+        ctx.fillRect(0, 0, 640, 360);
+
+        const mediaEl = document.getElementById("activeMediaEl");
+        if (mediaEl && (mediaEl.tagName === "VIDEO" || mediaEl.tagName === "IMG")) {
+          ctx.drawImage(mediaEl, 0, 0, 640, 360);
+        } else {
+          ctx.fillStyle = "#facc15";
+          ctx.font = "bold 22px sans-serif";
+          ctx.fillText(`Telugu Focus TV #${SHORT_CODE} — Live Active`, 40, 180);
+        }
+
+        const base64 = canvas.toDataURL("image/jpeg", 0.55);
+        await fetch(`${ORIGIN}/api/player-code/${encodeURIComponent(SHORT_CODE)}/screen-share/frame`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            imageBase64: base64,
+            deviceName: currentScreen?.name || `Telugu Focus TV #${SHORT_CODE}`,
+            currentAd: adsList[(currentIndex === 0 ? adsList.length : currentIndex) - 1]?.name || "Playing"
+          })
+        });
+      } catch {}
+    }
+    setInterval(captureAndSendScreenFrame, 1500);
+
+    setInterval(async () => {
+      try {
+        const res = await fetch(`${ORIGIN}/api/sync/status?code=${encodeURIComponent(SHORT_CODE)}`);
+        const st = await res.json();
+        isSharingScreen = Boolean(st.screenShareRequested);
+
+        if (st.commandId && st.commandId !== lastCommandId) {
+          lastCommandId = st.commandId;
+          if (st.remoteCommand === "REBOOT_PLAYER" || st.remoteCommand === "RESTART") {
+            window.location.reload();
+            return;
+          }
+          if (st.remoteCommand === "CLEAR_CACHE") {
+            localStorage.removeItem("tft_cached_ads");
+            fetchPlayerConfig(true);
+          }
+          if (st.remoteCommand === "NEXT") playNextAd();
+        }
+
+        if (st.syncVersion && st.syncVersion !== lastSyncVersion) {
+          fetchPlayerConfig(false);
+        }
+      } catch {}
+    }, 2500);
+
+    try {
+      const es = new EventSource(`${ORIGIN}/api/realtime/stream?code=${encodeURIComponent(SHORT_CODE)}`);
+      es.addEventListener("ads_updated", () => fetchPlayerConfig(false));
+      es.addEventListener("player_settings_updated", (e) => {
+        const d = JSON.parse(e.data || "{}");
+        if (d.shortCode === SHORT_CODE || d.shortCode === "ALL") fetchPlayerConfig(false);
+      });
+      es.addEventListener("screen_share_control", (e) => {
+        const d = JSON.parse(e.data || "{}");
+        if (d.shortCode === SHORT_CODE) isSharingScreen = Boolean(d.active);
+      });
+    } catch {}
+
+    fetchPlayerConfig(true);
+  </script>
 </body>
 </html>
