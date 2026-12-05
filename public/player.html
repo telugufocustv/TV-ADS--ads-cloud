@@ -41,7 +41,7 @@
       top: calc(50vh - 50vw);
       transform: rotate(270deg);
     }
-    video, img, iframe {
+    #mediaContainer video, #mediaContainer img, #mediaContainer iframe {
       width: 100%;
       height: 100%;
       border: none;
@@ -51,20 +51,29 @@
     .fit-contain { object-fit: contain !important; }
     .fit-cover { object-fit: cover !important; }
 
-    #watermark {
+    /* Crisp Non-Stretched Logo Layer */
+    #logoLayer {
       position: absolute;
-      top: 16px;
-      left: 18px;
+      top: 3%;
+      left: 2%;
       z-index: 30;
       pointer-events: none;
-      max-height: 70px;
+      display: none;
     }
+    #logoLayer img, #logoLayer video, #logoLayer canvas {
+      width: auto !important;
+      height: 64px;
+      max-width: 280px;
+      object-fit: contain !important;
+      display: block;
+    }
+
     #clockBox {
       position: absolute;
-      top: 16px;
-      right: 18px;
+      top: 3%;
+      right: 2%;
       z-index: 30;
-      background: rgba(0, 0, 0, 0.65);
+      background: rgba(0, 0, 0, 0.68);
       padding: 6px 14px;
       border-radius: 8px;
       font-weight: 700;
@@ -137,7 +146,7 @@
 <body>
   <div id="stage">
     <div id="emergencyBanner"></div>
-    <img id="watermark" src="" alt="" style="display:none;" />
+    <div id="logoLayer"></div>
     <div id="clockBox" style="display:none;"></div>
     <div id="mediaContainer" style="width:100%;height:100%;"></div>
     <div id="tickerBar"><div id="tickerTrack"></div></div>
@@ -163,10 +172,13 @@
     let currentSettings = {};
     let currentScreen = {};
     let isSharingScreen = false;
+    let lastLogoSignature = "";
+    let chromaAnimId = null;
 
     const stage = document.getElementById("stage");
     const mediaContainer = document.getElementById("mediaContainer");
     const statusOverlay = document.getElementById("statusOverlay");
+    const logoLayer = document.getElementById("logoLayer");
 
     function updateClock() {
       const box = document.getElementById("clockBox");
@@ -175,32 +187,134 @@
         return;
       }
       box.style.display = "block";
+      if (currentSettings.clockManualX !== undefined) {
+        box.style.left = currentSettings.clockManualX + "%";
+        box.style.right = "auto";
+      }
+      if (currentSettings.clockManualY !== undefined) {
+        box.style.top = currentSettings.clockManualY + "%";
+      }
       const now = new Date();
-      box.innerText = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+      const is24 = currentSettings.clockFormat === "24h";
+      const timeStr = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: !is24 });
+      const dateStr = currentSettings.showDateOnClock !== false ? " • " + now.toLocaleDateString([], { day: "2-digit", month: "short" }) : "";
+      box.innerText = timeStr + dateStr;
     }
     setInterval(updateClock, 1000);
+
+    function renderLogoLayer(sys) {
+      if (sys?.showWatermark === false || !sys?.logoUrl) {
+        if (chromaAnimId) cancelAnimationFrame(chromaAnimId);
+        logoLayer.style.display = "none";
+        logoLayer.innerHTML = "";
+        lastLogoSignature = "";
+        return;
+      }
+
+      logoLayer.style.display = "block";
+      logoLayer.style.left = (sys.logoManualX ?? 2) + "%";
+      logoLayer.style.top = (sys.logoManualY ?? 3) + "%";
+      logoLayer.style.opacity = String((sys.logoOpacity ?? 95) / 100);
+
+      const hPx = (sys.logoSize || 64) + "px";
+      const maxWPx = (sys.logoMaxWidth || 280) + "px";
+      const rawUrl = sys.logoUrl;
+      const fullLogoUrl = (/^https?:|^data:|^blob:/i.test(rawUrl)) ? rawUrl : (ORIGIN + rawUrl);
+      const isVideoLogo = sys.logoMediaType === "video" || /\.(mp4|webm|mov|ogg)(\?|$)/i.test(fullLogoUrl);
+      const useGreenScreen = Boolean(sys.logoGreenScreen);
+      const useWhiteRemove = Boolean(sys.logoRemoveWhiteBg);
+      const sig = `${fullLogoUrl}|${isVideoLogo}|${useGreenScreen}|${useWhiteRemove}`;
+
+      if (sig === lastLogoSignature) {
+        const child = logoLayer.firstElementChild;
+        if (child) {
+          child.style.height = hPx;
+          child.style.maxWidth = maxWPx;
+          child.style.mixBlendMode = useWhiteRemove ? "screen" : "normal";
+        }
+        return;
+      }
+
+      lastLogoSignature = sig;
+      if (chromaAnimId) cancelAnimationFrame(chromaAnimId);
+      logoLayer.innerHTML = "";
+
+      if (isVideoLogo && useGreenScreen) {
+        // Real-time Green Screen Chroma Key Removal for Video Logo
+        const vid = document.createElement("video");
+        vid.crossOrigin = "anonymous";
+        vid.src = fullLogoUrl;
+        vid.autoplay = true;
+        vid.loop = true;
+        vid.muted = true;
+        vid.playsInline = true;
+
+        const canvas = document.createElement("canvas");
+        canvas.style.height = hPx;
+        canvas.style.maxWidth = maxWPx;
+        canvas.style.width = "auto";
+        logoLayer.appendChild(canvas);
+        const ctx = canvas.getContext("2d", { willReadFrequently: true });
+
+        vid.addEventListener("loadeddata", () => {
+          canvas.width = vid.videoWidth || 320;
+          canvas.height = vid.videoHeight || 180;
+          const processFrame = () => {
+            if (vid.paused || vid.ended) {
+              chromaAnimId = requestAnimationFrame(processFrame);
+              return;
+            }
+            ctx.drawImage(vid, 0, 0, canvas.width, canvas.height);
+            try {
+              const frame = ctx.getImageData(0, 0, canvas.width, canvas.height);
+              const d = frame.data;
+              for (let i = 0; i < d.length; i += 4) {
+                const r = d[i], g = d[i + 1], b = d[i + 2];
+                if (g > 95 && g > r * 1.25 && g > b * 1.25) {
+                  d[i + 3] = 0;
+                }
+              }
+              ctx.putImageData(frame, 0, 0);
+            } catch {}
+            chromaAnimId = requestAnimationFrame(processFrame);
+          };
+          processFrame();
+        });
+        vid.play().catch(() => {});
+      } else if (isVideoLogo) {
+        const vid = document.createElement("video");
+        vid.src = fullLogoUrl;
+        vid.autoplay = true;
+        vid.loop = true;
+        vid.muted = true;
+        vid.playsInline = true;
+        vid.style.height = hPx;
+        vid.style.maxWidth = maxWPx;
+        vid.style.mixBlendMode = useWhiteRemove ? "screen" : "normal";
+        logoLayer.appendChild(vid);
+        vid.play().catch(() => {});
+      } else {
+        const img = document.createElement("img");
+        img.src = fullLogoUrl;
+        img.alt = "Brand Logo";
+        img.style.height = hPx;
+        img.style.maxWidth = maxWPx;
+        img.style.mixBlendMode = useWhiteRemove ? "screen" : "normal";
+        logoLayer.appendChild(img);
+      }
+    }
 
     function applyLayoutAndSettings(screen, sys, tickers) {
       currentScreen = screen || {};
       currentSettings = sys || {};
 
-      // 1. Screen Orientation (Landscape / Portrait 90 / Portrait 270)
       stage.className = "";
       const ori = String(screen?.orientation || "landscape").toLowerCase();
       if (ori === "portrait" || ori === "portrait-90") stage.classList.add("portrait-90");
       else if (ori === "portrait-270") stage.classList.add("portrait-270");
 
-      // 2. Watermark Logo
-      const wm = document.getElementById("watermark");
-      if (sys?.showWatermark !== false && sys?.logoUrl) {
-        wm.src = sys.logoUrl;
-        wm.style.height = (sys.logoSize || 64) + "px";
-        wm.style.display = "block";
-      } else {
-        wm.style.display = "none";
-      }
+      renderLogoLayer(sys);
 
-      // 3. Emergency Banner
       const em = document.getElementById("emergencyBanner");
       if (sys?.emergencyActive && (sys.emergencyText || sys.emergencyTitle)) {
         em.innerText = "🚨 " + (sys.emergencyText || sys.emergencyTitle);
@@ -210,7 +324,6 @@
         em.style.display = "none";
       }
 
-      // 4. Scrolling Ticker
       const tBar = document.getElementById("tickerBar");
       const tTrack = document.getElementById("tickerTrack");
       if (sys?.tickerEnabled !== false && Array.isArray(tickers) && tickers.length > 0) {
@@ -223,7 +336,8 @@
         tBar.style.display = "none";
       }
 
-      document.getElementById("statusBadge").innerText = `Online • Code #${SHORT_CODE} (${screen?.name || "TV"})`;
+      const activeVol = screen?.volume ?? sys?.effectiveVolume ?? sys?.masterVolume ?? 5;
+      document.getElementById("statusBadge").innerText = `Online • Code #${SHORT_CODE} • Vol ${activeVol}%`;
     }
 
     function playNextAd() {
@@ -242,11 +356,10 @@
       currentIndex = (currentIndex + 1) % adsList.length;
 
       const fitClass = (currentScreen?.fitMode === "cover") ? "fit-cover" : "fit-contain";
-      const url = ad.fileUrl.startsWith("http") || ad.fileUrl.startsWith("data:") ? ad.fileUrl : ORIGIN + ad.fileUrl;
+      const url = (/^https?:|^data:|^blob:/i.test(ad.fileUrl)) ? ad.fileUrl : (ORIGIN + ad.fileUrl);
       const isVideo = (ad.fileType || "").startsWith("video/") || /\.(mp4|webm|ogg|mov|m3u8)(\?|$)/i.test(url);
       const isSocial = ad.isSocial || /youtube\.com|youtu\.be|facebook\.com|instagram\.com/i.test(url);
 
-      // Report playback log
       fetch(`${ORIGIN}/api/tv/${encodeURIComponent(SHORT_CODE)}/playback`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -257,7 +370,7 @@
         fetch(`${ORIGIN}/api/resolve-media?url=${encodeURIComponent(url)}`)
           .then(r => r.json())
           .then(res => {
-            if (res.type === "direct_video") renderVideo(res.url, fitClass, ad.duration);
+            if (res.type === "direct_video") renderVideo(res.url, fitClass, ad.duration, ad.isInstantLive);
             else {
               mediaContainer.innerHTML = `<iframe src="${res.url}" allow="autoplay; fullscreen"></iframe>`;
               slideTimer = setTimeout(playNextAd, (Number(ad.duration) || 30) * 1000);
@@ -268,18 +381,23 @@
             slideTimer = setTimeout(playNextAd, (Number(ad.duration) || 30) * 1000);
           });
       } else if (isVideo) {
-        renderVideo(url, fitClass, ad.duration);
+        renderVideo(url, fitClass, ad.duration, ad.isInstantLive);
       } else {
         mediaContainer.innerHTML = `<img id="activeMediaEl" src="${url}" class="${fitClass}" alt="${ad.name}" />`;
         slideTimer = setTimeout(playNextAd, (Number(ad.duration) || 10) * 1000);
       }
     }
 
-    function renderVideo(src, fitClass, fallbackDur) {
-      const vol = Math.max(0, Math.min(1, Number(currentScreen?.volume ?? currentSettings?.masterVolume ?? 85) / 100));
+    function renderVideo(src, fitClass, fallbackDur, isInstantLive = false) {
+      const targetVolPercent = isInstantLive
+        ? Number(currentSettings?.instantLiveVolume ?? 5)
+        : Number(currentScreen?.volume ?? currentSettings?.effectiveVolume ?? currentSettings?.masterVolume ?? 5);
+      const vol = Math.max(0, Math.min(1, targetVolPercent / 100));
+
       mediaContainer.innerHTML = `<video id="activeMediaEl" src="${src}" class="${fitClass}" autoplay playsinline></video>`;
       const vid = document.getElementById("activeMediaEl");
       vid.volume = vol;
+      vid.muted = vol === 0;
       vid.onended = () => playNextAd();
       vid.onerror = () => setTimeout(playNextAd, 1500);
       vid.play().catch(() => {
@@ -302,12 +420,17 @@
         const newAds = data.ads || [];
         const newIds = newAds.map(a => a.id).join(",");
 
-        applyLayoutAndSettings(data.screen, data.systemSettings, data.tickers);
+        applyLayoutAndSettings(data.screen, data.brandSettings || data.systemSettings, data.tickers);
 
-        // Update volume live on currently playing video
-        const activeVid = document.querySelector("video");
-        if (activeVid && data.effectiveVolume !== undefined) {
-          activeVid.volume = Math.max(0, Math.min(1, Number(data.effectiveVolume) / 100));
+        // Live Volume Update (< 2.5s) on currently playing video
+        const activeVid = document.getElementById("activeMediaEl");
+        if (activeVid && activeVid.tagName === "VIDEO") {
+          const isLive = Boolean(data.instantLiveApplied);
+          const vPct = isLive
+            ? Number(data.systemSettings?.instantLiveVolume ?? 5)
+            : Number(data.effectiveVolume ?? data.screen?.volume ?? 5);
+          activeVid.volume = Math.max(0, Math.min(1, vPct / 100));
+          activeVid.muted = vPct === 0;
         }
 
         if (forceRestartPlayback || oldIds !== newIds) {
@@ -320,7 +443,6 @@
       }
     }
 
-    // Live Screen Share Frame Capture (sends live screen snapshot to Admin Category 19)
     async function captureAndSendScreenFrame() {
       if (!isSharingScreen) return;
       try {
@@ -354,7 +476,6 @@
     }
     setInterval(captureAndSendScreenFrame, 1500);
 
-    // < 3 Seconds Real-Time Sync Loop (checks updates, remote commands, and screen share requests)
     setInterval(async () => {
       try {
         const res = await fetch(`${ORIGIN}/api/sync/status?code=${encodeURIComponent(SHORT_CODE)}`);
@@ -380,7 +501,6 @@
       } catch {}
     }, 2500);
 
-    // Instant Server-Sent Events (SSE) listener (< 1 sec update)
     try {
       const es = new EventSource(`${ORIGIN}/api/realtime/stream?code=${encodeURIComponent(SHORT_CODE)}`);
       es.addEventListener("ads_updated", () => fetchPlayerConfig(false));
@@ -394,7 +514,6 @@
       });
     } catch {}
 
-    // Start immediately on boot
     fetchPlayerConfig(true);
   </script>
 </body>
