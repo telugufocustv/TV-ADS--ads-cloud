@@ -53,6 +53,35 @@ const CATEGORIES = [
   { id: "tft_player_control", label: "19. Telugu Focus TV Ads Player", icon: "📺" }
 ];
 
+function SharedModal({ title, close, children }) {
+  return (
+    <div style={{ position: "fixed", inset: 0, background: "rgba(15,23,42,0.72)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 9999, padding: "16px", overflowY: "auto" }}>
+      <div style={{ background: "#fff", padding: "22px", borderRadius: "12px", width: "100%", maxWidth: "520px", maxHeight: "90vh", overflowY: "auto", boxShadow: "0 20px 50px rgba(0,0,0,0.35)" }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderBottom: "1px solid #e2e8f0", paddingBottom: "10px", marginBottom: "14px" }}>
+          <h3 style={{ margin: 0, fontSize: "17px", color: "#0f172a" }}>{title}</h3>
+          <button type="button" onClick={close} style={{ background: "#fee2e2", color: "#b91c1c", border: "none", borderRadius: "6px", padding: "4px 10px", fontWeight: "bold", cursor: "pointer" }}>✕</button>
+        </div>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+function SharedField({ label, value, set, type = "text", placeholder = "" }) {
+  return (
+    <div style={{ marginBottom: "12px" }}>
+      {label && <label style={{ display: "block", fontSize: "12px", fontWeight: "bold", color: "#334155", marginBottom: "4px" }}>{label}</label>}
+      <input
+        type={type}
+        value={value ?? ""}
+        placeholder={placeholder}
+        onChange={(e) => set && set(e.target.value)}
+        style={{ width: "100%", padding: "9px 11px", borderRadius: "6px", border: "1px solid #cbd5e1", boxSizing: "border-box", fontSize: "13px" }}
+      />
+    </div>
+  );
+}
+
 export default function App() {
   const [token, setToken] = useState(() => localStorage.getItem("tft_token") || "");
   const [username, setUsername] = useState(() => localStorage.getItem("tft_user") || "admin");
@@ -60,7 +89,7 @@ export default function App() {
   const [loginPass, setLoginPass] = useState("");
   const [loginError, setLoginError] = useState("");
   const [loading, setLoading] = useState(false);
-  const [activeTab, setActiveTab] = useState("dashboard");
+  const [page, setPage] = useState("dashboard");
   const [sidebarOpen, setSidebarOpen] = useState(true);
 
   const [state, setState] = useState({
@@ -92,6 +121,14 @@ export default function App() {
       showClock: true,
       showWatermark: true,
       tickerSpeed: 22
+    },
+    brandSettings: {
+      brandName: "TFT ADS MANAGER",
+      logoUrl: TFT_DEFAULT_LOGO,
+      masterVolume: 85,
+      showClock: true,
+      showWatermark: true,
+      tickerSpeed: 22
     }
   });
 
@@ -114,29 +151,52 @@ export default function App() {
   const [liveFrame, setLiveFrame] = useState(null);
   const [playerMsg, setPlayerMsg] = useState("");
 
-  const apiFetch = async (url, options = {}) => {
+  const getServerOrigin = () => window.location.origin;
+
+  const mediaUrl = (url) => {
+    if (!url) return "";
+    const s = String(url);
+    if (s.startsWith("http://") || s.startsWith("https://") || s.startsWith("data:") || s.startsWith("blob:")) {
+      return s;
+    }
+    return `${getServerOrigin()}${s.startsWith("/") ? s : "/" + s}`;
+  };
+
+  // Universal API helper supporting both JSON & FormData (for image/video uploads)
+  const api = async (url, options = {}) => {
+    const isFormData = typeof FormData !== "undefined" && options.body instanceof FormData;
+    const headers = {
+      ...(isFormData ? {} : { "Content-Type": "application/json" }),
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(options.headers || {})
+    };
     const res = await fetch(`${DEFAULT_API}${url}`, {
       ...options,
-      headers: {
-        "Content-Type": "application/json",
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        ...(options.headers || {})
-      }
+      headers
     });
     if (res.status === 401) {
       setToken("");
       localStorage.removeItem("tft_token");
       throw new Error("Session expired");
     }
-    return res.json();
+    const json = await res.json();
+    if (!res.ok) {
+      throw new Error(json?.error || "Request failed");
+    }
+    return json;
   };
 
-  const refreshState = async () => {
+  const reload = async () => {
     if (!token) return;
     try {
-      const data = await apiFetch("/state");
+      const data = await api("/state");
       if (data && !data.error) {
-        setState(prev => ({ ...prev, ...data }));
+        setState(prev => ({
+          ...prev,
+          ...data,
+          systemSettings: data.systemSettings || data.brandSettings || prev.systemSettings,
+          brandSettings: data.brandSettings || data.systemSettings || prev.brandSettings
+        }));
       }
     } catch (e) {
       console.error("State fetch error:", e);
@@ -145,7 +205,7 @@ export default function App() {
 
   useEffect(() => {
     if (token) {
-      refreshState();
+      reload();
     }
   }, [token]);
 
@@ -193,37 +253,6 @@ export default function App() {
   const handleLogout = () => {
     setToken("");
     localStorage.removeItem("tft_token");
-  };
-
-  const saveCollection = async (name, nextList) => {
-    setState(prev => ({ ...prev, [name]: nextList }));
-    try {
-      const updated = await apiFetch(`/${name}`, {
-        method: "PUT",
-        body: JSON.stringify(nextList)
-      });
-      if (Array.isArray(updated)) {
-        setState(prev => ({ ...prev, [name]: updated }));
-      }
-    } catch (e) {
-      console.error(`Failed saving ${name}:`, e);
-    }
-  };
-
-  const saveSystemSettings = async (patch) => {
-    const nextSys = { ...(state.systemSettings || {}), ...patch };
-    setState(prev => ({ ...prev, systemSettings: nextSys, brandSettings: nextSys }));
-    try {
-      const updated = await apiFetch("/system-settings", {
-        method: "PUT",
-        body: JSON.stringify(nextSys)
-      });
-      if (updated && !updated.error) {
-        setState(prev => ({ ...prev, systemSettings: updated, brandSettings: updated }));
-      }
-    } catch (e) {
-      console.error("Failed saving systemSettings:", e);
-    }
   };
 
   // Load device settings by Short Player Code (1, 2, 3...)
@@ -278,7 +307,7 @@ export default function App() {
       if (data.ok) {
         setSelectedPlayerData(data);
         setPlayerMsg(`🚀 Short Player Code #${code} అప్‌డేట్ అయ్యింది! 5 సెకండ్లలోపు డివైజ్‌లో మారుతుంది.`);
-        refreshState();
+        reload();
       }
     } catch {
       setPlayerMsg("❌ అప్‌డేట్ విఫలమైంది.");
@@ -317,16 +346,43 @@ export default function App() {
     setPlayerMsg("⚡ అన్ని Telugu Focus TV Ads Player డివైజ్‌లకు 5 సెకండ్లలోపు అప్‌డేట్ పంపబడింది!");
   };
 
+  // Exact counts & props expected by all 18 original modules
+  const counts = useMemo(() => {
+    const screensList = state.screens || [];
+    return {
+      screens: screensList.length,
+      online: screensList.filter(s => s.status === "online").length,
+      plays: (state.playback || []).length,
+      areas: (state.areas || []).length,
+      franchises: (state.franchises || []).length,
+      clients: (state.clients || []).length,
+      ads: (state.ads || []).length,
+      playlists: (state.playlists || []).length
+    };
+  }, [state]);
+
+  const activeClientsCount = useMemo(
+    () => (state.clients || []).filter(c => c.status !== "Expired").length,
+    [state.clients]
+  );
+
   const sharedProps = useMemo(() => ({
-    state,
     data: state,
+    state,
+    counts,
+    activeClientsCount,
     token,
-    apiFetch,
-    refreshState,
-    saveCollection,
-    saveSystemSettings,
-    onNavigate: setActiveTab
-  }), [state, token]);
+    reload,
+    refreshState: reload,
+    api,
+    apiFetch: api,
+    setPage,
+    onNavigate: setPage,
+    getServerOrigin,
+    mediaUrl,
+    Modal: SharedModal,
+    Field: SharedField
+  }), [state, counts, activeClientsCount, token]);
 
   if (!token) {
     return (
@@ -382,7 +438,7 @@ export default function App() {
         <div style={{ padding: "16px 14px", borderBottom: "1px solid #1e293b", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
           {sidebarOpen && (
             <div style={{ fontWeight: 800, fontSize: 15, color: "#facc15" }}>
-              {state.systemSettings?.brandName || "TFT ADS MANAGER"}
+              {state.brandSettings?.brandName || "TFT ADS MANAGER"}
             </div>
           )}
           <button
@@ -395,13 +451,13 @@ export default function App() {
 
         <nav style={{ flex: 1, overflowY: "auto", padding: "10px 8px" }}>
           {CATEGORIES.map((cat) => {
-            const isActive = activeTab === cat.id;
+            const isActive = page === cat.id;
             const isPlayerCat = cat.id === "tft_player_control";
             return (
               <button
                 key={cat.id}
                 onClick={() => {
-                  setActiveTab(cat.id);
+                  setPage(cat.id);
                   if (isPlayerCat) loadPlayerByCode(shortCodeInput);
                 }}
                 style={{
@@ -445,27 +501,27 @@ export default function App() {
 
       {/* Main Content Area */}
       <main style={{ flex: 1, padding: 20, overflowY: "auto" }}>
-        {activeTab === "dashboard" && <Dashboard {...sharedProps} />}
-        {activeTab === "live" && <LiveCenter {...sharedProps} />}
-        {activeTab === "areas" && <Areas {...sharedProps} />}
-        {activeTab === "screens" && <Screens {...sharedProps} />}
-        {activeTab === "ads" && <Ads {...sharedProps} />}
-        {activeTab === "playlists" && <Playlists {...sharedProps} />}
-        {activeTab === "schedules" && <Schedules {...sharedProps} />}
-        {activeTab === "tickers" && <FlashNews {...sharedProps} />}
-        {activeTab === "social" && <SocialMedia {...sharedProps} />}
-        {activeTab === "brand" && <BrandLayoutSettings {...sharedProps} />}
-        {activeTab === "franchise" && <Franchise {...sharedProps} />}
-        {activeTab === "crm" && <CRM {...sharedProps} />}
-        {activeTab === "billing" && <Billing {...sharedProps} />}
-        {activeTab === "leads" && <MarketingLeads {...sharedProps} />}
-        {activeTab === "ai" && <AITools {...sharedProps} />}
-        {activeTab === "reports" && <Reports {...sharedProps} />}
-        {activeTab === "alerts" && <Reports {...sharedProps} initialSection="alerts" />}
-        {activeTab === "settings" && <Settings {...sharedProps} />}
+        {page === "dashboard" && <Dashboard {...sharedProps} />}
+        {page === "live" && <LiveCenter {...sharedProps} />}
+        {page === "areas" && <Areas {...sharedProps} />}
+        {page === "screens" && <Screens {...sharedProps} />}
+        {page === "ads" && <Ads {...sharedProps} />}
+        {page === "playlists" && <Playlists {...sharedProps} />}
+        {page === "schedules" && <Schedules {...sharedProps} />}
+        {page === "tickers" && <FlashNews {...sharedProps} />}
+        {page === "social" && <SocialMedia {...sharedProps} />}
+        {page === "brand" && <BrandLayoutSettings {...sharedProps} />}
+        {page === "franchise" && <Franchise {...sharedProps} />}
+        {page === "crm" && <CRM {...sharedProps} />}
+        {page === "billing" && <Billing {...sharedProps} />}
+        {page === "leads" && <MarketingLeads {...sharedProps} />}
+        {page === "ai" && <AITools {...sharedProps} />}
+        {page === "reports" && <Reports {...sharedProps} />}
+        {page === "alerts" && <Reports {...sharedProps} />}
+        {page === "settings" && <Settings {...sharedProps} />}
 
         {/* 19th Category: Telugu Focus TV Ads Player (Full Remote Control + Short Player Code + Live Screen Share + Built-in Player) */}
-        {activeTab === "tft_player_control" && (
+        {page === "tft_player_control" && (
           <div style={{ maxWidth: 1150, margin: "0 auto" }}>
             <div style={{ background: "#0f172a", color: "#fff", padding: "20px 24px", borderRadius: 12, display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12 }}>
               <div>
@@ -635,7 +691,7 @@ export default function App() {
               </div>
             </div>
 
-            {/* Embedded TeluguFocusAdPlayer Module from src/TeluguFocusAdPlayer.jsx */}
+            {/* Embedded TeluguFocusAdPlayer Module */}
             <div style={{ marginTop: 20 }}>
               <TeluguFocusAdPlayer {...sharedProps} initialShortCode={shortCodeInput} />
             </div>
