@@ -51,6 +51,7 @@
     .fit-contain { object-fit: contain !important; }
     .fit-cover { object-fit: cover !important; }
 
+    /* Crisp Non-Stretched Logo Layer */
     #logoLayer {
       position: absolute;
       top: 3%;
@@ -239,6 +240,7 @@
       logoLayer.innerHTML = "";
 
       if (isVideoLogo && useGreenScreen) {
+        // Real-time Green Screen Chroma Key Removal for Video Logo
         const vid = document.createElement("video");
         vid.crossOrigin = "anonymous";
         vid.src = fullLogoUrl;
@@ -420,6 +422,7 @@
 
         applyLayoutAndSettings(data.screen, data.brandSettings || data.systemSettings, data.tickers);
 
+        // Live Volume Update (< 2.5s) on currently playing video
         const activeVid = document.getElementById("activeMediaEl");
         if (activeVid && activeVid.tagName === "VIDEO") {
           const isLive = Boolean(data.instantLiveApplied);
