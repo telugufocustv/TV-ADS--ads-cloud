@@ -142,8 +142,8 @@ export default function App() {
     reportEmails: ["tv9focus@gmail.com"],
     alerts: [],
     users: [],
-    systemSettings: { brandName: "TFT ADS MANAGER", logoUrl: TFT_DEFAULT_LOGO, masterVolume: 85, showClock: true, showWatermark: true, tickerSpeed: 22 },
-    brandSettings: { brandName: "TFT ADS MANAGER", logoUrl: TFT_DEFAULT_LOGO, masterVolume: 85, showClock: true, showWatermark: true, tickerSpeed: 22 }
+    systemSettings: { brandName: "TFT ADS MANAGER", logoUrl: TFT_DEFAULT_LOGO, masterVolume: 5, showClock: true, showWatermark: true, tickerSpeed: 22 },
+    brandSettings: { brandName: "TFT ADS MANAGER", logoUrl: TFT_DEFAULT_LOGO, masterVolume: 5, showClock: true, showWatermark: true, tickerSpeed: 22 }
   });
 
   const [shortCodeInput, setShortCodeInput] = useState("1");
@@ -157,14 +157,128 @@ export default function App() {
     return /^https?:|^data:|^blob:/i.test(s) ? s : `${getServerOrigin()}${s.startsWith("/") ? s : "/" + s}`;
   };
 
+  // Auto-compress any Image or Video > 9.5 MB down to under 10 MB before uploading
+  const compressFileUnder10MB = async (file) => {
+    const MAX_BYTES = 9.5 * 1024 * 1024;
+    if (!file || file.size <= MAX_BYTES) return file;
+
+    if (file.type.startsWith("image/")) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        const url = URL.createObjectURL(file);
+        img.onload = () => {
+          URL.revokeObjectURL(url);
+          const scale = Math.min(1, 1920 / Math.max(img.width, img.height));
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.round(img.width * scale);
+          canvas.height = Math.round(img.height * scale);
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          canvas.toBlob(
+            (blob) => {
+              if (blob && blob.size < file.size) {
+                resolve(new File([blob], file.name.replace(/\.[^.]+$/, ".jpg"), { type: "image/jpeg" }));
+              } else {
+                resolve(file);
+              }
+            },
+            "image/jpeg",
+            0.78
+          );
+        };
+        img.onerror = () => resolve(file);
+        img.src = url;
+      });
+    }
+
+    if (file.type.startsWith("video/") && typeof MediaRecorder !== "undefined") {
+      try {
+        return await new Promise((resolve) => {
+          const video = document.createElement("video");
+          const srcUrl = URL.createObjectURL(file);
+          video.src = srcUrl;
+          video.muted = true;
+          video.playsInline = true;
+
+          video.onloadedmetadata = () => {
+            const dur = Math.max(1, Math.min(video.duration || 15, 120));
+            const targetBitsPerSec = Math.max(450000, Math.min(2200000, Math.floor((7.5 * 8 * 1024 * 1024) / dur)));
+            const scale = Math.min(1, 1280 / Math.max(video.videoWidth || 1280, video.videoHeight || 720));
+            const canvas = document.createElement("canvas");
+            canvas.width = Math.round((video.videoWidth || 1280) * scale);
+            canvas.height = Math.round((video.videoHeight || 720) * scale);
+            const ctx = canvas.getContext("2d");
+
+            const stream = canvas.captureStream(24);
+            const mimeType = MediaRecorder.isTypeSupported("video/webm;codecs=vp8") ? "video/webm;codecs=vp8" : "video/webm";
+            const recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: targetBitsPerSec });
+            const chunks = [];
+            recorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) chunks.push(e.data); };
+            recorder.onstop = () => {
+              URL.revokeObjectURL(srcUrl);
+              const outBlob = new Blob(chunks, { type: "video/webm" });
+              if (outBlob.size > 0 && outBlob.size <= MAX_BYTES) {
+                resolve(new File([outBlob], file.name.replace(/\.[^.]+$/, ".webm"), { type: "video/webm" }));
+              } else {
+                resolve(file);
+              }
+            };
+
+            video.play().then(() => {
+              recorder.start(250);
+              const draw = () => {
+                if (video.paused || video.ended) {
+                  if (recorder.state !== "inactive") recorder.stop();
+                  return;
+                }
+                ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+                requestAnimationFrame(draw);
+              };
+              draw();
+            }).catch(() => {
+              URL.revokeObjectURL(srcUrl);
+              resolve(file);
+            });
+          };
+          video.onerror = () => {
+            URL.revokeObjectURL(srcUrl);
+            resolve(file);
+          };
+        });
+      } catch {
+        return file;
+      }
+    }
+
+    return file;
+  };
+
   const api = async (url, options = {}) => {
-    const isFormData = typeof FormData !== "undefined" && options.body instanceof FormData;
+    let bodyToSend = options.body;
+    const isFormData = typeof FormData !== "undefined" && bodyToSend instanceof FormData;
+
+    if (isFormData && bodyToSend.has("file")) {
+      const rawFile = bodyToSend.get("file");
+      if (rawFile && rawFile.size > 9.5 * 1024 * 1024) {
+        const compressed = await compressFileUnder10MB(rawFile);
+        const nextFd = new FormData();
+        for (const [k, v] of bodyToSend.entries()) {
+          nextFd.append(k, k === "file" ? compressed : v);
+        }
+        bodyToSend = nextFd;
+      }
+    }
+
     const headers = {
       ...(isFormData ? {} : { "Content-Type": "application/json" }),
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...(options.headers || {})
     };
-    const res = await fetch(`${DEFAULT_API}${url}`, { ...options, headers });
+    const res = await fetch(`${DEFAULT_API}${url}`, {
+      ...options,
+      body: bodyToSend,
+      headers
+    });
     if (res.status === 401) {
       setToken("");
       localStorage.removeItem("tft_token");
@@ -385,7 +499,6 @@ export default function App() {
         {page === "alerts" && <Reports {...sharedProps} />}
         {page === "settings" && <Settings {...sharedProps} />}
 
-        {/* 19th Category: Telugu Focus TV Ads Player (Full Remote Controller + Short Player Code + Live Screen Share) */}
         {page === "tft_player_control" && (
           <div style={{ maxWidth: 1150, margin: "0 auto" }}>
             <div style={{ background: "#0f172a", color: "#fff", padding: "16px 22px", borderRadius: 12, marginBottom: 16, display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
