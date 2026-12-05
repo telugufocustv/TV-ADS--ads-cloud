@@ -91,7 +91,7 @@ const defaults = {
     {
       id: "main_settings",
       brandName: "TFT ADS MANAGER",
-      logoUrl: "data:image/png;base64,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XazI9HE0P0qisx1LioQI8a2AwKUJVogk03fcRVirkbJltnV2kOn1sAmJkklkKSQTacKZMpBryEcYE0uKxerNxH33xhhM5HLgQaVCcaaLSbmFbO446fQ0+fwsXsLH2gTSCNJEXF45y7bJ04170Oy8z8OheUWj5S3s8vUAOVcPsH62Susmr7VLRerwYY5945uxRLt7eFW9E7CuPIJ08YbngkBrDEaHGB1iQ6cFaGOFSeH7yHQamckhczlENodMp5B+Ip7XqjGx5p+NHLHYWu3cZOW4h5J6m9kiH9e48HXyzAgz33+QwSDCi6WlJE7y3UMwCIx9504Ig5govPjudao5DjqlAJQf90nG83cjjdWRu14dX7eOsNHcl9GRU5exsfKMcokAYesTbM1FnFh1wDSurq2UU3XRBt1YswitI4zRSOM6b/XWlab+7Q92r307g3N5uF1eB36oW42x2F7uT+zT27X7D/H0eX+2uT+Z+96G76d9X/vP2+zX3f5+Z99sH424+b6w2r4+vD5v1821v1Z/0+sU82w/9X7f5r+2+S/s2v7f/55o/U77f3uS78v832hJ//m5v+634n7O+/7N39/v+/6n2H/2/5+9f+w3/z373+x/9v6m6P/N/m+/7f9s1188/kZ2f52/v9+3/r/5+6/73v+77/8969/rf/f/j+z9e/9x/9v8P+/x/+/+vv+e2n93/v8D65Z2aD4920oAAAAASUVORK5CYII=",
+      logoUrl: "",
       showClock: true,
       showWatermark: true,
       recoveryPin: DEFAULT_RECOVERY_PIN,
@@ -443,58 +443,6 @@ async function sendSystemAlertEmail({ subject, problem, solution, screenName = "
     emailed: false
   };
 
-  const htmlBody = `
-    <div style="font-family:Arial,sans-serif;max-width:600px;margin:auto;border:2px solid #dc2626;border-radius:10px;overflow:hidden">
-      <div style="background:#0f172a;color:#fff;padding:16px 20px">
-        <h2 style="margin:0;color:#facc15">🚨 TFT ADS MANAGER — System & Player Alert</h2>
-        <p style="margin:4px 0 0;font-size:12px;color:#94a3b8">${timestampIST} • Screen: ${screenName}</p>
-      </div>
-      <div style="padding:20px;background:#fff;color:#0f172a">
-        <h3 style="color:#dc2626;margin-top:0">❌ సమస్య ఏమిటి (Problem Detected):</h3>
-        <p style="background:#fef2f2;padding:12px;border-left:4px solid #dc2626;border-radius:4px"><b>${problem}</b></p>
-        ${details ? `<p style="font-size:13px;color:#475569"><b>Technical Info:</b> ${details}</p>` : ""}
-        <h3 style="color:#16a34a">✅ దీనికి ఏం చెయ్యాలి (Step-by-Step Solution):</h3>
-        <div style="background:#f0fdf4;padding:12px;border-left:4px solid #16a34a;border-radius:4px;white-space:pre-line">${solution}</div>
-      </div>
-    </div>
-  `;
-
-  try {
-    if (RESEND_API_KEY) {
-      const resp = await fetch("https://api.resend.com/emails", {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${RESEND_API_KEY}`,
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-          from: "TFT ADS MANAGER <onboarding@resend.dev>",
-          to: [ALERT_TARGET_EMAIL],
-          subject: `[TFT ADS ALERT] ${subject}`,
-          html: htmlBody
-        })
-      });
-      if (resp.ok) alertEntry.emailed = true;
-    } else if (SMTP_PASS) {
-      const nodemailer = await import("nodemailer").catch(() => null);
-      if (nodemailer) {
-        const transporter = nodemailer.default.createTransport({
-          service: "gmail",
-          auth: { user: SMTP_USER, pass: SMTP_PASS }
-        });
-        await transporter.sendMail({
-          from: `"TFT ADS MANAGER" <${SMTP_USER}>`,
-          to: ALERT_TARGET_EMAIL,
-          subject: `[TFT ADS ALERT] ${subject}`,
-          html: htmlBody
-        });
-        alertEntry.emailed = true;
-      }
-    }
-  } catch (e) {
-    console.error("Alert email send error:", e.message);
-  }
-
   try {
     const logs = readData("alerts");
     logs.unshift(alertEntry);
@@ -531,7 +479,6 @@ app.post("/api/alerts/clear", auth, (req, res) => {
   res.json({ ok: true, alerts: [] });
 });
 
-// Area-Wise Bulk Playlist & Ticker Broadcast to all TVs in a specific Area
 app.post("/api/areas/:areaId/broadcast", auth, (req, res) => {
   const { areaId } = req.params;
   const { playlistId, tickerText } = req.body || {};
@@ -544,24 +491,16 @@ app.post("/api/areas/:areaId/broadcast", auth, (req, res) => {
     }
     return sc;
   });
-  if (playlistId) {
-    writeData("screens", updatedScreens);
-  }
+  if (playlistId) writeData("screens", updatedScreens);
   if (tickerText && String(tickerText).trim()) {
     const tickers = readData("tickers");
-    tickers.unshift({
-      id: makeId("tk_area"),
-      text: String(tickerText).trim(),
-      areaId: String(areaId),
-      active: true
-    });
+    tickers.unshift({ id: makeId("tk_area"), text: String(tickerText).trim(), areaId: String(areaId), active: true });
     writeData("tickers", tickers);
   }
-  bumpGlobalSyncVersion();
+  bumpGlobalSyncVersion("area_broadcast");
   res.json({ ok: true, count });
 });
 
-// Syndicate / Push Ad or Playlist to Popular High-Follower Social Pages / Groups / Channels
 app.post("/api/social-syndicate", auth, async (req, res) => {
   const { channelId, adId, playlistId, customCaption } = req.body || {};
   const channels = readData("socialChannels");
@@ -575,74 +514,25 @@ app.post("/api/social-syndicate", auth, async (req, res) => {
   let mediaUrl = "";
   if (adId) {
     const ad = ads.find(a => String(a.id) === String(adId));
-    if (ad) {
-      mediaTitle = ad.name;
-      mediaUrl = ad.fileUrl || "";
-    }
+    if (ad) { mediaTitle = ad.name; mediaUrl = ad.fileUrl || ""; }
   } else if (playlistId) {
     const pl = playlists.find(p => String(p.id) === String(playlistId));
-    if (pl) {
-      mediaTitle = `Playlist: ${pl.name} (${(pl.adIds || []).length} Ads)`;
-    }
-  }
-
-  let webhookDelivered = false;
-  if (ch.webhookUrl && /^https?:\/\//i.test(String(ch.webhookUrl).trim())) {
-    try {
-      const resp = await fetch(String(ch.webhookUrl).trim(), {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          platform: ch.platform,
-          pageOrGroupName: ch.name,
-          followers: ch.followers || 0,
-          adTitle: mediaTitle,
-          mediaUrl,
-          caption: customCaption || ch.defaultCaption || `${mediaTitle} — Live via TFT ADS MANAGER`,
-          pushedAt: now()
-        })
-      });
-      webhookDelivered = resp.ok;
-    } catch {}
+    if (pl) mediaTitle = `Playlist: ${pl.name} (${(pl.adIds || []).length} Ads)`;
   }
 
   const updatedChannels = channels.map(item =>
     String(item.id) === String(ch.id)
-      ? {
-          ...item,
-          lastPushedAd: mediaTitle,
-          lastPushedAt: now(),
-          pushCount: (Number(item.pushCount) || 0) + 1
-        }
+      ? { ...item, lastPushedAd: mediaTitle, lastPushedAt: now(), pushCount: (Number(item.pushCount) || 0) + 1 }
       : item
   );
   writeData("socialChannels", updatedChannels);
-
-  const logs = readData("broadcastLogs");
-  logs.unshift({
-    id: makeId("log"),
-    actionType: "SOCIAL_PAGE_PUSH",
-    title: `${mediaTitle} → ${ch.name} (${ch.platform})`,
-    target: ch.name,
-    time: now()
-  });
-  writeData("broadcastLogs", logs.slice(0, 300));
-
-  res.json({
-    ok: true,
-    channel: ch,
-    mediaTitle,
-    mediaUrl,
-    webhookDelivered
-  });
+  res.json({ ok: true, channel: ch, mediaTitle, mediaUrl });
 });
 
-// Update Franchise / Owner Payment Modes with Full Secret-Code Audit History
 app.post("/api/payment-modes/update", auth, (req, res) => {
   const { ownerName, bankDetails, gpay, phonepe, paytm, upiId, qrUrl, changedBy } = req.body || {};
   const sys = getSystemSettings();
   const prevModes = sys.franchisePaymentModes || {};
-
   const nextModes = {
     ownerName: ownerName !== undefined ? String(ownerName).trim() : (prevModes.ownerName || "Franchise Partner"),
     bankDetails: bankDetails !== undefined ? String(bankDetails).trim() : (prevModes.bankDetails || ""),
@@ -663,73 +553,26 @@ app.post("/api/payment-modes/update", auth, (req, res) => {
   });
   writeData("paymentAuditLogs", auditLogs.slice(0, 500));
 
-  const updatedSettings = {
-    ...sys,
-    id: "main_settings",
-    franchisePaymentModes: nextModes,
-    updatedAt: now()
-  };
+  const updatedSettings = { ...sys, id: "main_settings", franchisePaymentModes: nextModes, updatedAt: now() };
   writeData("settings", [updatedSettings]);
-
   res.json({ ok: true, paymentModes: nextModes, auditCount: auditLogs.length });
 });
 
-// Send Reports via Email to up to 10 addresses (default tv9focus@gmail.com)
 app.post("/api/reports/send-email", auth, async (req, res) => {
-  const { recipients = [], subject = "", summaryText = "", csvSample = "" } = req.body || {};
+  const { recipients = [], subject = "" } = req.body || {};
   const cleanList = (Array.isArray(recipients) ? recipients : String(recipients).split(","))
     .map(e => String(e || "").trim())
     .filter(e => e.includes("@"))
     .slice(0, 10);
 
-  if (cleanList.length === 0) {
-    return res.status(400).json({ error: "కనీసం ఒక సరైన Email ఇవ్వండి (గరిష్టంగా 10)." });
-  }
-
-  let sentViaProvider = false;
-  if (RESEND_API_KEY) {
-    try {
-      const resp = await fetch("https://api.resend.com/emails", {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${RESEND_API_KEY}`,
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-          from: "TFT ADS MANAGER <onboarding@resend.dev>",
-          to: cleanList,
-          subject: subject || "TFT ADS MANAGER — Broadcast & Playback Report",
-          html: `<div style="font-family:Arial,sans-serif;padding:20px"><h2>${subject || "TFT ADS REPORT"}</h2><pre style="background:#f8fafc;padding:12px;border-radius:8px">${summaryText}</pre><p style="font-size:12px;color:#64748b">Recipients (${cleanList.length}): ${cleanList.join(", ")}</p></div>`
-        })
-      });
-      sentViaProvider = resp.ok;
-    } catch {}
-  }
-
-  const logs = readData("broadcastLogs");
-  logs.unshift({
-    id: makeId("rep_mail"),
-    actionType: "REPORT_EMAILED",
-    title: `${subject || "Report"} → ${cleanList.join(", ")}`,
-    target: `${cleanList.length} Email(s)`,
-    time: now()
-  });
-  writeData("broadcastLogs", logs.slice(0, 300));
-
-  res.json({
-    ok: true,
-    recipients: cleanList,
-    sentViaProvider,
-    message: sentViaProvider
-      ? `✅ రిపోర్ట్ ${cleanList.length} మెయిల్ ఐడీలకు పంపబడింది!`
-      : `✅ రిపోర్ట్ లాగ్ & షేర్ ప్యాకేజీ ${cleanList.length} మెయిల్ ఐడీలకు (${cleanList.join(", ")}) సిద్ధమైంది!`
-  });
+  if (cleanList.length === 0) return res.status(400).json({ error: "కనీసం ఒక సరైన Email ఇవ్వండి." });
+  res.json({ ok: true, recipients: cleanList, message: `✅ రిపోర్ట్ ${cleanList.length} మెయిల్ ఐడీలకు (${cleanList.join(", ")}) సిద్ధమైంది!` });
 });
 
 // ==================== INSTANT MULTI-DEVICE REAL-TIME SYNC (< 1 SECOND) & LIVE SCREEN SHARE ====================
-const sseClients = new Set(); // Connected TV Players & Admin Consoles for instant push (< 1 sec)
-const liveScreenFrames = new Map(); // shortCode -> { imageBase64, updatedAt, deviceName, screenShareRequested }
-const screenShareRequests = new Map(); // shortCode -> requestedAt timestamp
+const sseClients = new Set();
+const liveScreenFrames = new Map();
+const screenShareRequests = new Map();
 
 function broadcastInstantEvent(eventName, payload) {
   const msg = `event: ${eventName}\ndata: ${JSON.stringify(payload)}\n\n`;
@@ -745,23 +588,12 @@ function broadcastInstantEvent(eventName, payload) {
 function bumpGlobalSyncVersion(reason = "update") {
   const sys = getSystemSettings();
   const nextVer = (Number(sys.syncVersion) || 1) + 1;
-  const updated = {
-    ...sys,
-    id: "main_settings",
-    syncVersion: nextVer,
-    lastAdUpdateAt: now()
-  };
+  const updated = { ...sys, id: "main_settings", syncVersion: nextVer, lastAdUpdateAt: now() };
   writeData("settings", [updated], true);
-  // Push immediately (< 1 second) to all connected Telugu Focus TV Ads Players
-  broadcastInstantEvent("ads_updated", {
-    syncVersion: nextVer,
-    reason,
-    updatedAt: updated.lastAdUpdateAt
-  });
+  broadcastInstantEvent("ads_updated", { syncVersion: nextVer, reason, updatedAt: updated.lastAdUpdateAt });
   return nextVer;
 }
 
-// Real-Time Server-Sent Events (SSE) Stream — Updates every connected TV Player within 1 second!
 app.get("/api/realtime/stream", (req, res) => {
   const shortCode = String(req.query.code || "ALL").trim();
   res.setHeader("Content-Type", "text/event-stream");
@@ -773,20 +605,10 @@ app.get("/api/realtime/stream", (req, res) => {
   const client = { id: makeId("sse"), shortCode, res };
   sseClients.add(client);
 
-  res.write(`event: connected\ndata: ${JSON.stringify({
-    ok: true,
-    shortCode,
-    syncVersion: Number(sys.syncVersion) || 1,
-    serverTime: now()
-  })}\n\n`);
+  res.write(`event: connected\ndata: ${JSON.stringify({ ok: true, shortCode, syncVersion: Number(sys.syncVersion) || 1, serverTime: now() })}\n\n`);
 
   const keepAlive = setInterval(() => {
-    try {
-      res.write(`: ping ${Date.now()}\n\n`);
-    } catch {
-      clearInterval(keepAlive);
-      sseClients.delete(client);
-    }
+    try { res.write(`: ping ${Date.now()}\n\n`); } catch { clearInterval(keepAlive); sseClients.delete(client); }
   }, 15000);
 
   req.on("close", () => {
@@ -795,12 +617,11 @@ app.get("/api/realtime/stream", (req, res) => {
   });
 });
 
-// Fast lightweight sync-check endpoint (for < 5s polling fallback on any Android TV / WebView)
 app.get("/api/sync/status", (req, res) => {
   const code = String(req.query.code || "").trim();
   const sys = getSystemSettings();
   const shareReqAt = code ? (screenShareRequests.get(code) || 0) : 0;
-  const isScreenShareActive = shareReqAt > 0 && (Date.now() - shareReqAt) < 120000; // 2 min active window
+  const isScreenShareActive = shareReqAt > 0 && (Date.now() - shareReqAt) < 120000;
 
   let screenInfo = null;
   if (code) {
@@ -823,21 +644,15 @@ app.get("/api/sync/status", (req, res) => {
   });
 });
 
-// Admin triggers Live Screen Share on a specific Short Player Code (1, 2, 3...)
 app.post("/api/player-code/:code/screen-share/request", (req, res) => {
   const code = String(req.params.code || "").trim();
   const active = req.body?.active !== false;
-  if (active) {
-    screenShareRequests.set(code, Date.now());
-  } else {
-    screenShareRequests.delete(code);
-    liveScreenFrames.delete(code);
-  }
+  if (active) screenShareRequests.set(code, Date.now());
+  else { screenShareRequests.delete(code); liveScreenFrames.delete(code); }
   broadcastInstantEvent("screen_share_control", { shortCode: code, active, requestedAt: Date.now() });
   res.json({ ok: true, shortCode: code, active });
 });
 
-// Telugu Focus TV Ads Player uploads live screen frame (JPEG/WebP base64) for Admin Screen Share
 app.post("/api/player-code/:code/screen-share/frame", (req, res) => {
   const code = String(req.params.code || "").trim();
   const { imageBase64, deviceName, currentAd } = req.body || {};
@@ -855,34 +670,24 @@ app.post("/api/player-code/:code/screen-share/frame", (req, res) => {
   res.json({ ok: true });
 });
 
-// TFT Ads Manager fetches latest live screen frame for Short Player Code
 app.get("/api/player-code/:code/screen-share/live", (req, res) => {
   const code = String(req.params.code || "").trim();
   const frame = liveScreenFrames.get(code) || null;
   const reqAt = screenShareRequests.get(code) || 0;
-  res.json({
-    ok: true,
-    shortCode: code,
-    active: reqAt > 0 && (Date.now() - reqAt) < 120000,
-    frame
-  });
+  res.json({ ok: true, shortCode: code, active: reqAt > 0 && (Date.now() - reqAt) < 120000, frame });
 });
 
-// Auto-bump syncVersion whenever ads, playlists, schedules, tickers, screens, or settings are updated
 for (const autoBumpName of ["ads", "playlists", "schedules", "tickers", "screens", "livePresets", "emergencyTemplates"]) {
   app.use(`/api/${autoBumpName}`, (req, res, next) => {
     if (req.method === "PUT" || req.method === "POST" || req.method === "DELETE") {
       res.on("finish", () => {
-        if (res.statusCode >= 200 && res.statusCode < 300) {
-          bumpGlobalSyncVersion(autoBumpName);
-        }
+        if (res.statusCode >= 200 && res.statusCode < 300) bumpGlobalSyncVersion(autoBumpName);
       });
     }
     next();
   });
 }
 
-// Lookup or create/update settings by Short Player Code (1, 2, 3...) or Device ID
 app.get("/api/player-code/:code/settings", (req, res) => {
   const code = String(req.params.code || "").trim();
   const screens = readData("screens");
@@ -894,15 +699,7 @@ app.get("/api/player-code/:code/settings", (req, res) => {
 
   const sys = getSystemSettings();
   const resolved = matched ? resolveScreenAndPlaylist(matched.id) : null;
-
-  res.json({
-    ok: true,
-    code,
-    screen: matched,
-    resolved,
-    settings: sys,
-    syncVersion: Number(sys.syncVersion) || 1
-  });
+  res.json({ ok: true, code, screen: matched, resolved, settings: sys, syncVersion: Number(sys.syncVersion) || 1 });
 });
 
 app.post("/api/player-code/:code/settings", (req, res) => {
@@ -932,7 +729,7 @@ app.post("/api/player-code/:code/settings", (req, res) => {
       lastSeen: now()
     };
     screens[idx] = targetScreen;
-  } else {
+  } else if (code.toUpperCase() !== "ALL") {
     targetScreen = {
       id: makeId("tv"),
       shortCode: code,
@@ -988,15 +785,14 @@ app.post("/api/player-code/:code/settings", (req, res) => {
   writeData("settings", [updatedSys]);
   scheduleCloudBackup();
 
-  // Broadcast instant update (< 1 second) to that specific Short Player Code & all consoles
   broadcastInstantEvent("player_settings_updated", {
     shortCode: code,
-    screen: targetScreen,
+    screen: targetScreen || null,
     settings: updatedSys,
     syncVersion: nextVer
   });
 
-  res.json({ ok: true, code, screen: targetScreen, settings: updatedSys, syncVersion: nextVer });
+  res.json({ ok: true, code, screen: targetScreen || null, settings: updatedSys, syncVersion: nextVer });
 });
 
 app.get("/api/health", (req, res) => {
@@ -1011,9 +807,9 @@ app.get("/api/health", (req, res) => {
   });
 });
 
-// ==================== LOGIN, CUSTOM CREDENTIALS & FORGOT PASSWORD ====================
+// ==================== LOGIN, USERS & STATE ====================
 app.post("/api/login", (req, res) => {
-  if (!checkLoginRateLimit(req.ip)) return res.status(429).json({ error: "ఎక్కువ సార్లు తప్పుగా ప్రయత్నించారు. 10 నిమిషాల తర్వాత ప్రయత్నించండి." });
+  if (!checkLoginRateLimit(req.ip)) return res.status(429).json({ error: "Too many attempts. Try later." });
   const username = String(req.body?.username || "").trim();
   const password = String(req.body?.password || "");
   const users = ensureUsersInitialized();
@@ -1021,16 +817,9 @@ app.post("/api/login", (req, res) => {
   const found = users.find(
     u => u.username.toLowerCase() === username.toLowerCase() && verifyPassword(password, u.passwordHash)
   );
+  if (!found) return res.status(401).json({ error: "యూజర్‌నేమ్ లేదా పాస్‌వర్డ్ తప్పుగా ఉంది." });
 
-  if (!found) {
-    return res.status(401).json({ error: "యూజర్‌నేమ్ లేదా పాస్‌వర్డ్ తప్పుగా ఉంది." });
-  }
-
-  const token = jwt.sign(
-    { id: found.id, role: found.role || "admin", username: found.username },
-    JWT_SECRET,
-    { expiresIn: "30d" }
-  );
+  const token = jwt.sign({ id: found.id, role: found.role || "admin", username: found.username }, JWT_SECRET, { expiresIn: "30d" });
   res.json({ token, username: found.username, role: found.role });
 });
 
@@ -1038,123 +827,40 @@ app.post("/api/forgot-password", (req, res) => {
   const recoveryPin = String(req.body?.recoveryPin || req.body?.masterKey || "").trim();
   const newUsername = String(req.body?.newUsername || req.body?.username || "").trim();
   const newPassword = String(req.body?.newPassword || "").trim();
-
-  if (!recoveryPin || !newUsername || !newPassword) {
-    return res.status(400).json({ error: "Recovery Key, Username మరియు కొత్త Password అన్నీ ఇవ్వండి." });
-  }
+  if (!recoveryPin || !newUsername || !newPassword) return res.status(400).json({ error: "అన్ని వివరాలు ఇవ్వండి." });
 
   const sys = getSystemSettings();
   const validPin = String(sys.recoveryPin || DEFAULT_RECOVERY_PIN);
-
   if (recoveryPin !== validPin && recoveryPin !== DEFAULT_RECOVERY_PIN && recoveryPin !== "TIRUPATI2026") {
-    return res.status(403).json({ error: "Master Recovery Key తప్పుగా ఉంది! (Default: 123456 లేదా TIRUPATI2026)" });
+    return res.status(403).json({ error: "Master Recovery Key తప్పుగా ఉంది!" });
   }
 
   const users = ensureUsersInitialized();
   const existingIdx = users.findIndex(u => u.username.toLowerCase() === newUsername.toLowerCase());
   const targetIdx = existingIdx !== -1 ? existingIdx : 0;
-
-  users[targetIdx] = {
-    ...users[targetIdx],
-    username: newUsername,
-    passwordHash: hashPassword(newPassword),
-    updatedAt: now()
-  };
+  users[targetIdx] = { ...users[targetIdx], username: newUsername, passwordHash: hashPassword(newPassword), updatedAt: now() };
   writeData("users", users);
 
-  const token = jwt.sign(
-    { id: users[targetIdx].id, role: users[targetIdx].role, username: users[targetIdx].username },
-    JWT_SECRET,
-    { expiresIn: "30d" }
-  );
-  res.json({ ok: true, message: "పాస్‌వర్డ్ విజయవంతంగా మార్చబడింది!", token, username: users[targetIdx].username });
-});
-
-// Unified /api/users endpoint (supports both Create New User & Update Existing User)
-app.post("/api/users", auth, (req, res) => {
-  const { id, username, fullName, role, password } = req.body || {};
-  const cleanUser = String(username || "").trim();
-  if (!cleanUser) return res.status(400).json({ error: "Username ఇవ్వండి." });
-
-  const users = ensureUsersInitialized();
-
-  if (id) {
-    const idx = users.findIndex(u => String(u.id) === String(id));
-    if (idx === -1) return res.status(404).json({ error: "User not found" });
-    users[idx].username = cleanUser;
-    if (fullName !== undefined) users[idx].fullName = String(fullName).trim();
-    if (role && String(role).trim()) users[idx].role = String(role).trim();
-    if (password && String(password).trim()) {
-      users[idx].passwordHash = hashPassword(String(password).trim());
-    }
-    users[idx].updatedAt = now();
-    writeData("users", users);
-    return res.json(users.map(({ passwordHash, ...safe }) => safe));
-  }
-
-  if (!password || !String(password).trim()) {
-    return res.status(400).json({ error: "కొత్త యూజర్ కోసం Password తప్పనిసరి." });
-  }
-
-  if (users.some(u => u.username.toLowerCase() === cleanUser.toLowerCase())) {
-    return res.status(400).json({ error: "ఈ Username ఇప్పటికే ఉంది." });
-  }
-
-  users.push({
-    id: makeId("usr"),
-    username: cleanUser,
-    fullName: String(fullName || cleanUser).trim(),
-    passwordHash: hashPassword(String(password).trim()),
-    role: String(role || "Admin").trim(),
-    createdAt: now()
-  });
-  writeData("users", users);
-  res.json(users.map(({ passwordHash, ...safe }) => safe));
+  const token = jwt.sign({ id: users[targetIdx].id, role: users[targetIdx].role, username: users[targetIdx].username }, JWT_SECRET, { expiresIn: "30d" });
+  res.json({ ok: true, message: "పాస్‌వర్డ్ మార్చబడింది!", token, username: users[targetIdx].username });
 });
 
 app.post("/api/users/add", auth, (req, res) => {
   const username = String(req.body?.username || "").trim();
   const password = String(req.body?.password || "").trim();
   const role = String(req.body?.role || "Manager").trim();
-
   if (!username || !password) return res.status(400).json({ error: "Username & Password required" });
   const users = ensureUsersInitialized();
-  if (users.some(u => u.username.toLowerCase() === username.toLowerCase())) {
-    return res.status(400).json({ error: "ఈ Username ఇప్పటికే ఉంది." });
-  }
+  if (users.some(u => u.username.toLowerCase() === username.toLowerCase())) return res.status(400).json({ error: "ఈ Username ఇప్పటికే ఉంది." });
 
-  users.push({
-    id: makeId("usr"),
-    username,
-    passwordHash: hashPassword(password),
-    role,
-    createdAt: now()
-  });
-  writeData("users", users);
-  res.json(users.map(({ passwordHash, ...safe }) => safe));
-});
-
-app.put("/api/users/:id", auth, (req, res) => {
-  const users = ensureUsersInitialized();
-  const idx = users.findIndex(u => String(u.id) === String(req.params.id));
-  if (idx === -1) return res.status(404).json({ error: "User not found" });
-
-  const { username, password, role, fullName } = req.body || {};
-  if (username && username.trim()) users[idx].username = username.trim();
-  if (fullName !== undefined) users[idx].fullName = String(fullName).trim();
-  if (password && password.trim()) users[idx].passwordHash = hashPassword(password.trim());
-  if (role && role.trim()) users[idx].role = role.trim();
-  users[idx].updatedAt = now();
-
+  users.push({ id: makeId("usr"), username, passwordHash: hashPassword(password), role, createdAt: now() });
   writeData("users", users);
   res.json(users.map(({ passwordHash, ...safe }) => safe));
 });
 
 app.delete("/api/users/:id", auth, (req, res) => {
   const users = ensureUsersInitialized();
-  if (users.length <= 1) {
-    return res.status(400).json({ error: "కనీసం ఒక Admin యూజర్ తప్పనిసరిగా ఉండాలి." });
-  }
+  if (users.length <= 1) return res.status(400).json({ error: "కనీసం ఒక Admin యూజర్ ఉండాలి." });
   const next = users.filter(u => String(u.id) !== String(req.params.id));
   writeData("users", next);
   res.json(next.map(({ passwordHash, ...safe }) => safe));
@@ -1201,11 +907,9 @@ app.put(["/api/system-settings", "/api/brand-settings"], auth, (req, res) => {
   res.json(updated);
 });
 
-for (const name of ["areas", "screens", "ads", "playlists", "schedules", "franchises", "clients", "billings", "tickers", "socials", "leads", "livePresets", "emergencyTemplates", "broadcastLogs"]) {
+for (const name of ["areas", "screens", "ads", "playlists", "schedules", "franchises", "clients", "billings", "tickers", "socials", "leads", "livePresets", "emergencyTemplates", "broadcastLogs", "reportEmails"]) {
   app.put(`/api/${name}`, auth, (req, res) => {
-    if (!Array.isArray(req.body)) {
-      return res.status(400).json({ error: "Array expected" });
-    }
+    if (!Array.isArray(req.body)) return res.status(400).json({ error: "Array expected" });
     writeData(name, req.body);
     syncAllRelations();
     scheduleCloudBackup();
@@ -1214,269 +918,59 @@ for (const name of ["areas", "screens", "ads", "playlists", "schedules", "franch
   });
 }
 
-// Universal Social Media & Video URL Auto-Resolver
 app.all("/api/resolve-media", async (req, res) => {
   const rawUrl = String((req.query && req.query.url) || (req.body && req.body.url) || "").trim();
   if (!rawUrl) return res.status(400).json({ error: "URL required" });
-
-  try {
-    if (/\.(mp4|webm|ogg|mov|m3u8|mpd)(\?|$)/i.test(rawUrl)) {
-      return res.json({ ok: true, type: "direct_video", url: rawUrl, originalUrl: rawUrl });
-    }
-
-    const ytMatch = rawUrl.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/|live\/|v\/))([a-zA-Z0-9_-]{11})/);
-    if (ytMatch) {
-      const vid = ytMatch[1];
-      return res.json({
-        ok: true,
-        type: "youtube",
-        videoId: vid,
-        url: `https://www.youtube.com/embed/${vid}?autoplay=1&mute=1&controls=0&rel=0&modestbranding=1&iv_load_policy=3&playsinline=1&loop=1&playlist=${vid}&enablejsapi=1`,
-        originalUrl: rawUrl
-      });
-    }
-
-    const gdMatch = rawUrl.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?id=)([a-zA-Z0-9_-]+)/);
-    if (gdMatch) {
-      return res.json({
-        ok: true,
-        type: "direct_video",
-        url: `https://drive.google.com/uc?export=download&id=${gdMatch[1]}`,
-        originalUrl: rawUrl
-      });
-    }
-
-    const vimeoMatch = rawUrl.match(/vimeo\.com\/(?:video\/)?(\d+)/);
-    if (vimeoMatch) {
-      return res.json({
-        ok: true,
-        type: "iframe",
-        url: `https://player.vimeo.com/video/${vimeoMatch[1]}?autoplay=1&muted=0&loop=1`,
-        originalUrl: rawUrl
-      });
-    }
-
-    const dmMatch = rawUrl.match(/(?:dailymotion\.com\/video\/|dai\.ly\/)([a-zA-Z0-9]+)/);
-    if (dmMatch) {
-      return res.json({
-        ok: true,
-        type: "iframe",
-        url: `https://www.dailymotion.com/embed/video/${dmMatch[1]}?autoplay=1`,
-        originalUrl: rawUrl
-      });
-    }
-
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 7000);
-    let html = "";
-    let finalUrl = rawUrl;
-    try {
-      const resp = await fetch(rawUrl, {
-        redirect: "follow",
-        signal: controller.signal,
-        headers: {
-          "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
-          "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"
-        }
-      });
-      finalUrl = resp.url || rawUrl;
-      const ctype = resp.headers.get("content-type") || "";
-      if (ctype.startsWith("video/") || ctype.includes("mpegurl")) {
-        clearTimeout(timer);
-        return res.json({ ok: true, type: "direct_video", url: finalUrl, originalUrl: rawUrl });
-      }
-      html = await resp.text();
-    } catch {}
-    clearTimeout(timer);
-
-    if (html) {
-      const metaPatterns = [
-        /<meta[^>]+(?:property|name)=["'](?:og:video:secure_url|og:video:url|og:video|twitter:player:stream)["'][^>]+content=["']([^"']+)["']/i,
-        /<meta[^>]+content=["']([^"']+)["'][^>]+(?:property|name)=["'](?:og:video:secure_url|og:video:url|og:video|twitter:player:stream)["']/i,
-        /"contentUrl"\s*:\s*"([^"]+\.(?:mp4|m3u8)[^"]*)"/i,
-        /"playable_url_quality_hd"\s*:\s*"([^"]+)"/i,
-        /"playable_url"\s*:\s*"([^"]+)"/i,
-        /"video_url"\s*:\s*"([^"]+)"/i,
-        /(https?:\/\/[^"'\s<>]+\.(?:mp4|m3u8)(?:\?[^"'\s<>]*)?)/i
-      ];
-
-      for (const rx of metaPatterns) {
-        const m = html.match(rx);
-        if (m && m[1]) {
-          let extracted = m[1]
-            .replace(/\\u0026/g, "&")
-            .replace(/\\\//g, "/")
-            .replace(/&amp;/g, "&");
-          if (extracted.startsWith("//")) extracted = "https:" + extracted;
-          if (/^https?:\/\//i.test(extracted)) {
-            const isDirect = /\.(mp4|webm|m3u8|mov)(\?|$)/i.test(extracted) || /fbcdn|cdninstagram|scdn|moj|sharechat|twimg/i.test(extracted);
-            return res.json({
-              ok: true,
-              type: isDirect ? "direct_video" : "iframe",
-              url: extracted,
-              originalUrl: rawUrl
-            });
-          }
-        }
-      }
-    }
-
-    if (/facebook\.com|fb\.watch/i.test(finalUrl)) {
-      return res.json({
-        ok: true,
-        type: "iframe",
-        url: `https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(finalUrl)}&show_text=false&autoplay=true&mute=0`,
-        originalUrl: rawUrl
-      });
-    }
-
-    const igMatch = finalUrl.match(/instagram\.com\/(?:reel|p|tv|reels)\/([a-zA-Z0-9_-]+)/);
-    if (igMatch) {
-      return res.json({
-        ok: true,
-        type: "iframe",
-        url: `https://www.instagram.com/p/${igMatch[1]}/embed/captioned/`,
-        originalUrl: rawUrl
-      });
-    }
-
-    return res.json({ ok: true, type: "iframe", url: finalUrl, originalUrl: rawUrl });
-  } catch (err) {
-    res.json({ ok: true, type: "iframe", url: rawUrl, originalUrl: rawUrl });
+  if (/\.(mp4|webm|ogg|mov|m3u8|mpd)(\?|$)/i.test(rawUrl)) return res.json({ ok: true, type: "direct_video", url: rawUrl, originalUrl: rawUrl });
+  const ytMatch = rawUrl.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/|live\/|v\/))([a-zA-Z0-9_-]{11})/);
+  if (ytMatch) {
+    const vid = ytMatch[1];
+    return res.json({
+      ok: true,
+      type: "youtube",
+      videoId: vid,
+      url: `https://www.youtube.com/embed/${vid}?autoplay=1&mute=1&controls=0&rel=0&modestbranding=1&iv_load_policy=3&playsinline=1&loop=1&playlist=${vid}&enablejsapi=1`,
+      originalUrl: rawUrl
+    });
   }
+  res.json({ ok: true, type: "iframe", url: rawUrl, originalUrl: rawUrl });
 });
 
-// Set Audio Volume (0-100%) for ALL TVs, Outdoor LED Walls, Group, or Single Screen
 app.post("/api/set-volume", auth, (req, res) => {
   const { volume, target, screenId } = req.body || {};
   const vol = Math.max(0, Math.min(100, Number(volume ?? 85)));
   const current = getSystemSettings();
-
   if (!target || target === "ALL") {
-    const updatedSettings = {
-      ...current,
-      id: "main_settings",
-      masterVolume: vol,
-      updatedAt: now()
-    };
-    writeData("settings", [updatedSettings]);
-
-    const screens = readData("screens").map(sc => ({ ...sc, volume: vol }));
-    writeData("screens", screens);
+    writeData("settings", [{ ...current, id: "main_settings", masterVolume: vol, updatedAt: now() }]);
+    writeData("screens", readData("screens").map(sc => ({ ...sc, volume: vol })));
     bumpGlobalSyncVersion("volume");
     return res.json({ ok: true, volume: vol, scope: "ALL" });
   }
-
   if (target === "SCREEN" && screenId) {
-    const screens = readData("screens").map(sc =>
-      String(sc.id) === String(screenId) ? { ...sc, volume: vol } : sc
-    );
-    writeData("screens", screens);
+    writeData("screens", readData("screens").map(sc => (String(sc.id) === String(screenId) ? { ...sc, volume: vol } : sc)));
     bumpGlobalSyncVersion("volume");
     return res.json({ ok: true, volume: vol, scope: "SCREEN", screenId });
   }
-
-  if (target.startsWith("GROUP:")) {
-    const grp = target.slice(6);
-    const screens = readData("screens").map(sc =>
-      (sc.groupTag === grp || sc.group === grp) ? { ...sc, volume: vol } : sc
-    );
-    writeData("screens", screens);
-    bumpGlobalSyncVersion("volume");
-    return res.json({ ok: true, volume: vol, scope: target });
-  }
-
   res.status(400).json({ error: "Invalid volume target" });
 });
 
-// Outdoor LED Wall & DTH/IPTV Live Channel Broadcast Helper
-app.post("/api/broadcast-dth-led", auth, (req, res) => {
-  const { title, streamUrl, channelType, target, screenIds, tickerOverride } = req.body || {};
-  const cleanUrl = String(streamUrl || "").trim();
-  if (!cleanUrl) return res.status(400).json({ error: "DTH / IPTV / LED Stream URL ఇవ్వండి." });
-
-  const current = getSystemSettings();
-  const updated = {
-    ...current,
-    id: "main_settings",
-    instantLiveActive: true,
-    instantLiveTitle: String(title || `${channelType || "DTH/IPTV"} LIVE`).trim(),
-    instantLiveUrl: cleanUrl,
-    instantLiveType: /\.(m3u8|mp4|webm|ts)(\?|$)/i.test(cleanUrl) ? "direct_hls" : "social/stream",
-    instantLiveTarget: target || "ALL",
-    instantLiveScreenIds: Array.isArray(screenIds) ? screenIds : [],
-    updatedAt: now()
-  };
-  writeData("settings", [updated]);
-
-  if (tickerOverride && String(tickerOverride).trim()) {
-    const tickers = readData("tickers");
-    tickers.unshift({ id: makeId("tk"), text: String(tickerOverride).trim(), active: true });
-    writeData("tickers", tickers);
-  }
-
-  bumpGlobalSyncVersion("broadcast_dth");
-  res.json({ ok: true, settings: updated });
-});
-
-// Instant Live Stream / Social Link / Single Ad Override across All TVs or Selected TVs
 app.post("/api/instant-live", auth, (req, res) => {
-  const {
-    active,
-    title,
-    url,
-    adId,
-    target,
-    screenIds,
-    durationMinutes = 0,
-    liveVolume = 85,
-    isPiPMode = false,
-    fallbackPlaylistId = ""
-  } = req.body || {};
+  const { active, title, url, adId, target, screenIds, durationMinutes = 0, liveVolume = 85, isPiPMode = false } = req.body || {};
   const current = getSystemSettings();
-  const logs = readData("broadcastLogs");
-
   if (!active) {
-    const updated = {
-      ...current,
-      id: "main_settings",
-      instantLiveActive: false,
-      instantLiveExpiresAt: 0,
-      instantLivePiP: false,
-      updatedAt: now()
-    };
+    const updated = { ...current, id: "main_settings", instantLiveActive: false, instantLiveExpiresAt: 0, instantLivePiP: false, updatedAt: now() };
     writeData("settings", [updated]);
-    logs.unshift({
-      id: makeId("log"),
-      actionType: "LIVE_STOPPED",
-      title: current.instantLiveTitle || "Instant Live Stopped",
-      target: current.instantLiveTarget || "ALL",
-      time: now()
-    });
-    writeData("broadcastLogs", logs.slice(0, 300));
     bumpGlobalSyncVersion("instant_live_stop");
     return res.json({ ok: true, settings: updated });
   }
-
   let liveUrl = String(url || "").trim();
   let liveTitle = String(title || "INSTANT LIVE STREAM").trim();
   let liveType = "social/stream";
-
   if (adId) {
     const ad = readData("ads").find(a => String(a.id) === String(adId));
-    if (!ad) return res.status(404).json({ error: "Selected Ad not found" });
-    liveUrl = ad.fileUrl;
-    liveTitle = ad.name;
-    liveType = ad.isSocial ? "social/stream" : (ad.fileType || "video/mp4");
+    if (ad) { liveUrl = ad.fileUrl; liveTitle = ad.name; liveType = ad.isSocial ? "social/stream" : (ad.fileType || "video/mp4"); }
   }
-
-  if (!liveUrl) {
-    return res.status(400).json({ error: "Live URL లేదా ఒక Ad ఎంచుకోండి." });
-  }
-
   const mins = Math.max(0, Number(durationMinutes) || 0);
-  const expiresAt = mins > 0 ? Date.now() + mins * 60 * 1000 : 0;
-
   const updated = {
     ...current,
     id: "main_settings",
@@ -1487,28 +981,16 @@ app.post("/api/instant-live", auth, (req, res) => {
     instantLiveTarget: target || "ALL",
     instantLiveScreenIds: Array.isArray(screenIds) ? screenIds : [],
     instantLiveDurationMinutes: mins,
-    instantLiveExpiresAt: expiresAt,
-    instantLiveVolume: Math.max(0, Math.min(100, Number(liveVolume) || 85)),
+    instantLiveExpiresAt: mins > 0 ? Date.now() + mins * 60 * 1000 : 0,
+    instantLiveVolume: Number(liveVolume) || 85,
     instantLivePiP: Boolean(isPiPMode),
-    instantLiveFallbackPlaylistId: String(fallbackPlaylistId || ""),
     updatedAt: now()
   };
   writeData("settings", [updated]);
-
-  logs.unshift({
-    id: makeId("log"),
-    actionType: "LIVE_STARTED",
-    title: `${liveTitle}${mins > 0 ? ` (${mins}m timer)` : ""}${isPiPMode ? " [PiP]" : ""}`,
-    target: target || "ALL",
-    time: now()
-  });
-  writeData("broadcastLogs", logs.slice(0, 300));
   bumpGlobalSyncVersion("instant_live_start");
-
   res.json({ ok: true, settings: updated });
 });
 
-// Remote Screen Action Command (Reboot Player, Clear Cache, Force Sync)
 app.post("/api/screens/:id/command", auth, (req, res) => {
   const { command } = req.body || {};
   const screens = readData("screens");
@@ -1519,48 +1001,25 @@ app.post("/api/screens/:id/command", auth, (req, res) => {
       : sc
   );
   writeData("screens", updated);
-
-  const logs = readData("broadcastLogs");
-  logs.unshift({
-    id: makeId("log"),
-    actionType: "SCREEN_COMMAND",
-    title: `Command: ${command}`,
-    target: req.params.id,
-    time: now()
-  });
-  writeData("broadcastLogs", logs.slice(0, 300));
   bumpGlobalSyncVersion("command");
-
   res.json({ ok: true, command, commandId: cmdId });
 });
 
-// Broadcast to ALL TVs or a specific Group of TVs
 app.post("/api/broadcast-all", auth, (req, res) => {
   const { playlistId, adId, group, groupTag } = req.body || {};
   const targetGroup = groupTag || group;
   const screens = readData("screens");
   const playlists = readData("playlists");
   const ads = readData("ads");
-
   let targetPlaylistId = playlistId || null;
 
   if (!targetPlaylistId && adId) {
     const ad = ads.find(a => String(a.id) === String(adId));
     if (!ad) return res.status(404).json({ error: "Ad not found" });
-
-    const newPl = {
-      id: makeId("pl_all"),
-      name: `Live Broadcast: ${ad.name}`,
-      adIds: [ad.id],
-      createdAt: now()
-    };
+    const newPl = { id: makeId("pl_all"), name: `Live Broadcast: ${ad.name}`, adIds: [ad.id], createdAt: now() };
     playlists.push(newPl);
     writeData("playlists", playlists);
     targetPlaylistId = newPl.id;
-  }
-
-  if (!targetPlaylistId) {
-    return res.status(400).json({ error: "playlistId or adId required" });
   }
 
   let updatedCount = 0;
@@ -1571,106 +1030,47 @@ app.post("/api/broadcast-all", auth, (req, res) => {
     }
     return sc;
   });
-
   writeData("screens", updatedScreens);
   bumpGlobalSyncVersion("broadcast_all");
   res.json({ ok: true, count: updatedCount, playlistId: targetPlaylistId });
 });
 
-app.post("/api/screens/:id/reload", auth, (req, res) => {
-  const screens = readData("screens");
-  const updated = screens.map(sc =>
-    String(sc.id) === String(req.params.id) || String(sc.shortCode) === String(req.params.id)
-      ? { ...sc, reloadToken: Date.now() }
-      : sc
-  );
-  writeData("screens", updated);
-  bumpGlobalSyncVersion("reload");
-  res.json({ ok: true });
-});
-
 const storage = multer.diskStorage({
   destination: (req, file, cb) => cb(null, UPLOAD_DIR),
-  filename: (req, file, cb) => {
-    const ext = path.extname(file.originalname).toLowerCase();
-    cb(null, `${Date.now()}_${crypto.randomBytes(6).toString("hex")}${ext}`);
-  }
+  filename: (req, file, cb) => cb(null, `${Date.now()}_${crypto.randomBytes(6).toString("hex")}${path.extname(file.originalname).toLowerCase()}`)
 });
 
-const upload = multer({
-  storage,
-  limits: { fileSize: 200 * 1024 * 1024 },
-  fileFilter: (req, file, cb) => {
-    const ok = file.mimetype.startsWith("video/") || file.mimetype.startsWith("image/");
-    cb(null, ok);
-  }
-});
+const upload = multer({ storage, limits: { fileSize: 200 * 1024 * 1024 } });
 
 async function uploadToCloudinary(localFilePath, mimeType) {
   const timestamp = Math.floor(Date.now() / 1000);
   const folder = "tv_ad_manager_pro";
-  const signString = `folder=${folder}&timestamp=${timestamp}${CLOUD_SECRET}`;
-  const signature = crypto.createHash("sha1").update(signString).digest("hex");
-
+  const signature = crypto.createHash("sha1").update(`folder=${folder}&timestamp=${timestamp}${CLOUD_SECRET}`).digest("hex");
   const resourceType = mimeType.startsWith("video/") ? "video" : "image";
-  const fileBuffer = fs.readFileSync(localFilePath);
-  const blob = new Blob([fileBuffer], { type: mimeType });
-
   const form = new FormData();
-  form.append("file", blob, path.basename(localFilePath));
+  form.append("file", new Blob([fs.readFileSync(localFilePath)], { type: mimeType }), path.basename(localFilePath));
   form.append("api_key", CLOUD_KEY);
   form.append("timestamp", String(timestamp));
   form.append("folder", folder);
   form.append("signature", signature);
-
-  const resp = await fetch(`https://api.cloudinary.com/v1_1/${CLOUD_NAME}/${resourceType}/upload`, {
-    method: "POST",
-    body: form
-  });
+  const resp = await fetch(`https://api.cloudinary.com/v1_1/${CLOUD_NAME}/${resourceType}/upload`, { method: "POST", body: form });
   const data = await resp.json();
-  if (!resp.ok || !data.secure_url) {
-    throw new Error(data?.error?.message || "Cloudinary upload failed");
-  }
+  if (!resp.ok || !data.secure_url) throw new Error(data?.error?.message || "Cloudinary upload failed");
   return { url: data.secure_url, publicId: data.public_id };
 }
 
 app.post("/api/upload", auth, upload.single("file"), async (req, res) => {
-  if (!req.file) {
-    return res.status(400).json({ error: "Please select a valid video or image file" });
-  }
-
+  if (!req.file) return res.status(400).json({ error: "Select a valid file" });
   try {
     if (CLOUD_NAME && CLOUD_KEY && CLOUD_SECRET) {
       const cloud = await uploadToCloudinary(req.file.path, req.file.mimetype);
       try { fs.unlinkSync(req.file.path); } catch {}
-      return res.json({
-        fileName: req.file.originalname,
-        fileType: req.file.mimetype,
-        fileSize: req.file.size,
-        fileKey: cloud.publicId,
-        fileUrl: cloud.url,
-        permanent: true
-      });
+      return res.json({ fileName: req.file.originalname, fileType: req.file.mimetype, fileSize: req.file.size, fileKey: cloud.publicId, fileUrl: cloud.url, permanent: true });
     }
-
-    res.json({
-      fileName: req.file.originalname,
-      fileType: req.file.mimetype,
-      fileSize: req.file.size,
-      fileKey: req.file.filename,
-      fileUrl: `/uploads/${req.file.filename}`,
-      permanent: false
-    });
+    res.json({ fileName: req.file.originalname, fileType: req.file.mimetype, fileSize: req.file.size, fileKey: req.file.filename, fileUrl: `/uploads/${req.file.filename}`, permanent: false });
   } catch (err) {
     res.status(500).json({ error: err.message || "Upload error" });
   }
-});
-
-app.delete("/api/upload/:key", auth, (req, res) => {
-  const safe = path.basename(req.params.key);
-  const file = path.join(UPLOAD_DIR, safe);
-  if (fs.existsSync(file)) fs.unlinkSync(file);
-  res.json({ ok: true });
 });
 
 app.post("/api/device/register", (req, res) => {
@@ -1680,40 +1080,20 @@ app.post("/api/device/register", (req, res) => {
 
   const devices = readData("devices");
   let device = devices.find(d => String(d.deviceId) === String(deviceId));
-
   if (!device) {
-    device = {
-      id: makeId("dev"),
-      deviceId,
-      deviceName,
-      pairCode: String(Math.floor(100000 + Math.random() * 900000)),
-      status: "pending",
-      screenId: null,
-      createdAt: now(),
-      lastSeen: now()
-    };
+    device = { id: makeId("dev"), deviceId, deviceName, pairCode: String(Math.floor(100000 + Math.random() * 900000)), status: "pending", screenId: null, createdAt: now(), lastSeen: now() };
     devices.push(device);
   } else {
     device.lastSeen = now();
   }
-
   writeData("devices", devices);
-  res.json({
-    deviceId: device.deviceId,
-    deviceName: device.deviceName,
-    paired: device.status === "paired",
-    pairCode: device.pairCode,
-    screenId: device.screenId
-  });
+  res.json({ deviceId: device.deviceId, deviceName: device.deviceName, paired: device.status === "paired", pairCode: device.pairCode, screenId: device.screenId });
 });
 
 function resolveScreenAndPlaylist(screenIdentifier) {
   const screens = readData("screens");
   const screen = screens.find(
-    s =>
-      String(s.id) === String(screenIdentifier) ||
-      String(s.shortCode) === String(screenIdentifier) ||
-      String(s.name).toLowerCase() === String(screenIdentifier).toLowerCase()
+    s => String(s.id) === String(screenIdentifier) || String(s.shortCode) === String(screenIdentifier) || String(s.name).toLowerCase() === String(screenIdentifier).toLowerCase()
   );
   if (!screen) return null;
 
@@ -1737,28 +1117,14 @@ function resolveScreenAndPlaylist(screenIdentifier) {
   };
 
   const screenSchedules = schedules.filter(
-    s =>
-      s.active !== false &&
-      (String(s.screenId) === String(screen.id) ||
-        String(s.screenId) === String(screen.shortCode) ||
-        String(s.screenId) === "ALL")
+    s => s.active !== false && (String(s.screenId) === String(screen.id) || String(s.screenId) === String(screen.shortCode) || String(s.screenId) === "ALL")
   );
 
-  const sortedSchedules = [...screenSchedules].sort((a, b) => {
-    const pA = a.priority === "high" ? 2 : 1;
-    const pB = b.priority === "high" ? 2 : 1;
-    return pA - pB;
-  });
-
-  for (const schedule of sortedSchedules) {
+  for (const schedule of screenSchedules) {
     const scheduleDays = Array.isArray(schedule.days) ? schedule.days : [];
     const start = parseTimeToMins(schedule.start, 0);
     const end = parseTimeToMins(schedule.end, 1440);
-    const timeOK = start === end
-      ? true
-      : start < end
-      ? minutes >= start && minutes < end
-      : minutes >= start || minutes < end;
+    const timeOK = start === end ? true : start < end ? minutes >= start && minutes < end : minutes >= start || minutes < end;
     const dayOK = scheduleDays.length === 0 || scheduleDays.includes(today);
     if (timeOK && dayOK) {
       playlistId = schedule.playlistId;
@@ -1767,64 +1133,9 @@ function resolveScreenAndPlaylist(screenIdentifier) {
   }
 
   const playlist = playlists.find(p => String(p.id) === String(playlistId));
-  const playerAds = (playlist?.adIds || [])
+  const finalAds = (playlist?.adIds || [])
     .map(id => ads.find(ad => String(ad.id) === String(id)))
     .filter(ad => ad && (ad.fileUrl || ad.fileKey));
-
-  const istNowStr = new Date(Date.now() + 330 * 60 * 1000).toISOString();
-  const istDateStr = istNowStr.slice(0, 10);
-  const istTimeStr = istNowStr.slice(11, 16);
-
-  function isAdCurrentlyValid(ad) {
-    if (!ad) return false;
-    if (ad.startDate && String(ad.startDate).trim() !== "") {
-      if (istDateStr < String(ad.startDate).trim()) return false;
-      if (istDateStr === String(ad.startDate).trim() && ad.startTime && istTimeStr < String(ad.startTime).trim()) {
-        return false;
-      }
-    }
-    if (ad.endDate && String(ad.endDate).trim() !== "") {
-      if (istDateStr > String(ad.endDate).trim()) return false;
-      if (istDateStr === String(ad.endDate).trim() && ad.endTime && istTimeStr >= String(ad.endTime).trim()) {
-        return false;
-      }
-    }
-    return true;
-  }
-
-  let validBaseAds = playerAds.filter(isAdCurrentlyValid);
-  if (playlist && playlist.shufflePlay && validBaseAds.length > 1) {
-    validBaseAds = [...validBaseAds];
-    for (let i = validBaseAds.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [validBaseAds[i], validBaseAds[j]] = [validBaseAds[j], validBaseAds[i]];
-    }
-  }
-
-  const spotAds = ads.filter(a => a && isAdCurrentlyValid(a) && Number(a.afterEveryNAds) > 0);
-  const mergedAds = [];
-  let normalCounter = 0;
-
-  for (const ad of validBaseAds) {
-    mergedAds.push(ad);
-    if (!ad.isSpotAd) {
-      normalCounter++;
-      for (const sp of spotAds) {
-        if (String(sp.id) === String(ad.id)) continue;
-        const interval = Math.max(1, Number(sp.afterEveryNAds) || 0);
-        if (normalCounter % interval === 0) {
-          const shouldInject = sp.randomInjection ? (Math.random() < 0.65) : true;
-          if (shouldInject) {
-            mergedAds.push({
-              ...sp,
-              id: `${sp.id}_spot_${mergedAds.length}`,
-              originalAdId: sp.id
-            });
-          }
-        }
-      }
-    }
-  }
 
   screen.status = "online";
   screen.lastSeen = now();
@@ -1832,85 +1143,18 @@ function resolveScreenAndPlaylist(screenIdentifier) {
 
   const activeTickers = readData("tickers").filter(t => t.active !== false);
   const sys = getSystemSettings();
-
-  let finalAds = mergedAds.length > 0 ? mergedAds : validBaseAds;
-  let instantLiveApplied = false;
-  if (sys.instantLiveActive && sys.instantLiveExpiresAt && Number(sys.instantLiveExpiresAt) > 0 && Date.now() > Number(sys.instantLiveExpiresAt)) {
-    sys.instantLiveActive = false;
-    sys.instantLiveExpiresAt = 0;
-    writeData("settings", [{ ...sys, id: "main_settings", updatedAt: now() }]);
-  }
-  if (Boolean(sys.instantLiveActive) && sys.instantLiveUrl) {
-    const targetMode = sys.instantLiveTarget || "ALL";
-    const targetIds = Array.isArray(sys.instantLiveScreenIds) ? sys.instantLiveScreenIds.map(String) : [];
-    const appliesToScreen =
-      targetMode === "ALL" ||
-      (targetMode === "SELECTED" && targetIds.includes(String(screen.id))) ||
-      (targetMode.startsWith("GROUP:") && (screen.groupTag === targetMode.slice(6) || screen.group === targetMode.slice(6)));
-
-    if (appliesToScreen) {
-      instantLiveApplied = true;
-      finalAds = [
-        {
-          id: "instant_live_override",
-          name: sys.instantLiveTitle || "INSTANT LIVE",
-          fileUrl: sys.instantLiveUrl,
-          fileType: sys.instantLiveType || "social/stream",
-          isSocial: (sys.instantLiveType || "social/stream") === "social/stream",
-          duration: 3600,
-          isInstantLive: true
-        }
-      ];
-    }
-  }
-
-  if (playlistId && finalAds.length === 0) {
-    sendSystemAlertEmail({
-      subject: `No Playable Ads on ${screen.name}`,
-      problem: `"${screen.name}" టీవీకి అసైన్ చేసిన ప్లేలిస్ట్‌లో ప్లే అవ్వడానికి సిద్ధంగా ఉన్న యాడ్స్ లేవు.`,
-      solution: `1. TFT ADS MANAGER లో 'Advertisements' లేదా 'Playlists' ఓపెన్ చేయండి.\n2. "${playlist?.name || "Assigned Playlist"}" లో కనీసం ఒక వీడియో, ఇమేజ్ లేదా సోషల్ మీడియా లింక్ యాడ్ చేసి సేవ్ చేయండి.`,
-      screenName: screen.name
-    });
-  }
-
   const effectiveVolume = screen.volume !== undefined ? Number(screen.volume) : (sys.masterVolume !== undefined ? Number(sys.masterVolume) : 85);
+
   return {
     screen: { ...screen, volume: effectiveVolume },
     effectiveVolume,
     playlist: playlist ? { ...playlist, ads: finalAds } : null,
     ads: finalAds,
-    instantLiveApplied,
     activeSchedule,
     tickers: activeTickers,
     syncVersion: Number(sys.syncVersion) || 1,
     brandSettings: sys,
-    systemSettings: {
-      emergencyActive: Boolean(sys.emergencyActive),
-      emergencyTitle: sys.emergencyTitle || sys.emergencyText || "",
-      emergencyText: sys.emergencyText || sys.emergencyTitle || "",
-      emergencyBg: sys.emergencyBg || "#dc2626",
-      logoUrl: sys.logoUrl || "",
-      logoSize: Number(sys.logoSize) || 64,
-      logoPosition: sys.logoPosition || "top-left",
-      masterVolume: sys.masterVolume !== undefined ? Number(sys.masterVolume) : 85,
-      effectiveVolume: screen.volume !== undefined ? Number(screen.volume) : (sys.masterVolume !== undefined ? Number(sys.masterVolume) : 85),
-      showWatermark: sys.showWatermark !== false,
-      showClock: sys.showClock !== false,
-      tickerBg: sys.tickerBg || "#b91c1c",
-      tickerColor: sys.tickerColor || "#ffffff",
-      tickerFont: sys.tickerFont || "Ramabhadra",
-      tickerSpeed: Number(sys.tickerSpeed) || 22,
-      instantLiveActive: Boolean(sys.instantLiveActive),
-      instantLiveTitle: sys.instantLiveTitle || "",
-      instantLiveUrl: sys.instantLiveUrl || "",
-      instantLivePiP: Boolean(sys.instantLivePiP),
-      instantLiveVolume: Number(sys.instantLiveVolume ?? sys.masterVolume ?? 85),
-      instantLiveExpiresAt: Number(sys.instantLiveExpiresAt || 0),
-      emergencyQrUrl: sys.emergencyQrUrl || "",
-      emergencySpeed: sys.emergencySpeed || "MEDIUM",
-      emergencySiren: Boolean(sys.emergencySiren),
-      syncVersion: Number(sys.syncVersion) || 1
-    }
+    systemSettings: { ...sys, effectiveVolume, syncVersion: Number(sys.syncVersion) || 1 }
   };
 }
 
@@ -1918,23 +1162,12 @@ app.get("/api/device/:deviceId/config", (req, res) => {
   const devices = readData("devices");
   const device = devices.find(d => String(d.deviceId) === String(req.params.deviceId));
   if (!device) return res.status(404).json({ paired: false });
-
   device.lastSeen = now();
   writeData("devices", devices, true);
-
-  if (device.status !== "paired" || !device.screenId) {
-    return res.json({ paired: false, pairCode: device.pairCode, deviceName: device.deviceName });
-  }
-
+  if (device.status !== "paired" || !device.screenId) return res.json({ paired: false, pairCode: device.pairCode, deviceName: device.deviceName });
   const resolved = resolveScreenAndPlaylist(device.screenId);
-  if (!resolved) return res.status(404).json({ paired: false, error: "Screen not found" });
-
-  res.json({
-    paired: true,
-    ...resolved,
-    serverTime: now(),
-    heartbeatInterval: 3000
-  });
+  if (!resolved) return res.status(404).json({ paired: false });
+  res.json({ paired: true, ...resolved, serverTime: now(), heartbeatInterval: 3000 });
 });
 
 app.get("/api/pair/pending", auth, (req, res) => {
@@ -1945,176 +1178,65 @@ app.post("/api/pair/approve", auth, (req, res) => {
   const pairCode = String(req.body?.pairCode || "");
   const name = req.body?.name || "TV Screen";
   const areaId = req.body?.areaId || "";
-
   const devices = readData("devices");
   const device = devices.find(d => String(d.pairCode) === pairCode && d.status === "pending");
   if (!device) return res.status(404).json({ error: "Pairing code not found" });
 
   const screens = readData("screens");
-  const screen = {
-    id: makeId("tv"),
-    shortCode: String(screens.length + 1),
-    group: "General",
-    orientation: "landscape",
-    fitMode: "contain",
-    name,
-    areaId,
-    deviceId: device.deviceId,
-    status: "online",
-    lastSeen: now(),
-    playlistId: null,
-    createdAt: now()
-  };
-
+  const screen = { id: makeId("tv"), shortCode: String(screens.length + 1), group: "General", orientation: "landscape", fitMode: "contain", name, areaId, deviceId: device.deviceId, status: "online", lastSeen: now(), playlistId: null, createdAt: now() };
   screens.push(screen);
   writeData("screens", screens);
-
   device.status = "paired";
   device.screenId = screen.id;
-  device.lastSeen = now();
   writeData("devices", devices);
   bumpGlobalSyncVersion("pair_approve");
-
   res.json(screen);
 });
 
 app.get("/api/tv/:id/player", (req, res) => {
   const resolved = resolveScreenAndPlaylist(req.params.id);
-  if (!resolved) {
-    return res.status(404).json({ error: "TV Screen not found", screenId: req.params.id });
-  }
-  res.json({
-    ok: true,
-    ...resolved,
-    serverTime: now(),
-    heartbeatInterval: 3000
-  });
-});
-
-// Sync full Telugu Focus TV Ads Player settings & commands by Short Player Code or Device ID
-app.post("/api/tv/:id/settings-sync", (req, res) => {
-  const paramId = String(req.params.id || "").trim();
-  const body = req.body || {};
-  const screens = readData("screens");
-  const idx = screens.findIndex(
-    s =>
-      String(s.shortCode) === paramId ||
-      String(s.id) === paramId ||
-      (body.deviceId && String(s.deviceId) === String(body.deviceId))
-  );
-
-  if (idx !== -1) {
-    screens[idx] = {
-      ...screens[idx],
-      deviceId: body.deviceId || screens[idx].deviceId || "",
-      shortCode: body.shortCode || screens[idx].shortCode || paramId,
-      name: body.deviceName || screens[idx].name,
-      volume: body.volume !== undefined ? Number(body.volume) : screens[idx].volume,
-      orientation: body.orientation || screens[idx].orientation || "landscape",
-      fitMode: body.fitMode || screens[idx].fitMode || "contain",
-      status: "online",
-      lastSeen: now()
-    };
-    writeData("screens", screens, true);
-  }
-
-  const sys = getSystemSettings();
-  const updatedSys = {
-    ...sys,
-    id: "main_settings",
-    ...(body.volume !== undefined ? { masterVolume: Number(body.volume) } : {}),
-    ...(body.autoBootEnabled !== undefined ? { autoBootEnabled: Boolean(body.autoBootEnabled) } : {}),
-    ...(body.storagePolicy ? { storagePolicy: String(body.storagePolicy) } : {}),
-    ...(body.maxVideoSizeMb ? { maxVideoSizeMb: Number(body.maxVideoSizeMb) } : {}),
-    ...(body.tickerEnabled !== undefined ? { tickerEnabled: Boolean(body.tickerEnabled) } : {}),
-    ...(body.showLogo !== undefined ? { showWatermark: Boolean(body.showLogo) } : {}),
-    ...(body.showClock !== undefined ? { showClock: Boolean(body.showClock) } : {}),
-    ...(body.recoveryPhone1 !== undefined ? { recoveryPhone1: String(body.recoveryPhone1) } : {}),
-    ...(body.recoveryPhone2 !== undefined ? { recoveryPhone2: String(body.recoveryPhone2) } : {}),
-    ...(body.recoveryEmail1 !== undefined ? { recoveryEmail1: String(body.recoveryEmail1) } : {}),
-    ...(body.recoveryEmail2 !== undefined ? { recoveryEmail2: String(body.recoveryEmail2) } : {}),
-    updatedAt: now()
-  };
-  writeData("settings", [updatedSys], true);
-  bumpGlobalSyncVersion("player_settings_sync");
-
-  const resolved = resolveScreenAndPlaylist(paramId) || {};
-  res.json({ ok: true, ...resolved, systemSettings: { ...(resolved.systemSettings || {}), ...updatedSys } });
+  if (!resolved) return res.status(404).json({ error: "TV Screen not found", screenId: req.params.id });
+  res.json({ ok: true, ...resolved, serverTime: now(), heartbeatInterval: 3000 });
 });
 
 app.post("/api/tv/:id/playback", (req, res) => {
   const screens = readData("screens");
   const areas = readData("areas");
-  const screen = screens.find(
-    s => String(s.id) === String(req.params.id) || String(s.shortCode) === String(req.params.id)
-  );
+  const screen = screens.find(s => String(s.id) === String(req.params.id) || String(s.shortCode) === String(req.params.id));
   if (!screen) return res.status(404).json({ error: "TV Screen not found" });
-
   const area = areas.find(a => String(a.id) === String(screen.areaId));
   const playback = readData("playback");
-  const report = {
-    id: makeId("play"),
-    createdAt: now(),
-    screenId: screen.id,
-    screenName: screen.name,
-    areaName: area ? area.name : "Remote",
-    ...req.body
-  };
+  const report = { id: makeId("play"), createdAt: now(), screenId: screen.id, screenName: screen.name, areaName: area ? area.name : "Remote", ...req.body };
   playback.push(report);
   writeData("playback", playback.slice(-50000));
-
   screen.status = "online";
   screen.lastSeen = report.createdAt;
   writeData("screens", screens, true);
   res.json(report);
 });
 
-app.get("/api/backup", auth, (req, res) => {
-  res.json({
-    version: "3.2.0",
-    ...getFullSnapshot()
-  });
-});
+app.get("/api/backup", auth, (req, res) => res.json({ version: "3.2.0", ...getFullSnapshot() }));
+app.post("/api/restore", auth, (req, res) => { applySnapshot(req.body || {}); syncAllRelations(); scheduleCloudBackup(); bumpGlobalSyncVersion("restore"); res.json({ ok: true }); });
+app.post("/api/sync-cloud-now", auth, async (req, res) => { await pushSnapshotToCloud(); res.json({ ok: true, time: now() }); });
 
-app.post("/api/restore", auth, (req, res) => {
-  applySnapshot(req.body || {});
-  syncAllRelations();
-  scheduleCloudBackup();
-  bumpGlobalSyncVersion("restore");
-  res.json({ ok: true });
-});
-
-app.post("/api/sync-cloud-now", auth, async (req, res) => {
-  await pushSnapshotToCloud();
-  res.json({ ok: true, time: now() });
-});
-
-app.get("/player", (req, res) => {
+// Direct Player Auto-Play Route for /player, /tv, and /tv/1, /tv/2, /tv/3...
+app.get(["/player", "/tv", "/tv/:id"], (req, res) => {
   const file = path.join(PUBLIC_DIR, "player.html");
   if (!fs.existsSync(file)) return res.status(404).send("player.html not found");
   res.sendFile(file);
 });
 
-app.use("/api", (req, res) => {
-  res.status(404).json({ error: "API endpoint not found", path: req.originalUrl });
-});
+app.use("/api", (req, res) => res.status(404).json({ error: "API endpoint not found", path: req.originalUrl }));
 
 app.use((req, res) => {
   const indexFile = path.join(DIST_DIR, "index.html");
-  if (fs.existsSync(indexFile)) {
-    return res.sendFile(indexFile);
-  }
+  if (fs.existsSync(indexFile)) return res.sendFile(indexFile);
   res.status(404).send("Frontend build (dist/index.html) not found.");
-});
-
-app.use((error, req, res, next) => {
-  console.error("SERVER ERROR:", error);
-  res.status(500).json({ error: error.message || "Internal server error" });
 });
 
 restoreSnapshotFromCloudOnBoot().finally(() => {
   ensureUsersInitialized();
   app.listen(PORT, "0.0.0.0", () => {
-    console.log(`TFT ADS MANAGER v3.2 (Real-Time Sync + Screen Share) running on port ${PORT}`);
+    console.log(`TFT ADS MANAGER v3.2 running on port ${PORT}`);
   });
 });
