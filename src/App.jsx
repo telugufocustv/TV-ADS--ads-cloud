@@ -82,7 +82,42 @@ function SharedField({ label, value, set, type = "text", placeholder = "" }) {
   );
 }
 
+// Detect if opened in TV Player Mode (/tv/1, /tv/2, /player, or ?player=1)
+function detectTvPlayerMode() {
+  if (typeof window === "undefined") return { isPlayer: false, shortCode: "" };
+  const path = window.location.pathname || "";
+  const params = new URLSearchParams(window.location.search || "");
+  const tvMatch = path.match(/^\/tv\/([^/]+)/i);
+  if (tvMatch) {
+    return { isPlayer: true, shortCode: decodeURIComponent(tvMatch[1]) };
+  }
+  if (path.toLowerCase().startsWith("/player") || params.get("player") === "1" || params.get("mode") === "player") {
+    const code = params.get("code") || params.get("tv") || localStorage.getItem("tft_short_player_code") || "1";
+    return { isPlayer: true, shortCode: code };
+  }
+  return { isPlayer: false, shortCode: "" };
+}
+
 export default function App() {
+  const tvMode = useMemo(() => detectTvPlayerMode(), []);
+
+  // If this device opened /tv/1, /tv/2, /tv/3, or /player -> Launch Full-Screen Auto-Play Telugu Focus TV Ads Player immediately!
+  if (tvMode.isPlayer) {
+    return (
+      <div style={{ position: "fixed", inset: 0, width: "100vw", height: "100vh", background: "#000", overflow: "hidden", zIndex: 99999 }}>
+        <TeluguFocusAdPlayer
+          screenId={tvMode.shortCode}
+          shortCode={tvMode.shortCode}
+          initialShortCode={tvMode.shortCode}
+          autoPlay={true}
+          fullScreen={true}
+          getServerOrigin={() => window.location.origin}
+          mediaUrl={(u) => (!u ? "" : /^https?:|^data:|^blob:/i.test(u) ? u : `${window.location.origin}${u.startsWith("/") ? u : "/" + u}`)}
+        />
+      </div>
+    );
+  }
+
   const [token, setToken] = useState(() => localStorage.getItem("tft_token") || "");
   const [username, setUsername] = useState(() => localStorage.getItem("tft_user") || "admin");
   const [loginUser, setLoginUser] = useState("admin");
@@ -162,7 +197,6 @@ export default function App() {
     return `${getServerOrigin()}${s.startsWith("/") ? s : "/" + s}`;
   };
 
-  // Universal API helper supporting both JSON & FormData (for image/video uploads)
   const api = async (url, options = {}) => {
     const isFormData = typeof FormData !== "undefined" && options.body instanceof FormData;
     const headers = {
@@ -209,7 +243,6 @@ export default function App() {
     }
   }, [token]);
 
-  // Poll live screen share frames when active
   useEffect(() => {
     if (!screenShareActive || !shortCodeInput) return;
     const timer = setInterval(async () => {
@@ -255,7 +288,6 @@ export default function App() {
     localStorage.removeItem("tft_token");
   };
 
-  // Load device settings by Short Player Code (1, 2, 3...)
   const loadPlayerByCode = async (codeOverride) => {
     const code = String(codeOverride ?? shortCodeInput).trim();
     if (!code) return;
@@ -346,7 +378,6 @@ export default function App() {
     setPlayerMsg("⚡ అన్ని Telugu Focus TV Ads Player డివైజ్‌లకు 5 సెకండ్లలోపు అప్‌డేట్ పంపబడింది!");
   };
 
-  // Exact counts & props expected by all 18 original modules
   const counts = useMemo(() => {
     const screensList = state.screens || [];
     return {
@@ -433,7 +464,6 @@ export default function App() {
 
   return (
     <div style={{ display: "flex", minHeight: "100vh", background: "#f1f5f9", fontFamily: "system-ui, -apple-system, sans-serif" }}>
-      {/* Sidebar with all 18 Categories + 19th Category Telugu Focus TV Ads Player */}
       <aside style={{ width: sidebarOpen ? 265 : 70, background: "#0f172a", color: "#fff", transition: "width 0.2s", display: "flex", flexDirection: "column", flexShrink: 0 }}>
         <div style={{ padding: "16px 14px", borderBottom: "1px solid #1e293b", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
           {sidebarOpen && (
@@ -499,7 +529,6 @@ export default function App() {
         </div>
       </aside>
 
-      {/* Main Content Area */}
       <main style={{ flex: 1, padding: 20, overflowY: "auto" }}>
         {page === "dashboard" && <Dashboard {...sharedProps} />}
         {page === "live" && <LiveCenter {...sharedProps} />}
@@ -530,15 +559,22 @@ export default function App() {
                   Short Player Code (1, 2, 3...) ఎంటర్ చేసి ఏ డివైజ్ సెట్టింగ్స్ అయినా ఆపరేట్ చేయండి • 5 సెకండ్లలోపు ఆటో-సింక్
                 </p>
               </div>
-              <button
-                onClick={syncAllPlayersNow}
-                style={{ background: "#16a34a", color: "#fff", border: "none", padding: "11px 18px", borderRadius: 8, fontWeight: "bold", cursor: "pointer" }}
-              >
-                ⚡ Sync Ads to All TVs Now (&lt; 5s)
-              </button>
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                <button
+                  onClick={() => window.open(`${getServerOrigin()}/tv/${shortCodeInput || "1"}`, "_blank", "noopener,noreferrer")}
+                  style={{ background: "#2563eb", color: "#fff", border: "none", padding: "11px 16px", borderRadius: 8, fontWeight: "bold", cursor: "pointer" }}
+                >
+                  ▶ Launch TV #{shortCodeInput || "1"} Player
+                </button>
+                <button
+                  onClick={syncAllPlayersNow}
+                  style={{ background: "#16a34a", color: "#fff", border: "none", padding: "11px 18px", borderRadius: 8, fontWeight: "bold", cursor: "pointer" }}
+                >
+                  ⚡ Sync Ads to All TVs Now (&lt; 5s)
+                </button>
+              </div>
             </div>
 
-            {/* Short Player Code Selector */}
             <div style={{ background: "#fff", padding: 20, borderRadius: 12, marginTop: 16, boxShadow: "0 2px 10px rgba(0,0,0,0.06)" }}>
               <label style={{ display: "block", fontWeight: 700, marginBottom: 8 }}>
                 Short Player Code ఎంటర్ చేయండి (ఉదా: TV 1 కి 1, TV 2 కి 2):
@@ -571,7 +607,6 @@ export default function App() {
                 </div>
               )}
 
-              {/* Live Screen Share Viewer */}
               {screenShareActive && (
                 <div style={{ marginTop: 18, background: "#090d16", padding: 16, borderRadius: 10, textAlign: "center" }}>
                   <div style={{ color: "#4ade80", fontWeight: "bold", fontSize: 13, marginBottom: 10 }}>
@@ -593,7 +628,6 @@ export default function App() {
                 </div>
               )}
 
-              {/* Player Settings Grid */}
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(230px, 1fr))", gap: 16, marginTop: 20 }}>
                 <div>
                   <label style={{ fontSize: 13, fontWeight: 700 }}>TV / Device Name:</label>
@@ -691,7 +725,6 @@ export default function App() {
               </div>
             </div>
 
-            {/* Embedded TeluguFocusAdPlayer Module */}
             <div style={{ marginTop: 20 }}>
               <TeluguFocusAdPlayer {...sharedProps} initialShortCode={shortCodeInput} />
             </div>
