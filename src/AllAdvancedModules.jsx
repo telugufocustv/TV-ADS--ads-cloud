@@ -1609,8 +1609,7 @@ export function Reports({ data, reload, api }) {
 
   function parseUpTo10Emails() {
     return emailText
-      .split(/[
-,;]+/)
+      .split(/[\s,;]+/)
       .map(s => s.trim())
       .filter(s => s.includes("@"))
       .slice(0, 10);
@@ -1651,8 +1650,7 @@ Total Duration: ${totalSecs}s`
     filteredLogs.slice(-1000).forEach(l => {
       rows.push([l.createdAt || "", l.screenName || "", l.areaName || "", l.adName || "", String(l.duration || 0)]);
     });
-    const csv = rows.map(r => r.map(x => `"${String(x).replace(/"/g, '""')}"`).join(",")).join("
-");
+    const csv = rows.map(r => r.map(x => `"${String(x).replace(/"/g, '""')}"`).join(",")).join("\n");
     const blob = new Blob([csv], { type: "text/csv" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");

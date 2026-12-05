@@ -1,0 +1,92 @@
+<!-- 19th Category: Telugu Focus TV Ads Player Control Section -->
+<section id="category-telugu-focus-tv-player" class="tft-category-section" style="display:none; padding: 20px;">
+  <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid #e2e8f0; padding-bottom:12px;">
+    <h2>📺 Telugu Focus TV Ads Player - Remote Control</h2>
+    <button onclick="pushAdsUpdateToAllDevices(window.currentAdsList || [])" 
+            style="background:#16a34a; color:#fff; padding:10px 18px; border:none; border-radius:6px; cursor:pointer; font-weight:bold;">
+      🔄 Sync Ads to All Devices Now (< 5s)
+    </button>
+  </div>
+
+  <!-- Short Player Code Search Box -->
+  <div style="background:#f8fafc; padding:20px; border-radius:8px; margin-top:20px; border:1px solid #cbd5e1;">
+    <label style="font-weight:bold; display:block; margin-bottom:8px;">
+      డివైజ్ Short Player Code ఎంటర్ చేయండి (ఉదా: TV 1 కి 1, TV 2 కి 2):
+    </label>
+    <div style="display:flex; gap:10px; max-width:450px;">
+      <input type="text" id="shortCodeInput" placeholder="Enter Short Player Code (e.g., 1, 2)" 
+             style="flex:1; padding:10px; border:1px solid #94a3b8; border-radius:6px; font-size:16px;" />
+      <button onclick="loadPlayerByShortCode()" 
+              style="background:#2563eb; color:#fff; padding:10px 20px; border:none; border-radius:6px; cursor:pointer; font-weight:bold;">
+        Connect Device
+      </button>
+    </div>
+  </div>
+
+  <!-- Connected Device Settings & Screen Share Panel -->
+  <div id="playerSettingsContainer" style="display:none; margin-top:20px; background:#fff; padding:20px; border-radius:8px; border:1px solid #cbd5e1;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px;">
+      <div>
+        <h3 id="activeDeviceTitle" style="margin:0;">Connected Device</h3>
+        <span id="deviceStatusBadge" style="font-weight:bold; font-size:14px;"></span>
+      </div>
+      <button onclick="requestDeviceScreenShare()" 
+              style="background:#7c3aed; color:#fff; padding:10px 16px; border:none; border-radius:6px; cursor:pointer; font-weight:bold;">
+        🖥️ Live Screen Share (ఈ డివైజ్ స్క్రీన్ చూడండి)
+      </button>
+    </div>
+
+    <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap:15px;">
+      <div>
+        <label>Assigned Playlist / Ads Group:</label>
+        <select id="assignedPlaylist" style="width:100%; padding:8px; margin-top:5px;">
+          <option value="default">Default All Ads</option>
+          <option value="morning_ads">Morning Slot Ads</option>
+          <option value="prime_time">Prime Time Ads</option>
+          <option value="local_sponsors">Local Sponsors</option>
+        </select>
+      </div>
+
+      <div>
+        <label>Screen Orientation (స్క్రీన్ దిశ):</label>
+        <select id="playerOrientation" style="width:100%; padding:8px; margin-top:5px;">
+          <option value="landscape">Landscape (అడ్డంగా - 16:9)</option>
+          <option value="portrait">Portrait (నిలువుగా - 9:16)</option>
+        </select>
+      </div>
+
+      <div>
+        <label>Player Volume: <span id="volumeVal">100%</span></label>
+        <input type="range" id="playerVolume" min="0" max="100" value="100" 
+               oninput="document.getElementById('volumeVal').innerText = this.value + '%'"
+               style="width:100%; margin-top:8px;" />
+      </div>
+
+      <div>
+        <label>Scrolling Ticker Text (కింద వచ్చే స్క్రోలింగ్ వార్త):</label>
+        <input type="text" id="playerTicker" placeholder="Enter scrolling message..." style="width:100%; padding:8px; margin-top:5px;" />
+        <label style="display:block; margin-top:6px;">
+          <input type="checkbox" id="showTickerCheck" checked /> Show Ticker on TV
+        </label>
+      </div>
+    </div>
+
+    <div style="margin-top:20px; display:flex; gap:10px;">
+      <button onclick="savePlayerSettings()" 
+              style="background:#0f172a; color:#fff; padding:12px 24px; border:none; border-radius:6px; cursor:pointer; font-weight:bold;">
+        💾 Save & Push Settings to TV
+      </button>
+    </div>
+  </div>
+
+  <!-- Screen Share Live View Modal -->
+  <div id="screenShareModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.85); z-index:9999; flex-direction:column; align-items:center; justify-content:center;">
+    <div style="background:#1e293b; color:#fff; padding:15px 25px; width:80%; max-width:960px; display:flex; justify-content:space-between; align-items:center; border-radius:8px 8px 0 0;">
+      <span id="screenShareStatus" style="font-weight:bold;">Live Screen Share</span>
+      <button onclick="stopDeviceScreenShare()" style="background:#ef4444; color:#fff; border:none; padding:6px 14px; border-radius:4px; cursor:pointer;">Close ✖</button>
+    </div>
+    <video id="remotePlayerScreen" autoplay playsinline style="width:80%; max-width:960px; background:#000; border-radius:0 0 8px 8px;"></video>
+  </div>
+
+  <div id="tftToast" style="display:none; position:fixed; bottom:20px; right:20px; background:#1e293b; color:#fff; padding:12px 20px; border-radius:6px; z-index:10000;"></div>
+</section>
