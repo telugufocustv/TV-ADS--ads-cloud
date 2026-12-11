@@ -29,6 +29,8 @@
     "@capacitor/cli": "^7.6.9",
     "@vitejs/plugin-react": "^5.0.4",
     "concurrently": "^9.2.1",
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0",
     "typescript": "^7.0.2",
     "vite": "^7.1.5"
   }
