@@ -1723,9 +1723,34 @@ app.use((error, req, res, next) => {
   res.status(500).json({ error: error.message || "Internal server error" });
 });
 
-restoreSnapshotFromCloudOnBoot().finally(() => {
-  ensureUsersInitialized();
-  app.listen(PORT, "0.0.0.0", () => {
-    console.log(`TFT ADS MANAGER v3.1 running on port ${PORT}`);
+// Start the HTTP server even if an optional cloud-database restore fails.
+// A restore failure is logged and does not prevent the local/R2-backed app from booting.
+async function startServer() {
+  try {
+    await restoreSnapshotFromCloudOnBoot();
+  } catch (error) {
+    console.error("Cloud database restore failed; starting with available local data:", error?.stack || error);
+  }
+
+  try {
+    ensureUsersInitialized();
+  } catch (error) {
+    console.error("User initialization failed:", error?.stack || error);
+  }
+
+  const server = app.listen(PORT, "0.0.0.0", () => {
+    console.log(`TFT ADS MANAGER running on port ${PORT}`);
+    console.log(`Cloudflare R2: ${R2_ENABLED ? "configured" : "not configured (local/Cloudinary fallback)"}`);
+    console.log(`Cloud database: ${(UPSTASH_URL && UPSTASH_TOKEN) || (GITHUB_TOKEN && GITHUB_REPO) ? "configured" : "not configured"}`);
   });
+
+  server.on("error", (error) => {
+    console.error("HTTP server startup error:", error?.stack || error);
+    process.exitCode = 1;
+  });
+}
+
+startServer().catch((error) => {
+  console.error("Fatal server startup error:", error?.stack || error);
+  process.exitCode = 1;
 });
