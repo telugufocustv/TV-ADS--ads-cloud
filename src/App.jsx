@@ -2599,6 +2599,11 @@ function Ads({ data, reload }) {
   const [form, setForm] = useState({ name: "", clientName: "", hours: 0, minutes: 0, seconds: 15, file: null, previewSrc: "", videoUrl: "", bgRemoval: "none", bgTolerance: 55 });
   const [busy, setBusy] = useState(false);
   const [statusMsg, setStatusMsg] = useState("");
+  const [bulkFiles, setBulkFiles] = useState([]);
+  const [bulkClientName, setBulkClientName] = useState("");
+  const [bulkBusy, setBulkBusy] = useState(false);
+  const [bulkProgress, setBulkProgress] = useState({ done: 0, total: 0, errors: [] });
+  const [selectedAdIds, setSelectedAdIds] = useState([]);
 
   function secToHMS(totalSec) {
     const sTotal = Math.max(1, Math.round(Number(totalSec) || 10));
@@ -2751,6 +2756,122 @@ function Ads({ data, reload }) {
     }
   }
 
+  function handleBulkFilesChange(event) {
+    const chosen = Array.from(event.target.files || []);
+    if (chosen.length > 100) {
+      alert("ఒకేసారి గరిష్ఠంగా 100 వీడియోలు / ఫోటోలు మాత్రమే ఎంచుకోండి.");
+      setBulkFiles(chosen.slice(0, 100));
+    } else {
+      setBulkFiles(chosen);
+    }
+    setBulkProgress({ done: 0, total: Math.min(chosen.length, 100), errors: [] });
+  }
+
+  function readVideoDuration(file) {
+    const isVideo = file.type.startsWith("video/") || /\.(mp4|mov|mkv|avi|webm|flv|wmv|m4v|3gp|ts|mpeg|mpg|ogv)$/i.test(file.name);
+    if (!isVideo) return Promise.resolve(15);
+    return new Promise(resolve => {
+      const objectUrl = URL.createObjectURL(file);
+      const video = document.createElement("video");
+      video.preload = "metadata";
+      video.onloadedmetadata = () => {
+        const duration = Math.max(1, Math.round(Number(video.duration) || 15));
+        URL.revokeObjectURL(objectUrl);
+        resolve(duration);
+      };
+      video.onerror = () => {
+        URL.revokeObjectURL(objectUrl);
+        resolve(15);
+      };
+      video.src = objectUrl;
+    });
+  }
+
+  async function uploadBulkAdvertisements() {
+    if (!bulkFiles.length) return alert("ముందుగా వీడియోలు / ఫోటోలు ఎంచుకోండి.");
+    if (bulkFiles.length > 100) return alert("గరిష్ఠంగా 100 ఫైల్స్ మాత్రమే అప్‌లోడ్ చేయవచ్చు.");
+    setBulkBusy(true);
+    setStatusMsg("");
+    const successfulAds = [];
+    const errors = [];
+    const filesToUpload = [...bulkFiles];
+    setBulkProgress({ done: 0, total: filesToUpload.length, errors: [] });
+    try {
+      for (let i = 0; i < filesToUpload.length; i += 1) {
+        const file = filesToUpload[i];
+        try {
+          const duration = await readVideoDuration(file);
+          const formData = new FormData();
+          formData.append("file", file);
+          const uploaded = await api("/upload", { method: "POST", body: formData });
+          const isVideo = uploaded.fileType?.startsWith("video/") || /\.(mp4|mov|mkv|avi|webm|flv|wmv|m4v|3gp|ts|mpeg|mpg|ogv)$/i.test(file.name);
+          successfulAds.push({
+            id: `ad_${Date.now()}_${i}_${Math.random().toString(36).slice(2, 9)}`,
+            name: file.name.replace(/\.[^.]+$/, "") || file.name,
+            clientName: bulkClientName.trim(),
+            duration,
+            bgRemoval: "none",
+            bgTolerance: 55,
+            ...uploaded,
+            fileType: uploaded.fileType || (isVideo ? "video/mp4" : file.type || "image/*"),
+            createdAt: new Date().toISOString()
+          });
+        } catch (err) {
+          errors.push(`${file.name}: ${err.message || "Upload failed"}`);
+        }
+        setBulkProgress({ done: i + 1, total: filesToUpload.length, errors: [...errors] });
+      }
+      if (successfulAds.length) {
+        await api("/ads", { method: "PUT", body: JSON.stringify([...(data.ads || []), ...successfulAds]) });
+      }
+      setBulkFiles([]);
+      setBulkProgress({ done: filesToUpload.length, total: filesToUpload.length, errors: [...errors] });
+      await reload();
+      alert(`${successfulAds.length} ఫైల్స్ విజయవంతంగా అప్‌లోడ్ అయ్యాయి.${errors.length ? `\n${errors.length} ఫైల్స్ అప్‌లోడ్ కాలేదు. వివరాలు కింద చూడండి.` : ""}`);
+    } catch (err) {
+      alert(`Bulk upload error: ${err.message || err}`);
+    } finally {
+      setBulkBusy(false);
+    }
+  }
+
+  function toggleAdSelection(adId) {
+    setSelectedAdIds(current => current.includes(adId) ? current.filter(id => id !== adId) : [...current, adId]);
+  }
+
+  function toggleSelectAllAds() {
+    const allIds = (data.ads || []).map(ad => ad.id);
+    const allSelected = allIds.length > 0 && allIds.every(id => selectedAdIds.includes(id));
+    setSelectedAdIds(allSelected ? [] : allIds);
+  }
+
+  async function deleteSelectedAdvertisements() {
+    const selectedAds = (data.ads || []).filter(ad => selectedAdIds.includes(ad.id));
+    if (!selectedAds.length) return alert("డిలీట్ చేయడానికి యాడ్స్ ఎంచుకోండి.");
+    if (!confirm(`ఎంచుకున్న ${selectedAds.length} యాడ్స్‌ను శాశ్వతంగా డిలీట్ చేయాలా?`)) return;
+    setBusy(true);
+    try {
+      await api("/ads", { method: "PUT", body: JSON.stringify((data.ads || []).filter(ad => !selectedAdIds.includes(ad.id))) });
+      for (const ad of selectedAds) {
+        if (!ad.fileKey || ad.isSocial) continue;
+        try {
+          if (ad.storage === "cloudflare-r2") {
+            await api(`/upload?key=${encodeURIComponent(ad.fileKey)}`, { method: "DELETE" });
+          } else if (!ad.permanent) {
+            await api(`/upload/${encodeURIComponent(ad.fileKey)}`, { method: "DELETE" });
+          }
+        } catch (err) { console.warn("Bulk media cleanup failed:", ad.fileKey, err); }
+      }
+      setSelectedAdIds([]);
+      await reload();
+      alert(`${selectedAds.length} యాడ్స్ డిలీట్ అయ్యాయి.`);
+    } catch (err) {
+      alert(err.message || "Bulk delete failed");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function broadcastAdToAllTVs(ad) {
     if (!confirm(`"${ad.name}" యాడ్‌ను అన్ని (${data.screens.length}) టీవీలలో ఒకేసారి లైవ్ చేయాలా?`)) return;
     const res = await api("/broadcast-all", { method: "POST", body: JSON.stringify({ adId: ad.id }) });
@@ -2761,8 +2882,14 @@ function Ads({ data, reload }) {
   async function deleteAdvertisement(ad) {
     if (!confirm(`"${ad.name}" యాడ్‌ను డిలీట్ చేయాలా?`)) return;
     await api("/ads", { method: "PUT", body: JSON.stringify(data.ads.filter(item => item.id !== ad.id)) });
-    if (ad.fileKey && !ad.permanent && !ad.isSocial) {
-      try { await api(`/upload/${encodeURIComponent(ad.fileKey)}`, { method: "DELETE" }); } catch {}
+    if (ad.fileKey && !ad.isSocial) {
+      try {
+        if (ad.storage === "cloudflare-r2") {
+          await api(`/upload?key=${encodeURIComponent(ad.fileKey)}`, { method: "DELETE" });
+        } else if (!ad.permanent) {
+          await api(`/upload/${encodeURIComponent(ad.fileKey)}`, { method: "DELETE" });
+        }
+      } catch (err) { console.warn("Media cleanup failed:", err); }
     }
     await reload();
   }
@@ -2781,12 +2908,40 @@ function Ads({ data, reload }) {
         <button onClick={openNew} style={{ padding: "8px 16px", background: "#2563eb", color: "#fff", border: "none", borderRadius: "6px", cursor: "pointer" }}>+ Upload Any Video / Banner</button>
       </div>
 
+      <div style={{ margin: "14px 0", padding: "14px", border: "1px solid #bfdbfe", borderRadius: "10px", background: "#eff6ff" }}>
+        <div style={{ fontWeight: 800, color: "#1e3a8a", marginBottom: "8px" }}>📦 Bulk Upload — ఒకేసారి 100 వీడియోలు / ఫోటోలు</div>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))", gap: "9px", alignItems: "end" }}>
+          <label style={{ display: "block", fontSize: "12px", fontWeight: 700 }}>వీడియోలు / ఫోటోలు ఎంచుకోండి (గరిష్ఠం 100)
+            <input type="file" multiple accept="video/*,image/*,.mp4,.mov,.mkv,.avi,.webm,.flv,.wmv,.m4v,.3gp,.ts,.jpg,.jpeg,.png,.webp,.gif,.bmp,.heic" onChange={handleBulkFilesChange} disabled={bulkBusy} style={{ display: "block", marginTop: "5px", width: "100%" }} />
+          </label>
+          <label style={{ display: "block", fontSize: "12px", fontWeight: 700 }}>Advertiser / Client (Optional)
+            <input value={bulkClientName} onChange={e => setBulkClientName(e.target.value)} disabled={bulkBusy} placeholder="Client name" style={{ display: "block", width: "100%", marginTop: "5px", padding: "8px", boxSizing: "border-box", border: "1px solid #cbd5e1", borderRadius: "6px" }} />
+          </label>
+          <button onClick={uploadBulkAdvertisements} disabled={bulkBusy || !bulkFiles.length} style={{ padding: "10px 14px", background: bulkBusy || !bulkFiles.length ? "#94a3b8" : "#2563eb", color: "white", border: 0, borderRadius: "6px", fontWeight: 800, cursor: bulkBusy || !bulkFiles.length ? "not-allowed" : "pointer" }}>
+            {bulkBusy ? `Uploading ${bulkProgress.done}/${bulkProgress.total}...` : `Upload ${bulkFiles.length || "Selected"} Files`}
+          </button>
+        </div>
+        {bulkFiles.length > 0 && <div style={{ fontSize: "12px", marginTop: "8px", color: "#1e40af" }}>{bulkFiles.length} ఫైల్స్ ఎంపికయ్యాయి. ఫైల్ పేరే Ad Title అవుతుంది. వీడియో duration ఆటోమేటిక్‌గా తీసుకుంటుంది.</div>}
+        {(bulkBusy || bulkProgress.done > 0) && bulkProgress.total > 0 && <div style={{ marginTop: "9px" }}><progress value={bulkProgress.done} max={bulkProgress.total} style={{ width: "100%", height: "12px" }} /><div style={{ fontSize: "12px", marginTop: "3px" }}>{bulkProgress.done} / {bulkProgress.total} completed</div></div>}
+        {bulkProgress.errors?.length > 0 && <details style={{ marginTop: "8px", color: "#991b1b", fontSize: "12px" }}><summary>{bulkProgress.errors.length} failed uploads — వివరాలు</summary>{bulkProgress.errors.map((message, index) => <div key={index}>{message}</div>)}</details>}
+      </div>
+
+      <div style={{ display: "flex", gap: "10px", alignItems: "center", flexWrap: "wrap", margin: "10px 0 14px" }}>
+        <label style={{ display: "flex", gap: "6px", alignItems: "center", fontSize: "13px", fontWeight: 700 }}>
+          <input type="checkbox" checked={(data.ads || []).length > 0 && (data.ads || []).every(ad => selectedAdIds.includes(ad.id))} onChange={toggleSelectAllAds} /> Select all ads ({(data.ads || []).length})
+        </label>
+        <span style={{ fontSize: "12px", color: "#475569" }}>{selectedAdIds.length} selected</span>
+        <button onClick={deleteSelectedAdvertisements} disabled={!selectedAdIds.length || busy} style={{ padding: "7px 12px", background: selectedAdIds.length ? "#dc2626" : "#94a3b8", color: "white", border: 0, borderRadius: "6px", fontWeight: 700, cursor: selectedAdIds.length ? "pointer" : "not-allowed" }}>🗑 Delete Selected ({selectedAdIds.length})</button>
+        <button onClick={() => setSelectedAdIds([])} disabled={!selectedAdIds.length || busy} style={{ padding: "7px 12px", background: "#e2e8f0", color: "#0f172a", border: 0, borderRadius: "6px", cursor: "pointer" }}>Clear Selection</button>
+      </div>
+
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(275px, 1fr))", gap: "15px" }}>
         {data.ads.map(ad => {
           const vid = !ad.isSocial && isVideoItem(ad);
           return (
-            <div key={ad.id} style={{ border: "1px solid #e2e8f0", padding: "12px", borderRadius: "8px" }}>
+            <div key={ad.id} style={{ border: selectedAdIds.includes(ad.id) ? "2px solid #2563eb" : "1px solid #e2e8f0", padding: "12px", borderRadius: "8px" }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "6px" }}>
+                <label style={{ display: "flex", alignItems: "center", gap: "5px", fontSize: "11px", color: "#475569" }}><input type="checkbox" checked={selectedAdIds.includes(ad.id)} onChange={() => toggleAdSelection(ad.id)} /> Select</label>
                 <h3 style={{ margin: "0 0 4px", fontSize: "15px" }}>{ad.name}</h3>
                 {ad.bgRemoval && ad.bgRemoval !== "none" && (
                   <span style={{ fontSize: "10px", background: "#dcfce7", color: "#15803d", padding: "2px 6px", borderRadius: "4px" }}>
