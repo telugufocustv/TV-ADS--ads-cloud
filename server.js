@@ -37,6 +37,82 @@ const UPSTASH_TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN || "";
 const DATA_DIR = path.resolve(process.env.DATA_DIR || path.join(__dirname, "data"));
 const UPLOAD_DIR = path.resolve(process.env.UPLOADS_DIR || path.join(__dirname, "uploads"));
 
+
+// Optional Cloudflare R2 object storage. Existing local/Cloudinary storage remains
+// available when R2 credentials are not configured.
+const R2_ACCOUNT_ID = process.env.R2_ACCOUNT_ID || "";
+const R2_ACCESS_KEY_ID = process.env.R2_ACCESS_KEY_ID || "";
+const R2_SECRET_ACCESS_KEY = process.env.R2_SECRET_ACCESS_KEY || "";
+const R2_BUCKET_NAME = process.env.R2_BUCKET_NAME || "";
+const R2_ENABLED = Boolean(R2_ACCOUNT_ID && R2_ACCESS_KEY_ID && R2_SECRET_ACCESS_KEY && R2_BUCKET_NAME);
+const R2_REGION = "auto";
+const R2_HOST = R2_ACCOUNT_ID ? `${R2_ACCOUNT_ID}.r2.cloudflarestorage.com` : "";
+const R2_EMPTY_SHA256 = crypto.createHash("sha256").update("").digest("hex");
+const r2Sha256 = value => crypto.createHash("sha256").update(value).digest("hex");
+const r2Hmac = (key, value, encoding) => crypto.createHmac("sha256", key).update(value).digest(encoding);
+function r2SigningKey(date) {
+  const kDate = r2Hmac(`AWS4${R2_SECRET_ACCESS_KEY}`, date);
+  const kRegion = r2Hmac(kDate, R2_REGION);
+  const kService = r2Hmac(kRegion, "s3");
+  return r2Hmac(kService, "aws4_request");
+}
+function r2ObjectPath(key) {
+  return `/${R2_BUCKET_NAME}/${String(key).split("/").map(encodeURIComponent).join("/")}`;
+}
+function r2PresignedGet(key, expires = 604800) {
+  const nowDate = new Date();
+  const amzDate = nowDate.toISOString().replace(/[:-]|\.\d{3}/g, "");
+  const date = amzDate.slice(0, 8);
+  const scope = `${date}/${R2_REGION}/s3/aws4_request`;
+  const pathName = r2ObjectPath(key);
+  const params = {
+    "X-Amz-Algorithm": "AWS4-HMAC-SHA256",
+    "X-Amz-Credential": `${R2_ACCESS_KEY_ID}/${scope}`,
+    "X-Amz-Date": amzDate,
+    "X-Amz-Expires": String(expires),
+    "X-Amz-SignedHeaders": "host"
+  };
+  const query = Object.keys(params).sort().map(k => `${encodeURIComponent(k)}=${encodeURIComponent(params[k])}`).join("&");
+  const canonical = `GET\n${pathName}\n${query}\nhost:${R2_HOST}\n\nhost\nUNSIGNED-PAYLOAD`;
+  const stringToSign = `AWS4-HMAC-SHA256\n${amzDate}\n${scope}\n${r2Sha256(canonical)}`;
+  const signature = r2Hmac(r2SigningKey(date), stringToSign, "hex");
+  return `https://${R2_HOST}${pathName}?${query}&X-Amz-Signature=${signature}`;
+}
+async function r2SignedRequest(method, key, body = null, contentType = "application/octet-stream") {
+  const nowDate = new Date();
+  const amzDate = nowDate.toISOString().replace(/[:-]|\.\d{3}/g, "");
+  const date = amzDate.slice(0, 8);
+  const pathName = r2ObjectPath(key);
+  const payloadHash = method === "DELETE" ? R2_EMPTY_SHA256 : r2Sha256(body);
+  const canonicalHeaders = method === "DELETE"
+    ? `host:${R2_HOST}\nx-amz-content-sha256:${payloadHash}\nx-amz-date:${amzDate}\n`
+    : `content-type:${contentType}\nhost:${R2_HOST}\nx-amz-content-sha256:${payloadHash}\nx-amz-date:${amzDate}\n`;
+  const signedHeaders = method === "DELETE"
+    ? "host;x-amz-content-sha256;x-amz-date"
+    : "content-type;host;x-amz-content-sha256;x-amz-date";
+  const canonical = `${method}\n${pathName}\n\n${canonicalHeaders}\n${signedHeaders}\n${payloadHash}`;
+  const scope = `${date}/${R2_REGION}/s3/aws4_request`;
+  const stringToSign = `AWS4-HMAC-SHA256\n${amzDate}\n${scope}\n${r2Sha256(canonical)}`;
+  const signature = r2Hmac(r2SigningKey(date), stringToSign, "hex");
+  const authorization = `AWS4-HMAC-SHA256 Credential=${R2_ACCESS_KEY_ID}/${scope}, SignedHeaders=${signedHeaders}, Signature=${signature}`;
+  const headers = { host: R2_HOST, "x-amz-content-sha256": payloadHash, "x-amz-date": amzDate, authorization };
+  if (method !== "DELETE") headers["content-type"] = contentType;
+  const response = await fetch(`https://${R2_HOST}${pathName}`, { method, headers, body: method === "DELETE" ? undefined : body });
+  if (!response.ok) throw new Error(`Cloudflare R2 ${method} failed (${response.status}): ${await response.text()}`);
+  return response;
+}
+async function uploadToR2(localPath, key, contentType) {
+  const body = fs.readFileSync(localPath);
+  await r2SignedRequest("PUT", key, body, contentType || "application/octet-stream");
+  return r2PresignedGet(key);
+}
+function freshR2AdUrls(ads) {
+  if (!R2_ENABLED || !Array.isArray(ads)) return ads;
+  return ads.map(ad => ad && ad.storage === "cloudflare-r2" && ad.fileKey
+    ? { ...ad, fileUrl: r2PresignedGet(ad.fileKey) }
+    : ad);
+}
+
 // These folders are packaged application resources. Read/serve them, but never create
 // or write to them at runtime (they may be inside a read-only app.asar archive).
 const PUBLIC_DIR = path.join(__dirname, "public");
@@ -705,7 +781,7 @@ app.get("/api/state", auth, (req, res) => {
   res.json({
     areas: readData("areas"),
     screens: readData("screens"),
-    ads: readData("ads"),
+    ads: freshR2AdUrls(readData("ads")),
     playlists: readData("playlists"),
     schedules: readData("schedules"),
     devices: readData("devices"),
@@ -1249,6 +1325,22 @@ app.post("/api/upload", auth, upload.single("file"), async (req, res) => {
   }
 
   try {
+    if (R2_ENABLED) {
+      const ext = path.extname(req.file.originalname || "").toLowerCase();
+      const key = `ads/${new Date().toISOString().slice(0, 10)}/${Date.now()}_${crypto.randomBytes(8).toString("hex")}${ext}`;
+      const r2Url = await uploadToR2(req.file.path, key, req.file.mimetype);
+      try { fs.unlinkSync(req.file.path); } catch {}
+      return res.json({
+        fileName: req.file.originalname,
+        fileType: req.file.mimetype,
+        fileSize: req.file.size,
+        originalSize: req.file.size,
+        fileKey: key,
+        fileUrl: r2Url,
+        permanent: true,
+        storage: "cloudflare-r2"
+      });
+    }
     if (CLOUD_NAME && CLOUD_KEY && CLOUD_SECRET) {
       const cloud = await uploadToCloudinary(req.file.path, req.file.mimetype, req.file.size);
       try { fs.unlinkSync(req.file.path); } catch {}
@@ -1275,6 +1367,20 @@ app.post("/api/upload", auth, upload.single("file"), async (req, res) => {
     });
   } catch (err) {
     res.status(500).json({ error: err.message || "Upload error" });
+  }
+});
+
+app.delete("/api/upload", auth, async (req, res) => {
+  const key = String(req.query.key || "");
+  if (!key || key.startsWith("/") || key.split("/").some(part => part === "..")) {
+    return res.status(400).json({ error: "Valid storage key is required" });
+  }
+  if (!R2_ENABLED) return res.status(400).json({ error: "R2 storage is not configured" });
+  try {
+    await r2SignedRequest("DELETE", key);
+    return res.json({ ok: true, storage: "cloudflare-r2" });
+  } catch (err) {
+    return res.status(502).json({ error: err.message || "R2 delete failed" });
   }
 });
 
@@ -1373,9 +1479,9 @@ function resolveScreenAndPlaylist(screenIdentifier) {
   }
 
   const playlist = playlists.find(p => String(p.id) === String(playlistId));
-  const playerAds = (playlist?.adIds || [])
+  const playerAds = freshR2AdUrls((playlist?.adIds || [])
     .map(id => ads.find(ad => String(ad.id) === String(id)))
-    .filter(ad => ad && (ad.fileUrl || ad.fileKey));
+    .filter(ad => ad && (ad.fileUrl || ad.fileKey)));
 
   screen.status = "online";
   screen.lastSeen = now();

@@ -156,8 +156,16 @@ export default function Ads({ data, reload, api, mediaUrl, Modal, Field }) {
   async function deleteAdvertisement(ad) {
     if (!confirm(`"${ad.name}" యాడ్‌ను డిలీట్ చేయాలా?`)) return;
     await api("/ads", { method: "PUT", body: JSON.stringify(ads.filter(item => item.id !== ad.id)) });
-    if (ad.fileKey && !ad.permanent && !ad.isSocial) {
-      try { await api(`/upload/${encodeURIComponent(ad.fileKey)}`, { method: "DELETE" }); } catch {}
+    if (ad.fileKey && !ad.isSocial) {
+      try {
+        if (ad.storage === "cloudflare-r2") {
+          await api(`/upload?key=${encodeURIComponent(ad.fileKey)}`, { method: "DELETE" });
+        } else if (!ad.permanent) {
+          await api(`/upload/${encodeURIComponent(ad.fileKey)}`, { method: "DELETE" });
+        }
+      } catch (err) {
+        console.warn("Media object cleanup failed:", err);
+      }
     }
     await reload();
   }
