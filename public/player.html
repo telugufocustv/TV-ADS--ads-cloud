@@ -17,7 +17,6 @@
       font-family: 'Ramabhadra', 'Noto Sans Telugu', sans-serif;
     }
 
-    /* స్క్రీన్ పైభాగం: యాడ్ స్టేజ్ | కింది భాగం: స్క్రోలింగ్ టిక్కర్ */
     #playerShell {
       position: fixed;
       inset: 0;
@@ -29,7 +28,6 @@
       overflow: hidden;
     }
 
-    /* స్క్రోలింగ్ పైన యాడ్ కరెక్ట్‌గా ఫిట్ అయ్యేలా flex: 1 */
     #stage {
       position: relative;
       flex: 1 1 auto;
@@ -43,7 +41,6 @@
       overflow: hidden;
     }
 
-    /* 1280x720, 1920x1080, 4K ఏ వీడియో/ఫోటో అయినా కుడి & ఎడమ బ్లాక్ బార్స్ లేకుండా 100% స్క్రీన్‌కు ఫిట్ */
     #stage video,
     #stage img,
     #stage iframe {
@@ -59,7 +56,6 @@
       display: block;
     }
 
-    /* క్రింద స్క్రోలింగ్ టిక్కర్ */
     #tickerBar {
       flex: 0 0 auto;
       width: 100%;
@@ -72,12 +68,10 @@
       display: none;
     }
 
-    /* మేనేజర్ లో సెట్ చేసిన Exact X% / Y% లేదా Corner పొజిషన్ లోగో */
     #watermark {
       position: fixed;
-      top: 8%;
-      left: 95%;
-      transform: translate(-50%, 0);
+      top: 42px;
+      right: 14px;
       z-index: 60;
       display: flex;
       align-items: center;
@@ -92,13 +86,10 @@
       filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.85));
     }
 
-    /* మేనేజర్ ప్రివ్యూ లాగే కుడివైపు పై మూలలో టైమ్ & డేట్ (పొడవాటి బ్లాక్ బార్ పూర్తిగా తొలగించబడింది) */
     #customClockOverlay {
       position: fixed;
       top: 10px;
       right: 14px;
-      left: auto;
-      bottom: auto;
       width: auto !important;
       max-width: max-content !important;
       z-index: 75;
@@ -137,6 +128,18 @@
       justify-content: center;
       text-align: center;
       padding: 32px;
+    }
+    #pauseBanner {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.78);
+      z-index: 95;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+      font-weight: 700;
+      color: #facc15;
     }
     #codeModal {
       position: fixed;
@@ -182,20 +185,442 @@
 </head>
 <body>
   <div id="playerShell">
-    <div id="stage"><h2 style="color:#94a3b8;">Connecting to TFT ADS MANAGER PRO...</h2></div>
+    <div id="stage"><h2 style="color:#94a3b8;">Loading Telugu Focus TV Ads Player...</h2></div>
     <div id="tickerBar"><marquee id="tickerMarquee" scrollamount="6"></marquee></div>
   </div>
 
-  <!-- Brand Logo Overlay (మేనేజర్ X%, Y% & Size తో సింక్ అవుతుంది) -->
-  <div id="watermark">
-    <img id="brandLogo" src="" style="display:none;" />
-  </div>
+  <div id="watermark"><img id="brandLogo" src="" style="display:none;" /></div>
 
-  <!-- Right-Corner Date & Time (పొడవాటి నల్ల బార్ లేకుండా, కస్టమ్ ప్లేస్‌మెంట్‌తో) -->
   <div id="customClockOverlay">
     <span id="syncDot"></span>
     <span id="liveClock"></span>
   </div>
 
+  <div id="pauseBanner">⏸ PAUSED BY TFT ADS MANAGER PRO</div>
+
   <div id="emergencyOverlay">
-    <h1 id="emTitle" style="font
+    <h1 id="emTitle" style="font-size:48px;margin-bottom:16px;">EMERGENCY BROADCAST</h1>
+    <p id="emText" style="font-size:28px;line-height:1.4;"></p>
+  </div>
+
+  <div id="codeModal">
+    <div id="codeCard">
+      <h2 style="color:#facc15;margin-bottom:8px;">Telugu Focus TV Ads Player</h2>
+      <p style="font-size:14px;color:#cbd5e1;">Enter Device Screen Code (1, 2, 3...):</p>
+      <input type="text" id="screenCodeInput" placeholder="Screen Code" />
+      <button onclick="saveScreenCode()">Connect &amp; Sync</button>
+    </div>
+  </div>
+
+  <script>
+    const PLAYER_APP_VERSION = "3.6.0";
+    const CACHE_NAME = "tft_ads_offline_media_v1";
+    const OFFLINE_STATE_KEY = "tft_offline_player_state_v1";
+    const CHECKSUM_MAP_KEY = "tft_media_checksums_v1";
+    const PENDING_REPORTS_KEY = "tft_pending_playback_reports_v1";
+
+    function detectScreenCode() {
+      const params = new URLSearchParams(window.location.search);
+      const qCode = params.get("screenId") || params.get("code") || params.get("tv");
+      if (qCode) {
+        localStorage.setItem("tft_device_screen_code", qCode);
+        return qCode;
+      }
+      const pathMatch = window.location.pathname.match(/\/(?:tv|screen\/?)([a-zA-Z0-9_-]+)/i);
+      if (pathMatch && pathMatch[1]) {
+        localStorage.setItem("tft_device_screen_code", pathMatch[1]);
+        return pathMatch[1];
+      }
+      return localStorage.getItem("tft_device_screen_code") || "";
+    }
+
+    let SCREEN_CODE = detectScreenCode();
+    let playlist = [];
+    let currentIdx = 0;
+    let currentRevision = 0;
+    let lastCommandId = "";
+    let slideTimer = null;
+    let currentVolume = 0.05;
+    let isPaused = false;
+    let isSyncing = false;
+    let sseSource = null;
+
+    function saveScreenCode() {
+      const val = document.getElementById("screenCodeInput").value.trim();
+      if (!val) return;
+      SCREEN_CODE = val;
+      localStorage.setItem("tft_device_screen_code", val);
+      document.getElementById("codeModal").style.display = "none";
+      connectSSE();
+      performFullSync();
+    }
+
+    function updateClockText() {
+      const now = new Date();
+      const timeStr = now.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: true });
+      const dateStr = now.toLocaleDateString("en-GB");
+      document.getElementById("liveClock").textContent = `${timeStr} | ${dateStr}`;
+    }
+    updateClockText();
+    setInterval(updateClockText, 1000);
+
+    // 1. Report Device Sync Status to Manager Dashboard
+    async function reportSyncStatus(status, latestError = "") {
+      if (!SCREEN_CODE) return;
+      try {
+        await fetch("/api/sync/device-status", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            screenCode: SCREEN_CODE,
+            status,
+            contentVersion: currentRevision,
+            latestError,
+            appVersion: PLAYER_APP_VERSION
+          })
+        });
+      } catch {}
+    }
+
+    // 2. Checksum-Based Background Media Downloader & Atomic Cache Swap
+    async function downloadAndVerifyMedia(adsList) {
+      if (!("caches" in window)) {
+        return adsList.map(a => ({ ...a, localPlayableUrl: a.fileUrl }));
+      }
+      const cache = await caches.open(CACHE_NAME);
+      let checksumMap = {};
+      try {
+        checksumMap = JSON.parse(localStorage.getItem(CHECKSUM_MAP_KEY) || "{}");
+      } catch {}
+
+      const activeUrls = new Set(adsList.map(a => a.fileUrl));
+      const verifiedAds = [];
+
+      for (const ad of adsList) {
+        if (!ad.fileUrl || ad.isSocial) {
+          verifiedAds.push({ ...ad, localPlayableUrl: ad.fileUrl });
+          continue;
+        }
+
+        const expectedChecksum = ad.checksum || ad.fileUrl;
+        const cachedResp = await cache.match(ad.fileUrl);
+
+        // చెక్‌సమ్ సరిపోతే మళ్లీ డౌన్‌లోడ్ చేయకుండా క్యాష్ నుండే వాడటం
+        if (cachedResp && checksumMap[ad.fileUrl] === expectedChecksum) {
+          const blob = await cachedResp.blob();
+          verifiedAds.push({ ...ad, localPlayableUrl: URL.createObjectURL(blob) });
+          continue;
+        }
+
+        // కొత్త లేదా మారిన మీడియాను బ్యాక్‌గ్రౌండ్‌లో డౌన్‌లోడ్ చేసి వెరిఫై చేయడం
+        try {
+          await reportSyncStatus("Downloading Media");
+          const resp = await fetch(ad.fileUrl, { mode: "cors" });
+          if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+          const blob = await resp.blob();
+          if (blob.size < 100) throw new Error("Incomplete media file");
+
+          await cache.put(ad.fileUrl, new Response(blob, { headers: { "Content-Type": blob.type || "video/mp4" } }));
+          checksumMap[ad.fileUrl] = expectedChecksum;
+          verifiedAds.push({ ...ad, localPlayableUrl: URL.createObjectURL(blob) });
+        } catch (err) {
+          // డౌన్‌లోడ్ విఫలమైతే పాత క్యాష్ లేదా డైరెక్ట్ URL వాడటం
+          if (cachedResp) {
+            const oldBlob = await cachedResp.blob();
+            verifiedAds.push({ ...ad, localPlayableUrl: URL.createObjectURL(oldBlob) });
+          } else {
+            verifiedAds.push({ ...ad, localPlayableUrl: ad.fileUrl });
+          }
+        }
+      }
+
+      localStorage.setItem(CHECKSUM_MAP_KEY, JSON.stringify(checksumMap));
+
+      // పాత, తొలగించిన మీడియా ఫైళ్లను కొత్తవి సిద్ధమయ్యాక మాత్రమే శుభ్రం చేయడం
+      const keys = await cache.keys();
+      for (const req of keys) {
+        if (!activeUrls.has(req.url)) {
+          await cache.delete(req);
+        }
+      }
+
+      return verifiedAds;
+    }
+
+    // 3. Offline Queue Flush (ఇంటర్నెట్ తిరిగి రాగానే పెండింగ్ రిపోర్ట్స్ సింక్ చేయడం)
+    async function flushPendingOfflineReports() {
+      let pending = [];
+      try {
+        pending = JSON.parse(localStorage.getItem(PENDING_REPORTS_KEY) || "[]");
+      } catch {}
+      if (!pending.length) return;
+      const remaining = [];
+      for (const item of pending) {
+        try {
+          const r = await fetch(`/api/tv/${encodeURIComponent(SCREEN_CODE)}/playback`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(item)
+          });
+          if (!r.ok) remaining.push(item);
+        } catch {
+          remaining.push(item);
+        }
+      }
+      localStorage.setItem(PENDING_REPORTS_KEY, JSON.stringify(remaining.slice(-500)));
+    }
+
+    function sendPlaybackProof(ad) {
+      const payload = { adId: ad.id, adName: ad.name, duration: Number(ad.duration) || 15, playedAt: new Date().toISOString() };
+      fetch(`/api/tv/${encodeURIComponent(SCREEN_CODE)}/playback`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      }).catch(() => {
+        let pending = [];
+        try { pending = JSON.parse(localStorage.getItem(PENDING_REPORTS_KEY) || "[]"); } catch {}
+        pending.push(payload);
+        localStorage.setItem(PENDING_REPORTS_KEY, JSON.stringify(pending.slice(-500)));
+      });
+    }
+
+    function applyLayoutAndSettings(data, hasTicker) {
+      const brand = data.brandSettings || data.systemSettings || {};
+      const sys = data.systemSettings || brand;
+      const scr = data.screen || {};
+      const clockEl = document.getElementById("customClockOverlay");
+      const wmEl = document.getElementById("watermark");
+      const logoImg = document.getElementById("brandLogo");
+      const bottomOffset = hasTicker ? "50px" : "14px";
+
+      // Remote Pause / Resume
+      if (scr.playbackState === "paused") {
+        isPaused = true;
+        document.getElementById("pauseBanner").style.display = "flex";
+        const v = document.getElementById("activeVideo");
+        if (v) v.pause();
+      } else {
+        isPaused = false;
+        document.getElementById("pauseBanner").style.display = "none";
+        const v = document.getElementById("activeVideo");
+        if (v && v.paused) v.play().catch(() => {});
+      }
+
+      // Clock Placement & Visibility
+      clockEl.style.display = (brand.showClock === false || sys.showClock === false) ? "none" : "inline-flex";
+      const cPos = brand.clockPosition || sys.clockPosition || "top-right";
+      clockEl.style.top = "auto"; clockEl.style.bottom = "auto"; clockEl.style.left = "auto"; clockEl.style.right = "auto"; clockEl.style.transform = "none";
+      if (cPos === "top-left") { clockEl.style.top = "12px"; clockEl.style.left = "16px"; }
+      else if (cPos === "top-center") { clockEl.style.top = "12px"; clockEl.style.left = "50%"; clockEl.style.transform = "translateX(-50%)"; }
+      else if (cPos === "bottom-left") { clockEl.style.bottom = bottomOffset; clockEl.style.left = "16px"; }
+      else if (cPos === "bottom-right") { clockEl.style.bottom = bottomOffset; clockEl.style.right = "16px"; }
+      else { clockEl.style.top = "10px"; clockEl.style.right = "14px"; }
+
+      // Logo Placement
+      const logoUrl = brand.logoUrl || sys.logoUrl || "";
+      const showWm = brand.showWatermark !== false && sys.showWatermark !== false;
+      wmEl.style.display = showWm && logoUrl ? "flex" : "none";
+      if (logoUrl) {
+        logoImg.src = logoUrl;
+        logoImg.style.display = "block";
+        logoImg.style.height = `${Number(brand.logoSize || sys.logoSize || 80)}px`;
+      }
+      const xPct = brand.logoX ?? brand.customX;
+      const yPct = brand.logoY ?? brand.customY;
+      wmEl.style.top = "auto"; wmEl.style.bottom = "auto"; wmEl.style.left = "auto"; wmEl.style.right = "auto"; wmEl.style.transform = "none";
+      if (xPct !== undefined && yPct !== undefined && xPct !== "" && yPct !== "") {
+        wmEl.style.left = `${Number(xPct)}%`;
+        wmEl.style.top = `${Math.max(5, Number(yPct))}%`;
+        wmEl.style.transform = "translate(-50%, 0)";
+      } else {
+        wmEl.style.top = "42px";
+        wmEl.style.right = "14px";
+      }
+
+      // Emergency Priority Override
+      const emDiv = document.getElementById("emergencyOverlay");
+      if (brand.emergencyActive || sys.emergencyActive) {
+        emDiv.style.display = "flex";
+        emDiv.style.background = brand.emergencyBg || sys.emergencyBg || "#dc2626";
+        document.getElementById("emTitle").textContent = brand.emergencyTitle || sys.emergencyTitle || "EMERGENCY ALERT";
+        document.getElementById("emText").textContent = brand.emergencyText || sys.emergencyText || "";
+      } else {
+        emDiv.style.display = "none";
+      }
+    }
+
+    // 4. Full Synchronization Pipeline
+    async function performFullSync() {
+      if (!SCREEN_CODE) {
+        document.getElementById("codeModal").style.display = "flex";
+        return;
+      }
+      if (isSyncing) return;
+      isSyncing = true;
+
+      try {
+        const res = await fetch(`/api/tv/${encodeURIComponent(SCREEN_CODE)}/player?t=${Date.now()}`, { cache: "no-store" });
+        const data = await res.json();
+        if (!data.ok) throw new Error("Sync response invalid");
+
+        document.getElementById("syncDot").style.background = "#22c55e";
+        localStorage.setItem(OFFLINE_STATE_KEY, JSON.stringify(data));
+
+        const scr = data.screen || {};
+        if (scr.lastCommand && scr.lastCommand.id !== lastCommandId) {
+          const isFirst = lastCommandId === "";
+          lastCommandId = scr.lastCommand.id;
+          if (!isFirst && (scr.lastCommand.type === "REFRESH" || scr.lastCommand.type === "RESTART" || scr.lastCommand.type === "RELOAD_APP")) {
+            return location.reload();
+          }
+        }
+
+        currentVolume = Math.max(0, Math.min(1, Number(data.effectiveVolume ?? 5) / 100));
+
+        const tickerBar = document.getElementById("tickerBar");
+        const hasTicker = Array.isArray(data.tickers) && data.tickers.length > 0;
+        if (hasTicker) {
+          const brand = data.brandSettings || data.systemSettings || {};
+          tickerBar.style.display = "block";
+          tickerBar.style.background = brand.tickerBg || "#b91c1c";
+          tickerBar.style.color = brand.tickerColor || "#ffffff";
+          tickerBar.style.fontSize = `${brand.tickerFontSize || 24}px`;
+          document.getElementById("tickerMarquee").textContent = data.tickers.map(t => t.text).join("   ★   ");
+        } else {
+          tickerBar.style.display = "none";
+        }
+
+        applyLayoutAndSettings(data, hasTicker);
+
+        const verifiedAds = await downloadAndVerifyMedia(data.ads || []);
+        await reportSyncStatus("Applying Update");
+
+        const wasEmpty = playlist.length === 0;
+        playlist = verifiedAds;
+        currentRevision = Number(data.syncRevision || Date.now());
+        if (currentIdx >= playlist.length) currentIdx = 0;
+
+        if (wasEmpty || playlist.length === 0) {
+          playNextAd();
+        }
+
+        await flushPendingOfflineReports();
+        await reportSyncStatus("Synced", "");
+      } catch (err) {
+        // Offline Fallback: ఇంటర్నెట్ లేకపోయినా చివరిసారి డౌన్‌లోడ్ చేసిన కంటెంట్ ప్లే అవుతూనే ఉంటుంది
+        document.getElementById("syncDot").style.background = "#f59e0b";
+        await reportSyncStatus("Offline", err.message || "Network unavailable");
+        if (playlist.length === 0) {
+          try {
+            const cachedState = JSON.parse(localStorage.getItem(OFFLINE_STATE_KEY) || "null");
+            if (cachedState && Array.isArray(cachedState.ads)) {
+              playlist = await downloadAndVerifyMedia(cachedState.ads);
+              if (playlist.length > 0) playNextAd();
+            }
+          } catch {}
+        }
+      } finally {
+        isSyncing = false;
+      }
+    }
+
+    // 5. Real-Time SSE Listener (Immediate Push Notification)
+    function connectSSE() {
+      if (!SCREEN_CODE) return;
+      if (sseSource) {
+        try { sseSource.close(); } catch {}
+      }
+      sseSource = new EventSource(`/api/sync/stream?screenCode=${encodeURIComponent(SCREEN_CODE)}`);
+      sseSource.onmessage = (e) => {
+        try {
+          const msg = JSON.parse(e.data);
+          if (msg.command === "PAUSE") {
+            isPaused = true;
+            document.getElementById("pauseBanner").style.display = "flex";
+            const v = document.getElementById("activeVideo");
+            if (v) v.pause();
+            return;
+          }
+          if (msg.command === "RESUME") {
+            isPaused = false;
+            document.getElementById("pauseBanner").style.display = "none";
+            const v = document.getElementById("activeVideo");
+            if (v) v.play().catch(() => {});
+            return;
+          }
+          if (msg.command === "REFRESH" || msg.command === "RESTART" || msg.command === "RELOAD_APP") {
+            return location.reload();
+          }
+          performFullSync();
+        } catch {}
+      };
+      sseSource.onerror = () => {
+        document.getElementById("syncDot").style.background = "#ef4444";
+      };
+    }
+
+    function playNextAd() {
+      clearTimeout(slideTimer);
+      if (isPaused) {
+        slideTimer = setTimeout(playNextAd, 1500);
+        return;
+      }
+
+      const stage = document.getElementById("stage");
+      if (!playlist.length) {
+        stage.innerHTML = `<h2 style="color:#94a3b8;">No Active Ads Scheduled for Device [${SCREEN_CODE}]</h2>`;
+        return;
+      }
+
+      if (currentIdx >= playlist.length) currentIdx = 0;
+      const ad = playlist[currentIdx];
+      currentIdx = (currentIdx + 1) % playlist.length;
+
+      sendPlaybackProof(ad);
+
+      const url = ad.localPlayableUrl || ad.fileUrl || "";
+      const isImage = (ad.fileType || "").startsWith("image/") || /\.(jpg|jpeg|png|webp|gif|bmp)$/i.test(ad.fileUrl || "");
+
+      if (ad.isSocial || (ad.fileUrl || "").includes("youtube.com/embed") || (ad.fileUrl || "").includes("vimeo.com")) {
+        stage.innerHTML = `<iframe src="${ad.fileUrl}" allow="autoplay; fullscreen" allowfullscreen></iframe>`;
+        slideTimer = setTimeout(playNextAd, (Number(ad.duration) || 30) * 1000);
+      } else if (isImage) {
+        stage.innerHTML = `<img src="${url}" alt="${ad.name}" />`;
+        slideTimer = setTimeout(playNextAd, (Number(ad.duration) || 15) * 1000);
+      } else {
+        stage.innerHTML = `<video id="activeVideo" src="${url}" autoplay muted playsinline preload="auto"></video>`;
+        const vid = document.getElementById("activeVideo");
+        vid.onended = playNextAd;
+        vid.onerror = () => setTimeout(playNextAd, 800);
+        vid.play().then(() => {
+          if (currentVolume > 0) {
+            vid.muted = false;
+            vid.volume = currentVolume;
+          }
+        }).catch(() => {
+          vid.muted = true;
+          vid.play().catch(() => setTimeout(playNextAd, 1200));
+        });
+        slideTimer = setTimeout(playNextAd, ((Number(ad.duration) || 15) + 4) * 1000);
+      }
+    }
+
+    window.addEventListener("online", () => {
+      connectSSE();
+      performFullSync();
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Menu" || e.key === "m" || e.key === "M") {
+        document.getElementById("screenCodeInput").value = SCREEN_CODE;
+        document.getElementById("codeModal").style.display = "flex";
+      }
+    });
+
+    connectSSE();
+    performFullSync();
+    // Safety Heartbeat every 15s (Primary sync happens instantaneously via SSE)
+    setInterval(performFullSync, 15000);
+  </script>
+</body>
+</html>
