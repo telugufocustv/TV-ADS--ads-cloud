@@ -86,7 +86,6 @@ export function createAreaClientRouter({ DATA_DIR, UPLOAD_DIR, broadcastSyncEven
     }
   }
 
-  // 1. GET ALL TVs with Area, Ad Stats & Payments
   router.get("/tvs", (req, res) => {
     const areas = readJson("areas.json");
     const devices = readJson("devices.json");
@@ -128,7 +127,6 @@ export function createAreaClientRouter({ DATA_DIR, UPLOAD_DIR, broadcastSyncEven
     res.json({ success: true, data: result });
   });
 
-  // 2. CREATE NEW AREA & TV
   router.post("/tvs", (req, res) => {
     const { tv_title, tv_device_id, area_name, city, state } = req.body || {};
     if (!tv_title || !tv_device_id || !area_name) {
@@ -176,7 +174,6 @@ export function createAreaClientRouter({ DATA_DIR, UPLOAD_DIR, broadcastSyncEven
     res.json({ success: true, data: newTv });
   });
 
-  // 3. GET ALL ADS FOR A SPECIFIC TV
   router.get("/tvs/:tvId/ads", (req, res) => {
     const ads = readJson("ads.json").filter(a => a.module === "AREA_CLIENT" && a.tv_id === req.params.tvId);
     const clients = readJson("clients.json");
@@ -204,7 +201,6 @@ export function createAreaClientRouter({ DATA_DIR, UPLOAD_DIR, broadcastSyncEven
     res.json({ success: true, data: enriched });
   });
 
-  // 4. UPLOAD & SAVE ADVERTISEMENT
   router.post("/ads/upload", upload.single("media_file"), async (req, res) => {
     try {
       const {
@@ -323,7 +319,6 @@ export function createAreaClientRouter({ DATA_DIR, UPLOAD_DIR, broadcastSyncEven
     }
   });
 
-  // 5. EDIT ADVERTISEMENT DETAILS
   router.put("/ads/:adId", (req, res) => {
     const ads = readJson("ads.json");
     const idx = ads.findIndex(a => a.id === req.params.adId);
@@ -356,7 +351,6 @@ export function createAreaClientRouter({ DATA_DIR, UPLOAD_DIR, broadcastSyncEven
     res.json({ success: true, data: ads[idx] });
   });
 
-  // 6. REPLACE ADVERTISEMENT FILE
   router.post("/ads/:adId/replace", upload.single("media_file"), async (req, res) => {
     try {
       const ads = readJson("ads.json");
@@ -402,7 +396,6 @@ export function createAreaClientRouter({ DATA_DIR, UPLOAD_DIR, broadcastSyncEven
     }
   });
 
-  // 7. BULK ENABLE / DISABLE / DELETE
   router.post("/ads/bulk-action", (req, res) => {
     const { ad_ids, action, tv_id } = req.body || {};
     if (!Array.isArray(ad_ids) || !ad_ids.length) return res.status(400).json({ success: false, message: "No ads selected" });
@@ -420,7 +413,6 @@ export function createAreaClientRouter({ DATA_DIR, UPLOAD_DIR, broadcastSyncEven
     res.json({ success: true });
   });
 
-  // 8. SERVER STORAGE REPORT PER TV
   router.get("/tvs/:tvId/server-report", (req, res) => {
     const devices = readJson("devices.json");
     const tv = devices.find(d => d.id === req.params.tvId);
@@ -454,7 +446,6 @@ export function createAreaClientRouter({ DATA_DIR, UPLOAD_DIR, broadcastSyncEven
     });
   });
 
-  // 9. PLAYER SYNC ENDPOINT FOR AREA TV
   router.get("/player/:tvDeviceId/playlist", (req, res) => {
     const devices = readJson("devices.json");
     const tv = devices.find(d => d.tv_device_id === req.params.tvDeviceId || d.id === req.params.tvDeviceId);
