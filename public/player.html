@@ -2,353 +2,357 @@
 <html lang="te">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
-  <meta http-equiv="Pragma" content="no-cache" />
-  <meta http-equiv="Expires" content="0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Telugu Focus TV Ads Player</title>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Chathura:wght@400;700&family=Dhurjati&family=Gidugu&family=Gurajada&family=Inter:wght@400;700&family=Lakki+Reddy&family=Lato:wght@400;700&family=Mallanna&family=Mandali&family=Montserrat:wght@400;700&family=NTR&family=Noto+Sans+Telugu:wght@400;700&family=Noto+Serif+Telugu:wght@400;700&family=Open+Sans:wght@400;700&family=Oswald:wght@400;700&family=Peddana&family=Ponnala&family=Poppins:wght@400;700&family=Ramabhadra&family=Ramaraja&family=Ravi+Prakash&family=Roboto:wght@400;700&family=Sree+Krushnadevaraya&family=Suranna&family=Suravaram&family=Tenali+Ramakrishna&family=Timmana&display=swap" />
+  <link href="https://fonts.googleapis.com/css2?family=Ramabhadra&family=Noto+Sans+Telugu:wght@400;700&display=swap" rel="stylesheet" />
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    html, body { width: 100%; height: 100%; background: #000; color: #fff; overflow: hidden; font-family: 'Ramabhadra', sans-serif; }
-    #stage { position: fixed; inset: 0; background: #000; display: flex; align-items: center; justify-content: center; overflow: hidden; }
-    #pairBox { text-align: center; background: #0f172a; border: 2px solid #2563eb; padding: 32px 42px; border-radius: 18px; max-width: 520px; }
-    .code { font-size: 56px; font-weight: bold; color: #facc15; letter-spacing: 8px; margin: 14px 0; }
-    #mediaWrap { position: relative; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; }
-    #mediaWrap img, #mediaWrap video, #mediaWrap iframe { width: 100%; height: 100%; border: none; background: #000; }
-    #logoImg, #logoVid { position: absolute; z-index: 45; object-fit: contain; display: none; pointer-events: none; }
-    #clockBadge { position: absolute; top: 18px; right: 18px; background: rgba(15,23,42,0.82); color: #fff; padding: 6px 14px; border-radius: 8px; font-size: 16px; z-index: 45; display: none; }
-    #tickerBar { position: absolute; bottom: 0; left: 0; right: 0; background: #b91c1c; color: #fff; padding: 10px 0; font-size: 24px; z-index: 40; overflow: hidden; white-space: nowrap; display: none; }
-    .scrollTrack { display: inline-flex; width: max-content; animation: marquee 22s linear infinite; }
-    .scrollItem { display: inline-block; padding-right: 48px; }
-    @keyframes marquee { 0% { transform: translate3d(0,0,0); } 100% { transform: translate3d(-50%,0,0); } }
-    #emergencyScreen { position: fixed; inset: 0; background: #991b1b; color: #fff; display: none; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 40px; z-index: 90; }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: #000;
+      color: #fff;
+      overflow: hidden;
+      font-family: 'Ramabhadra', 'Noto Sans Telugu', sans-serif;
+    }
+    #stage {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #000;
+    }
+    #stage video, #stage img, #stage iframe {
+      width: 100%;
+      height: 100%;
+      border: none;
+      object-fit: contain;
+      background: #000;
+    }
+    /* ఎడమవైపు పై మూలలో లోగో పూర్తిగా కనిపించేలా */
+    #watermark {
+      position: fixed;
+      top: 14px;
+      left: 16px;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(0, 0, 0, 0.45);
+      padding: 5px 10px;
+      border-radius: 8px;
+      pointer-events: none;
+    }
+    #watermark img {
+      height: 44px;
+      width: auto;
+      object-fit: contain;
+    }
+    /* కుడివైపు పై మూలలో చిన్న బ్యాడ్జ్‌గా తేదీ & సమయం (పొడవాటి బార్ లేకుండా) */
+    #clockBox {
+      position: fixed;
+      top: 12px;
+      right: 14px;
+      width: auto !important;
+      max-width: max-content !important;
+      z-index: 45;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      padding: 4px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #facc15;
+      text-align: right;
+      line-height: 1.25;
+      pointer-events: none;
+      backdrop-filter: blur(4px);
+    }
+    #syncDot {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #22c55e;
+      margin-right: 5px;
+    }
+    #tickerBar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      background: #b91c1c;
+      color: #fff;
+      font-size: 24px;
+      font-weight: 700;
+      padding: 7px 0;
+      z-index: 50;
+      display: none;
+      box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.5);
+    }
+    #emergencyOverlay {
+      position: fixed;
+      inset: 0;
+      background: #dc2626;
+      color: #fff;
+      z-index: 100;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 32px;
+    }
+    #codeModal {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.95);
+      z-index: 200;
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+    #codeCard {
+      background: #1e293b;
+      border: 2px solid #3b82f6;
+      border-radius: 16px;
+      padding: 28px;
+      width: 90%;
+      max-width: 420px;
+      text-align: center;
+    }
+    #codeCard input {
+      width: 100%;
+      padding: 12px;
+      font-size: 20px;
+      text-align: center;
+      border-radius: 8px;
+      border: 1px solid #475569;
+      margin: 14px 0;
+      background: #0f172a;
+      color: #fff;
+    }
+    #codeCard button {
+      width: 100%;
+      padding: 12px;
+      background: #2563eb;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+    }
   </style>
 </head>
 <body>
-  <div id="stage">
-    <div id="pairBox">
-      <div style="font-size:20px;color:#38bdf8;margin-bottom:6px;">📺 TELUGU FOCUS TV ADS PLAYER</div>
-      <div style="font-size:14px;color:#cbd5e1;">TFT ADS MANAGER PRO లో ఈ కోడ్ ద్వారా Pair చేయండి:</div>
-      <div class="code" id="pairCodeText">......</div>
-      <div id="pairStatus" style="font-size:13px;color:#94a3b8;">Connecting to Central Server (2s Live Sync)...</div>
-    </div>
-    <div id="mediaWrap" style="display:none;"></div>
-    <img id="logoImg" alt="Logo" />
-    <video id="logoVid" autoplay loop muted playsinline></video>
-    <div id="clockBadge"></div>
-    <div id="tickerBar"><div class="scrollTrack"><span class="scrollItem" id="tk1"></span><span class="scrollItem" id="tk2"></span></div></div>
+  <div id="watermark">
+    <img id="brandLogo" src="" style="display:none;" />
+    <span id="screenTitle" style="font-size:13px;font-weight:700;color:#e2e8f0;">TFT ADS</span>
   </div>
-  <div id="emergencyScreen">
-    <div style="background:#fff;color:#991b1b;padding:6px 22px;border-radius:30px;font-size:24px;margin-bottom:18px;">🚨 BREAKING ALERT</div>
-    <div id="emgTitle" style="font-size:48px;line-height:1.4;"></div>
+
+  <!-- కుడి మూలలో కాంపాక్ట్ తేదీ & టైమ్ బ్యాడ్జ్ -->
+  <div id="clockBox">
+    <div><span id="syncDot"></span><span id="liveClock"></span></div>
+    <div id="deviceLabel" style="font-size:10px;color:#cbd5e1;">LIVE</div>
+  </div>
+
+  <div id="stage"><h2 style="color:#94a3b8;">Connecting to TFT ADS MANAGER PRO...</h2></div>
+
+  <div id="tickerBar"><marquee id="tickerMarquee" scrollamount="6"></marquee></div>
+
+  <div id="emergencyOverlay">
+    <h1 id="emTitle" style="font-size:48px;margin-bottom:16px;">EMERGENCY BROADCAST</h1>
+    <p id="emText" style="font-size:28px;line-height:1.4;"></p>
+  </div>
+
+  <div id="codeModal">
+    <div id="codeCard">
+      <h2 style="color:#facc15;margin-bottom:8px;">Telugu Focus TV Ads Player</h2>
+      <p style="font-size:14px;color:#cbd5e1;">ఈ టీవీ Screen Code (ఉదా: 1, 2, 3) ఎంటర్ చేయండి:</p>
+      <input type="text" id="screenCodeInput" placeholder="Enter Screen Code (1, 2, 3...)" />
+      <button onclick="saveScreenCode()">Connect &amp; Start Player</button>
+    </div>
   </div>
 
   <script>
-    const API_BASE = window.location.origin + "/api";
-    const params = new URLSearchParams(window.location.search);
-    const pathMatch = window.location.pathname.match(/^\/tv\/([^/]+)/i);
-    let assignedScreenId = pathMatch ? decodeURIComponent(pathMatch[1]) : (params.get("screen") || params.get("player") || localStorage.getItem("tft_paired_screen_id") || "");
-    let deviceId = localStorage.getItem("tft_tv_device_id");
-    if (!deviceId) {
-      deviceId = "tvdev_" + Math.random().toString(36).slice(2, 10);
-      localStorage.setItem("tft_tv_device_id", deviceId);
+    function detectScreenCode() {
+      const params = new URLSearchParams(window.location.search);
+      const qCode = params.get("screenId") || params.get("code") || params.get("tv");
+      if (qCode) {
+        localStorage.setItem("tft_device_screen_code", qCode);
+        return qCode;
+      }
+      const pathMatch = window.location.pathname.match(/\/(?:tv|screen\/?)([a-zA-Z0-9_-]+)/i);
+      if (pathMatch && pathMatch[1]) {
+        localStorage.setItem("tft_device_screen_code", pathMatch[1]);
+        return pathMatch[1];
+      }
+      return localStorage.getItem("tft_device_screen_code") || "";
     }
 
-    let currentAds = [];
-    let adIndex = 0;
-    let currentAdKey = "";
+    let SCREEN_CODE = detectScreenCode();
+    let playlist = [];
+    let currentIdx = 0;
+    let lastPlaylistSig = "";
+    let lastReloadToken = null;
+    let lastCmdId = null;
     let slideTimer = null;
-    let videoStallTimer = null;
-    let videoAdvanceHandled = false;
-    let lastCmdId = sessionStorage.getItem("tft_apk_cmd") || "";
+    let currentVolume = 0.05;
 
-    function clearVideoStallTimer() {
-      if (videoStallTimer) {
-        clearTimeout(videoStallTimer);
-        videoStallTimer = null;
-      }
+    function saveScreenCode() {
+      const val = document.getElementById("screenCodeInput").value.trim();
+      if (!val) return;
+      SCREEN_CODE = val;
+      localStorage.setItem("tft_device_screen_code", val);
+      document.getElementById("codeModal").style.display = "none";
+      syncWithManager();
     }
-    let lastLoggedKey = "";
 
-    setInterval(() => {
+    function updateCornerClock() {
       const now = new Date();
-      document.getElementById("clockBadge").textContent = "🕒 " + now.toLocaleTimeString([], {hour:"2-digit",minute:"2-digit",second:"2-digit"}) + " | " + now.toLocaleDateString();
-    }, 1000);
-
-    function applyBrandAndFont(bs, screen) {
-      if (!bs) return;
-      const font = bs.appFont || bs.tickerFont || "Ramabhadra";
-      const weight = bs.appFontWeight || "bold";
-      const fSize = Number(bs.appFontSize) || 16;
-      document.body.style.fontFamily = `'${font}', 'Ramabhadra', sans-serif`;
-      document.body.style.fontWeight = weight;
-
-      const stage = document.getElementById("stage");
-      const bright = screen && screen.brightness !== undefined ? Number(screen.brightness) : 100;
-      const margin = screen && screen.safeMargin !== undefined ? Number(screen.safeMargin) : 0;
-      stage.style.filter = `brightness(${Math.max(20, Math.min(150, bright))}%)`;
-      stage.style.padding = `${margin}px`;
-
-      const orient = screen?.orientation || "landscape";
-      const mw = document.getElementById("mediaWrap");
-      if (orient === "portrait") {
-        mw.style.transform = "rotate(90deg)";
-        mw.style.width = "100vh";
-        mw.style.height = "100vw";
-      } else if (orient === "portrait-270") {
-        mw.style.transform = "rotate(270deg)";
-        mw.style.width = "100vh";
-        mw.style.height = "100vw";
-      } else {
-        mw.style.transform = "none";
-        mw.style.width = "100%";
-        mw.style.height = "100%";
-      }
-
-      const lImg = document.getElementById("logoImg");
-      const lVid = document.getElementById("logoVid");
-      if (bs.showWatermark !== false && bs.logoUrl) {
-        const isVid = bs.logoMediaType === "video" || /\.(mp4|webm|mov)$/i.test(bs.logoUrl);
-        const target = isVid ? lVid : lImg;
-        const other = isVid ? lImg : lVid;
-        other.style.display = "none";
-        if (target.getAttribute("data-src") !== bs.logoUrl) {
-          target.src = bs.logoUrl;
-          target.setAttribute("data-src", bs.logoUrl);
-        }
-        target.style.display = "block";
-        target.style.height = (Number(bs.logoSize) || 64) + "px";
-        target.style.top = ""; target.style.bottom = ""; target.style.left = ""; target.style.right = ""; target.style.transform = "";
-        const pos = bs.logoPosition || "top-left";
-        if (pos === "custom" && bs.logoX !== undefined && bs.logoY !== undefined) {
-          target.style.left = bs.logoX + "%";
-          target.style.top = bs.logoY + "%";
-        } else if (pos === "top-right") { target.style.top = "18px"; target.style.right = "18px"; }
-        else if (pos === "bottom-left") { target.style.bottom = "60px"; target.style.left = "18px"; }
-        else if (pos === "bottom-right") { target.style.bottom = "60px"; target.style.right = "18px"; }
-        else if (pos === "top-center") { target.style.top = "18px"; target.style.left = "50%"; target.style.transform = "translateX(-50%)"; }
-        else if (pos === "center") { target.style.top = "50%"; target.style.left = "50%"; target.style.transform = "translate(-50%,-50%)"; }
-        else { target.style.top = "18px"; target.style.left = "18px"; }
-      } else {
-        lImg.style.display = "none";
-        lVid.style.display = "none";
-      }
-
-      const clk = document.getElementById("clockBadge");
-      clk.style.display = bs.showClock !== false ? "block" : "none";
-      clk.style.fontFamily = `'${font}', 'Ramabhadra', sans-serif`;
-      clk.style.fontWeight = weight;
-      clk.style.fontSize = Math.max(13, fSize) + "px";
+      const timeStr = now.toLocaleTimeString("en-GB", { hour12: false });
+      const dateStr = now.toLocaleDateString("en-GB");
+      document.getElementById("liveClock").textContent = `${timeStr} | ${dateStr}`;
     }
+    updateCornerClock();
+    setInterval(updateCornerClock, 1000);
 
-    function applyTickers(tickers, bs) {
-      const bar = document.getElementById("tickerBar");
-      if (!Array.isArray(tickers) || tickers.length === 0) {
-        bar.style.display = "none";
+    async function syncWithManager() {
+      if (!SCREEN_CODE) {
+        document.getElementById("codeModal").style.display = "flex";
         return;
       }
-      const font = bs?.tickerFont || bs?.appFont || "Ramabhadra";
-      const weight = bs?.appFontWeight || "bold";
-      const tickerPx = Number(bs?.tickerFontSize) || (Number(bs?.appFontSize) ? Number(bs.appFontSize) + 8 : 24);
-      const text = tickers.map(t => "📢 " + t.text).join("     •     ");
-      bar.style.display = "block";
-      bar.style.background = bs?.tickerBg || "#b91c1c";
-      bar.style.color = bs?.tickerColor || "#ffffff";
-      bar.style.fontFamily = `'${font}', 'Ramabhadra', sans-serif`;
-      bar.style.fontWeight = weight;
-      bar.style.fontSize = tickerPx + "px";
-      const track = bar.querySelector(".scrollTrack");
-      const speedSec = bs?.instantLiveActive ? (Number(bs?.instantLiveTickerSpeed) || 16) : (Number(bs?.tickerSpeed) || 22);
-      track.style.animationDuration = speedSec + "s";
-      if (bs?.instantLiveActive && bs?.instantLiveX !== undefined && bs?.instantLiveY !== undefined) {
-        bar.style.bottom = "auto";
-        bar.style.left = bs.instantLiveX + "%";
-        bar.style.top = bs.instantLiveY + "%";
-        bar.style.right = "auto";
-      } else if (bs?.livePreviewX !== undefined && bs?.livePreviewY !== undefined && Number(bs.livePreviewY) > 0) {
-        bar.style.bottom = "auto";
-        bar.style.left = bs.livePreviewX + "%";
-        bar.style.top = bs.livePreviewY + "%";
-        bar.style.right = "auto";
-      } else {
-        bar.style.top = "auto";
-        bar.style.left = "0";
-        bar.style.right = "0";
-        bar.style.bottom = "0";
-      }
-      const full = text + "     •     " + text;
-      if (document.getElementById("tk1").textContent !== full) {
-        document.getElementById("tk1").textContent = full;
-        document.getElementById("tk2").textContent = full;
-      }
-    }
 
-    function nextAd() {
-      if (!currentAds.length) return;
-      adIndex = (adIndex + 1) % currentAds.length;
-      renderCurrentAd(true);
-    }
-
-    function renderCurrentAd(forceNew = false, effectiveVol = 5, fitMode = "fill") {
-      const mw = document.getElementById("mediaWrap");
-      if (!currentAds.length) {
-        mw.style.display = "flex";
-        mw.innerHTML = '<div style="font-size:20px;color:#94a3b8;">Waiting for Playlist / Ads from TFT ADS MANAGER PRO...</div>';
-        return;
-      }
-      mw.style.display = "flex";
-      const ad = currentAds[adIndex % currentAds.length];
-      const key = `${ad.id}_${ad.fileUrl}_${adIndex % currentAds.length}`;
-      const volNorm = Math.max(0, Math.min(1, Number(effectiveVol ?? 5) / 100));
-
-      // Update volume live without restarting video if same ad is playing
-      const existingVid = mw.querySelector("video");
-      if (!forceNew && existingVid && currentAdKey === key) {
-        existingVid.volume = volNorm;
-        existingVid.muted = volNorm === 0;
-        return;
-      }
-      if (!forceNew && currentAdKey === key) return;
-
-      currentAdKey = key;
-      clearVideoStallTimer();
-      videoAdvanceHandled = false;
-      if (slideTimer) clearTimeout(slideTimer);
-
-      if (lastLoggedKey !== key && assignedScreenId) {
-        lastLoggedKey = key;
-        fetch(`${API_BASE}/tv/${encodeURIComponent(assignedScreenId)}/playback`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ adId: ad.id, adName: ad.name, duration: ad.duration || 10 })
-        }).catch(() => {});
-      }
-
-      const url = String(ad.fileUrl || "");
-      const yt = url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/|live\/))([a-zA-Z0-9_-]{11})/);
-      if (yt) {
-        const vid = yt[1];
-        mw.innerHTML = `<iframe src="https://www.youtube.com/embed/${vid}?autoplay=1&mute=${volNorm === 0 ? 1 : 0}&controls=0&loop=1&playlist=${vid}&playsinline=1" allow="autoplay *; fullscreen *" allowfullscreen></iframe>`;
-        slideTimer = setTimeout(nextAd, (Number(ad.duration) || 15) * 1000);
-      } else if (ad.fileType?.startsWith("video/") || /\.(mp4|webm|mov|m3u8)(\?|$)/i.test(url)) {
-        const v = document.createElement("video");
-        v.id = "activeTvVid";
-        v.autoplay = true;
-        v.playsInline = true;
-        v.preload = "auto";
-        v.controls = false;
-        v.setAttribute("webkit-playsinline", "");
-        v.setAttribute("disablepictureinpicture", "");
-        v.style.width = "100%";
-        v.style.height = "100%";
-        v.style.objectFit = fitMode;
-        mw.replaceChildren(v);
-        v.volume = volNorm;
-        v.muted = volNorm === 0;
-
-        const advanceVideoOnce = () => {
-          if (videoAdvanceHandled) return;
-          videoAdvanceHandled = true;
-          clearVideoStallTimer();
-          nextAd();
-        };
-        const armVideoStallWatchdog = () => {
-          clearVideoStallTimer();
-          videoStallTimer = setTimeout(() => {
-            if (!videoAdvanceHandled && v.isConnected && v.readyState < HTMLMediaElement.HAVE_FUTURE_DATA) {
-              console.warn("TV Player: video buffering exceeded 25 seconds; advancing to next ad.");
-              advanceVideoOnce();
-            }
-          }, 25000);
-        };
-        v.addEventListener("ended", advanceVideoOnce, { once: true });
-        v.addEventListener("error", advanceVideoOnce, { once: true });
-        v.addEventListener("waiting", armVideoStallWatchdog);
-        v.addEventListener("stalled", armVideoStallWatchdog);
-        v.addEventListener("playing", clearVideoStallTimer);
-        v.addEventListener("canplay", clearVideoStallTimer);
-        v.src = url;
-        v.load();
-        v.play().catch(() => {
-          v.muted = true;
-          v.play().catch(advanceVideoOnce);
-        });
-      } else {
-        mw.innerHTML = `<img src="${url}" alt="${ad.name}" style="object-fit:${fitMode};" />`;
-        slideTimer = setTimeout(nextAd, (Number(ad.duration) || 10) * 1000);
-      }
-    }
-
-    async function syncLoop() {
       try {
-        if (!assignedScreenId) {
-          const reg = await fetch(`${API_BASE}/device/register?_t=${Date.now()}`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ deviceId, deviceName: "Telugu Focus TV Ads APK" })
-          }).then(r => r.json());
-          document.getElementById("pairCodeText").textContent = reg.pairCode || "------";
-          if (reg.paired && reg.screenId) {
-            assignedScreenId = reg.screenId;
-            localStorage.setItem("tft_paired_screen_id", assignedScreenId);
-          } else {
-            return;
-          }
+        const res = await fetch(`/api/tv/${encodeURIComponent(SCREEN_CODE)}/player?t=${Date.now()}`, { cache: "no-store" });
+        const data = await res.json();
+        if (!data.ok) return;
+
+        document.getElementById("syncDot").style.background = "#22c55e";
+        const scr = data.screen || {};
+        const sys = data.systemSettings || {};
+
+        document.getElementById("deviceLabel").textContent = `${scr.name || "TV"} • #${scr.shortCode || SCREEN_CODE}`;
+        document.getElementById("screenTitle").textContent = scr.name || "TFT ADS";
+        currentVolume = Math.max(0, Math.min(1, Number(data.effectiveVolume ?? 5) / 100));
+
+        if (scr.reloadToken && lastReloadToken && scr.reloadToken !== lastReloadToken) {
+          return location.reload();
+        }
+        if (scr.reloadToken) lastReloadToken = scr.reloadToken;
+
+        if (scr.lastCommand && scr.lastCommand.id !== lastCmdId) {
+          if (lastCmdId && scr.lastCommand.type === "RELOAD_APP") return location.reload();
+          lastCmdId = scr.lastCommand.id;
         }
 
-        document.getElementById("pairBox").style.display = "none";
-        const data = await fetch(`${API_BASE}/tv/${encodeURIComponent(assignedScreenId)}/player?_t=${Date.now()}`, {
-          cache: "no-store",
-          headers: { "Cache-Control": "no-cache" }
-        }).then(r => r.json());
-
-        if (data.screen?.lastCommand?.id && data.screen.lastCommand.id !== lastCmdId) {
-          lastCmdId = data.screen.lastCommand.id;
-          sessionStorage.setItem("tft_apk_cmd", lastCmdId);
-          if (data.screen.lastCommand.type === "RELOAD_APP") {
-            window.location.reload();
-            return;
-          }
-          if (data.screen.lastCommand.type === "UNPAIR") {
-            localStorage.removeItem("tft_paired_screen_id");
-            assignedScreenId = "";
-            window.location.reload();
-            return;
-          }
+        const wm = document.getElementById("watermark");
+        wm.style.display = sys.showWatermark === false ? "none" : "flex";
+        if (sys.logoUrl) {
+          const logoEl = document.getElementById("brandLogo");
+          logoEl.src = sys.logoUrl;
+          logoEl.style.display = "block";
         }
+        document.getElementById("clockBox").style.display = sys.showClock === false ? "none" : "block";
 
-        const emg = document.getElementById("emergencyScreen");
-        if (data.brandSettings?.emergencyActive) {
-          emg.style.display = "flex";
-          emg.style.background = data.brandSettings.emergencyBg || "#991b1b";
-          document.getElementById("emgTitle").textContent = data.brandSettings.emergencyTitle || "";
-          return;
+        const emDiv = document.getElementById("emergencyOverlay");
+        if (sys.emergencyActive) {
+          emDiv.style.display = "flex";
+          emDiv.style.background = sys.emergencyBg || "#dc2626";
+          document.getElementById("emTitle").textContent = sys.emergencyTitle || "EMERGENCY ALERT";
+          document.getElementById("emText").textContent = sys.emergencyText || "";
         } else {
-          emg.style.display = "none";
+          emDiv.style.display = "none";
         }
 
-        if (data.screen?.screenPower === "off") {
-          document.getElementById("stage").style.opacity = "0";
-          return;
+        const tickerBar = document.getElementById("tickerBar");
+        if (data.tickers && data.tickers.length > 0) {
+          tickerBar.style.display = "block";
+          tickerBar.style.background = sys.tickerBg || "#b91c1c";
+          tickerBar.style.color = sys.tickerColor || "#ffffff";
+          tickerBar.style.fontSize = `${sys.tickerFontSize || 24}px`;
+          document.getElementById("tickerMarquee").textContent = data.tickers.map(t => t.text).join("   ★   ");
         } else {
-          document.getElementById("stage").style.opacity = "1";
+          tickerBar.style.display = "none";
         }
 
-        applyBrandAndFont(data.brandSettings, data.screen);
-        applyTickers(data.tickers || [], data.brandSettings);
-
-        const nextAds = Array.isArray(data.ads) ? data.ads : [];
-        const oldSig = currentAds.map(a => a.id + ":" + a.fileUrl + ":" + a.duration).join("|");
-        const newSig = nextAds.map(a => a.id + ":" + a.fileUrl + ":" + a.duration).join("|");
-        const changed = oldSig !== newSig;
-        currentAds = nextAds;
-        renderCurrentAd(changed, data.effectiveVolume, data.screen?.fitMode || "fill");
-      } catch (e) {}
+        const nextAds = data.ads || [];
+        const newSig = JSON.stringify(nextAds.map(a => `${a.id}|${a.fileUrl}|${a.duration}|${a.bgRemoval || ""}`));
+        if (newSig !== lastPlaylistSig) {
+          const wasEmpty = playlist.length === 0;
+          lastPlaylistSig = newSig;
+          playlist = nextAds;
+          if (currentIdx >= playlist.length) currentIdx = 0;
+          if (wasEmpty || playlist.length === 0) {
+            playNextAd();
+          }
+        }
+      } catch {
+        document.getElementById("syncDot").style.background = "#ef4444";
+      }
     }
 
-    syncLoop();
-    setInterval(syncLoop, 2000);
+    function sendPlaybackProof(ad) {
+      fetch(`/api/tv/${encodeURIComponent(SCREEN_CODE)}/playback`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ adId: ad.id, adName: ad.name, duration: Number(ad.duration) || 15 })
+      }).catch(() => {});
+    }
+
+    function playNextAd() {
+      clearTimeout(slideTimer);
+      const stage = document.getElementById("stage");
+
+      if (!playlist.length) {
+        stage.innerHTML = `<h2 style="color:#94a3b8;">No Ads Assigned to TV [${SCREEN_CODE}]</h2>`;
+        return;
+      }
+
+      if (currentIdx >= playlist.length) currentIdx = 0;
+      const ad = playlist[currentIdx];
+      currentIdx = (currentIdx + 1) % playlist.length;
+
+      sendPlaybackProof(ad);
+
+      const url = ad.fileUrl || "";
+      const isImage = (ad.fileType || "").startsWith("image/") || /\.(jpg|jpeg|png|webp|gif|bmp)$/i.test(url);
+
+      if (ad.isSocial || url.includes("youtube.com/embed") || url.includes("vimeo.com")) {
+        stage.innerHTML = `<iframe src="${url}" allow="autoplay; fullscreen" allowfullscreen></iframe>`;
+        slideTimer = setTimeout(playNextAd, (Number(ad.duration) || 30) * 1000);
+      } else if (isImage) {
+        stage.innerHTML = `<img src="${url}" alt="${ad.name}" />`;
+        slideTimer = setTimeout(playNextAd, (Number(ad.duration) || 15) * 1000);
+      } else {
+        stage.innerHTML = `<video id="activeVideo" src="${url}" autoplay muted playsinline preload="auto"></video>`;
+        const vid = document.getElementById("activeVideo");
+        vid.onended = playNextAd;
+        vid.onerror = () => setTimeout(playNextAd, 800);
+        vid.play().then(() => {
+          if (currentVolume > 0) {
+            vid.muted = false;
+            vid.volume = currentVolume;
+          }
+        }).catch(() => {
+          vid.muted = true;
+          vid.play().catch(() => setTimeout(playNextAd, 1200));
+        });
+        slideTimer = setTimeout(playNextAd, ((Number(ad.duration) || 15) + 4) * 1000);
+      }
+    }
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Menu" || e.key === "m" || e.key === "M") {
+        document.getElementById("screenCodeInput").value = SCREEN_CODE;
+        document.getElementById("codeModal").style.display = "flex";
+      }
+    });
+
+    syncWithManager();
+    setInterval(syncWithManager, 2000);
   </script>
 </body>
 </html>
