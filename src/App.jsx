@@ -28,6 +28,13 @@ function getOrigin() {
   return String(saved).trim().replace(/\/+$/, "").replace(/\/api$/i, "");
 }
 
+function resolveMediaUrl(u) {
+  const raw = String(u || "").trim();
+  if (!raw) return "";
+  if (/^(https?:\/\/|data:|blob:)/i.test(raw)) return raw;
+  return raw.startsWith("/") ? `${getOrigin()}${raw}` : `${getOrigin()}/${raw}`;
+}
+
 async function api(path, options = {}) {
   const token = localStorage.getItem("tam_token");
   const res = await fetch(getApiBase() + path, {
@@ -65,6 +72,28 @@ const SIDEBAR_ITEMS = [
   { id: "backup", label: "Backup & Restore", icon: "💾" },
 ];
 
+const CATEGORIES_19_LIST = [
+  "1. 🏠 Dashboard",
+  "2. 🔴 Live Center & Emergency",
+  "3. 🏟 Outdoor LED & DTH/JioTV",
+  "4. 📍 Areas & Zones",
+  "5. 📺 TV Screens & LED Walls",
+  "6. 🎞 Advertisements & Media",
+  "7. ▶ Playlists",
+  "8. 🕒 Time Schedules",
+  "9. 📰 Flash News & Tickers",
+  "10. 📱 Social Media Syndicate",
+  "11. 🎨 Brand & Layout",
+  "12. 🏢 Franchise & Owners",
+  "13. 👥 Clients (CRM)",
+  "14. 💰 Billing & Invoices",
+  "15. 📢 Marketing Leads",
+  "16. 🤖 AI Ad & Script Tools",
+  "17. 📊 Playback Reports",
+  "18. 🚨 System Alerts & Logs",
+  "19. 🖥 Telugu Focus TV Ads Player",
+];
+
 const emptyState = {
   areas: [],
   screens: [],
@@ -80,7 +109,7 @@ const emptyState = {
   brandSettings: {
     brandName: "TFT ADS MANAGER PRO",
     logoUrl: "",
-    masterVolume: 5,
+    masterVolume: 4,
     showClock: true,
     showWatermark: true,
     emergencyActive: false,
@@ -99,10 +128,14 @@ function formatHMS(sec) {
 }
 
 function formatDateShort(d) {
-  if (!d) return "15-Jan-2025";
+  if (!d) return "";
   const dt = new Date(d);
   if (Number.isNaN(dt.getTime())) return String(d);
   return dt.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }).replace(/ /g, "-");
+}
+
+function isVideoUrlOrMime(url = "", mime = "") {
+  return mime.startsWith("video/") || /\.(mp4|mov|mkv|avi|webm|3gp|m4v|wmv|flv)(\?|$)/i.test(String(url || ""));
 }
 
 export default function App() {
@@ -163,7 +196,7 @@ export default function App() {
     const totalBytes = ads.reduce((sum, a) => sum + Number(a.optimized_size_bytes || a.fileSize || 0), 0);
     const usedGB = Number((totalBytes / (1024 * 1024 * 1024)).toFixed(2));
     const capGB = 100;
-    const usedPct = Math.min(100, Math.max(1, Number(((usedGB / capGB) * 100).toFixed(2)) || 62.35));
+    const usedPct = Math.min(100, Math.max(0, Number(((usedGB / capGB) * 100).toFixed(2))));
 
     const totalAmount = billings.reduce((s, b) => s + Number(b.totalAmount || b.amount || 0), 0);
     const paidAmount = billings
@@ -180,10 +213,10 @@ export default function App() {
       inactiveAds,
       totalPlaylists: playlists.length,
       totalClients: uniqueClients,
-      usedGB: usedGB || 62.35,
+      usedGB,
       capGB,
       usedPct,
-      pendingGB: Number((capGB - (usedGB || 62.35)).toFixed(2)),
+      pendingGB: Number((capGB - usedGB).toFixed(2)),
       pendingPct: Number((100 - usedPct).toFixed(2)),
       totalAmount,
       paidAmount,
@@ -221,7 +254,7 @@ export default function App() {
       ? { title: "Area & Client Name Management", sub: "Area-wise, TV-wise, Client-wise Advertisement Management" }
       : {
           title: SIDEBAR_ITEMS.find((i) => i.id === page)?.label || "TFT Ads Manager Pro",
-          sub: "TFT Ads Manager Pro - Central Remote Control",
+          sub: "TFT Ads Manager Pro - Unified Theme & Real-Time Sync",
         };
 
   const dateLabel = nowTick.toLocaleDateString("en-US", {
@@ -241,6 +274,14 @@ export default function App() {
       <style>{`
         * { box-sizing: border-box; }
         body { margin: 0; font-family: 'Segoe UI', Roboto, 'Noto Sans Telugu', sans-serif; background: #eef4fb; color: #0f172a; }
+        .tft-unified-theme input,
+        .tft-unified-theme select,
+        .tft-unified-theme textarea {
+          background: #ffffff !important;
+          color: #0f172a !important;
+          border: 1px solid #cbd5e1 !important;
+          border-radius: 7px !important;
+        }
         @media (max-width: 960px) {
           .tft-sidebar {
             position: fixed;
@@ -305,8 +346,7 @@ export default function App() {
       </aside>
 
       {/* MAIN CONTENT */}
-      <div style={styles.mainArea}>
-        {/* TOP HEADER BAR */}
+      <div className="tft-unified-theme" style={styles.mainArea}>
         <header style={styles.topHeader}>
           <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
             <button
@@ -337,7 +377,6 @@ export default function App() {
           </div>
         </header>
 
-        {/* PAGE CONTENT */}
         <div style={styles.contentWrap}>
           {page === "dashboard" && (
             <DashboardView
@@ -357,18 +396,80 @@ export default function App() {
           )}
 
           {page !== "dashboard" && page !== "areaclient" && (
-            <div style={styles.card}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
-                <h2 style={{ margin: 0, fontSize: 17 }}>{pageMeta.title}</h2>
-                <button type="button" onClick={() => setPage("dashboard")} style={styles.btnBlue}>
-                  ← Back to Dashboard
-                </button>
-              </div>
-              <AreaClientManager />
-            </div>
+            <UnifiedModuleView
+              page={page}
+              title={pageMeta.title}
+              data={data}
+              setPage={setPage}
+              reload={() => loadState(true)}
+            />
           )}
         </div>
       </div>
+    </div>
+  );
+}
+
+function UnifiedModuleView({ page, title, data, setPage, reload }) {
+  const [selectedCat, setSelectedCat] = useState(CATEGORIES_19_LIST[0]);
+
+  if (page === "categories") {
+    return (
+      <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+        <div style={styles.card}>
+          <div style={styles.cardHead}>
+            <span style={styles.cardTitle}>⊞ All 19 Categories (Unified Theme & Live Sync)</span>
+            <button type="button" onClick={() => setPage("dashboard")} style={styles.btnBlue}>
+              ← Dashboard
+            </button>
+          </div>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+            {CATEGORIES_19_LIST.map((c) => (
+              <button
+                key={c}
+                type="button"
+                onClick={() => setSelectedCat(c)}
+                style={{
+                  padding: "7px 12px",
+                  borderRadius: 8,
+                  border: "1px solid #cbd5e1",
+                  background: selectedCat === c ? "#1d4ed8" : "#f8fafc",
+                  color: selectedCat === c ? "#ffffff" : "#0f172a",
+                  fontSize: 12,
+                  fontWeight: 700,
+                  cursor: "pointer",
+                }}
+              >
+                {c}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div style={styles.card}>
+          <div style={{ fontSize: 14, fontWeight: 800, color: "#1e3a8a", marginBottom: 10 }}>
+            Active Category: {selectedCat}
+          </div>
+          <AreaClientManager />
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div style={styles.card}>
+      <div style={styles.cardHead}>
+        <span style={styles.cardTitle}>{title}</span>
+        <div style={{ display: "flex", gap: 8 }}>
+          <button type="button" onClick={() => reload()} style={styles.btnSlate}>
+            ↻ Sync Now
+          </button>
+          <button type="button" onClick={() => setPage("dashboard")} style={styles.btnBlue}>
+            ← Dashboard
+          </button>
+        </div>
+      </div>
+      <AreaClientManager />
     </div>
   );
 }
@@ -377,8 +478,7 @@ function DashboardView({ data, stats, setPage, reload }) {
   const recentAds = (data.ads || []).slice(0, 5);
   const areas = data.areas || [];
   const areaMap = new Map(areas.map((a) => [String(a.id), a.name]));
-
-  const onlinePct = stats.totalScreens > 0 ? Math.round((stats.onlineCount / stats.totalScreens) * 100) : 80;
+  const onlinePct = stats.totalScreens > 0 ? Math.round((stats.onlineCount / stats.totalScreens) * 100) : 0;
 
   async function quickDeleteAd(adId) {
     if (!window.confirm("ఈ Advertisement ను తొలగించాలా?")) return;
@@ -399,7 +499,6 @@ function DashboardView({ data, stats, setPage, reload }) {
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-      {/* ROW 1: 5 GRADIENT KPI CARDS */}
       <div style={styles.kpiGrid5}>
         <div style={{ ...styles.kpiCard, background: "linear-gradient(135deg, #1d4ed8 0%, #2563eb 100%)" }}>
           <div style={styles.kpiIconBox}>📺</div>
@@ -451,7 +550,6 @@ function DashboardView({ data, stats, setPage, reload }) {
         </div>
       </div>
 
-      {/* ROW 2: SERVER INFORMATION + MEDIA STORAGE */}
       <div style={styles.twoColRow}>
         <div style={styles.card}>
           <div style={styles.cardHead}>
@@ -523,7 +621,6 @@ function DashboardView({ data, stats, setPage, reload }) {
         </div>
       </div>
 
-      {/* ROW 3: QUICK ACTIONS BAR */}
       <div style={styles.quickActionsBar}>
         <div style={{ display: "flex", alignItems: "center", gap: 8, fontWeight: 800, color: "#1e3a8a", fontSize: 15 }}>
           <span>🚀</span>
@@ -549,7 +646,6 @@ function DashboardView({ data, stats, setPage, reload }) {
         </div>
       </div>
 
-      {/* ROW 4: RECENT ADS (LATEST 5) + TV STATUS DONUT */}
       <div style={styles.bottomGrid}>
         <div style={styles.card}>
           <div style={styles.cardHead}>
@@ -557,11 +653,7 @@ function DashboardView({ data, stats, setPage, reload }) {
               <span style={{ color: "#2563eb", fontWeight: 800 }}>▶</span>
               <span style={styles.cardTitle}>Recent Ads (Latest 5)</span>
             </div>
-            <button
-              type="button"
-              onClick={() => setPage("areaclient")}
-              style={styles.linkBtn}
-            >
+            <button type="button" onClick={() => setPage("areaclient")} style={styles.linkBtn}>
               View All Ads →
             </button>
           </div>
@@ -584,7 +676,7 @@ function DashboardView({ data, stats, setPage, reload }) {
                 {recentAds.length === 0 ? (
                   <tr>
                     <td colSpan={8} style={{ padding: 20, textAlign: "center", color: "#64748b", fontSize: 13 }}>
-                      ఇంకా Ads లేవు. <b>Area & Client Name</b> లేదా <b>Ads Upload</b> నుండి యాడ్ యాడ్ చేయండి.
+                      ఇంకా Ads లేవు. <b>Area & Client Name</b> నుండి కొత్త Advertisement యాడ్ చేయండి.
                     </td>
                   </tr>
                 ) : (
@@ -592,12 +684,12 @@ function DashboardView({ data, stats, setPage, reload }) {
                     <tr key={ad.id || i} style={styles.tr}>
                       <td style={styles.td}>{i + 1}</td>
                       <td style={{ ...styles.td, fontWeight: 700, color: "#0f172a" }}>
-                        {ad.name || ad.ad_title || "Ad Item"}
+                        {ad.name || ad.ad_title || ""}
                       </td>
-                      <td style={styles.td}>{ad.clientName || ad.client_name || ad.client || "Client"}</td>
-                      <td style={styles.td}>{ad.area_name || areaMap.get(String(ad.areaId)) || "Chavatagunta"}</td>
+                      <td style={styles.td}>{ad.clientName || ad.client_name || ad.client || ""}</td>
+                      <td style={styles.td}>{ad.area_name || areaMap.get(String(ad.areaId)) || ""}</td>
                       <td style={{ ...styles.td, fontFamily: "monospace" }}>
-                        {formatHMS(ad.duration || ad.duration_seconds || 15)}
+                        {formatHMS(ad.duration || ad.duration_seconds || 0)}
                       </td>
                       <td style={styles.td}>
                         <span style={styles.activeBadge}>
@@ -607,28 +699,13 @@ function DashboardView({ data, stats, setPage, reload }) {
                       <td style={styles.td}>{formatDateShort(ad.createdAt || ad.upload_date)}</td>
                       <td style={styles.td}>
                         <div style={{ display: "flex", gap: 4 }}>
-                          <button
-                            type="button"
-                            onClick={() => quickEditAd(ad)}
-                            style={{ ...styles.miniActBtn, background: "#2563eb" }}
-                            title="Edit"
-                          >
+                          <button type="button" onClick={() => quickEditAd(ad)} style={{ ...styles.miniActBtn, background: "#2563eb" }}>
                             ✏️
                           </button>
-                          <button
-                            type="button"
-                            onClick={() => setPage("areaclient")}
-                            style={{ ...styles.miniActBtn, background: "#f59e0b" }}
-                            title="Manage / Replace"
-                          >
+                          <button type="button" onClick={() => setPage("areaclient")} style={{ ...styles.miniActBtn, background: "#f59e0b" }}>
                             🔄
                           </button>
-                          <button
-                            type="button"
-                            onClick={() => quickDeleteAd(ad.id)}
-                            style={{ ...styles.miniActBtn, background: "#ef4444" }}
-                            title="Delete"
-                          >
+                          <button type="button" onClick={() => quickDeleteAd(ad.id)} style={{ ...styles.miniActBtn, background: "#ef4444" }}>
                             🗑️
                           </button>
                         </div>
@@ -641,7 +718,6 @@ function DashboardView({ data, stats, setPage, reload }) {
           </div>
         </div>
 
-        {/* TV STATUS DONUT CARD */}
         <div style={styles.card}>
           <div style={styles.cardHead}>
             <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
@@ -696,9 +772,7 @@ function DashboardView({ data, stats, setPage, reload }) {
             </div>
           </div>
 
-          <div style={styles.smoothBanner}>
-            ✓ All systems are running smoothly.
-          </div>
+          <div style={styles.smoothBanner}>✓ All systems are running smoothly.</div>
         </div>
       </div>
     </div>
@@ -709,24 +783,35 @@ function AreaClientWorkspace({ data, stats, reload }) {
   const [search, setSearch] = useState("");
   const [selectedTvId, setSelectedTvId] = useState(data.screens?.[0]?.id || "");
   const [showAddTvModal, setShowAddTvModal] = useState(false);
-  const [tvForm, setTvForm] = useState({ name: "", areaName: "", city: "", state: "AP", shortCode: "" });
+  const [tvForm, setTvForm] = useState({ name: "", areaName: "", city: "", state: "", shortCode: "" });
+
+  const [manualArea, setManualArea] = useState("");
+  const [manualCity, setManualCity] = useState("");
+  const [manualState, setManualState] = useState("");
+
+  const [previewLocalUrl, setPreviewLocalUrl] = useState("");
+  const [previewIsVideo, setPreviewIsVideo] = useState(false);
+
+  const [editingAd, setEditingAd] = useState(null);
+  const [editPreviewUrl, setEditPreviewUrl] = useState("");
+  const [editPreviewIsVideo, setEditPreviewIsVideo] = useState(false);
 
   const [adForm, setAdForm] = useState({
     adTitle: "",
     clientName: "",
     socialUrl: "",
-    audioVolume: 70,
-    totalAmount: 5000,
-    paidAmount: 3000,
+    audioVolume: 4,
+    totalAmount: 0,
+    paidAmount: 0,
     addDate: new Date().toISOString().slice(0, 10),
     expiryDate: "",
     schedule: "None (Default)",
     hours: 0,
     minutes: 0,
-    seconds: 30,
+    seconds: 15,
     file: null,
     replaceExisting: false,
-    saveAnother: true,
+    saveAnother: false,
   });
   const [savingAd, setSavingAd] = useState(false);
   const [selectedRowIds, setSelectedRowIds] = useState([]);
@@ -735,6 +820,17 @@ function AreaClientWorkspace({ data, stats, reload }) {
   const areas = data.areas || [];
   const ads = data.ads || [];
   const areaById = new Map(areas.map((a) => [String(a.id), a]));
+
+  const activeTv = screens.find((s) => String(s.id) === String(selectedTvId)) || screens[0] || null;
+  const activeArea = activeTv ? areaById.get(String(activeTv.areaId)) || {} : {};
+
+  useEffect(() => {
+    if (activeTv) {
+      setManualArea(activeArea.name || activeTv.area_name || "");
+      setManualCity(activeArea.city || activeTv.city || "");
+      setManualState(activeArea.state || activeTv.state || "");
+    }
+  }, [activeTv?.id]);
 
   const filteredScreens = screens.filter((s) => {
     const q = search.trim().toLowerCase();
@@ -748,14 +844,45 @@ function AreaClientWorkspace({ data, stats, reload }) {
     );
   });
 
-  const activeTv = screens.find((s) => String(s.id) === String(selectedTvId)) || screens[0] || null;
-  const activeArea = activeTv ? areaById.get(String(activeTv.areaId)) || {} : {};
-
   const tvAds = activeTv
     ? ads.filter((a) => !a.tv_id || String(a.tv_id) === String(activeTv.id))
     : ads;
 
   const pendingAmount = Math.max(0, Number(adForm.totalAmount || 0) - Number(adForm.paidAmount || 0));
+
+  function handleChooseFile(file) {
+    if (!file) return;
+    const objUrl = URL.createObjectURL(file);
+    const isVid = file.type.startsWith("video/") || /\.(mp4|mov|mkv|avi|webm|3gp|m4v|wmv|flv)$/i.test(file.name);
+    setPreviewLocalUrl(objUrl);
+    setPreviewIsVideo(isVid);
+
+    if (isVid) {
+      const vidEl = document.createElement("video");
+      vidEl.preload = "metadata";
+      vidEl.src = objUrl;
+      vidEl.onloadedmetadata = () => {
+        const totalSec = Math.max(1, Math.round(vidEl.duration || 15));
+        setAdForm((p) => ({
+          ...p,
+          file,
+          adTitle: p.adTitle || file.name.replace(/\.[^.]+$/, ""),
+          hours: Math.floor(totalSec / 3600),
+          minutes: Math.floor((totalSec % 3600) / 60),
+          seconds: totalSec % 60,
+        }));
+      };
+    } else {
+      setAdForm((p) => ({
+        ...p,
+        file,
+        adTitle: p.adTitle || file.name.replace(/\.[^.]+$/, ""),
+        hours: 0,
+        minutes: 0,
+        seconds: 10,
+      }));
+    }
+  }
 
   async function createTvAndArea(e) {
     e.preventDefault();
@@ -776,32 +903,40 @@ function AreaClientWorkspace({ data, stats, reload }) {
         {
           id: areaId,
           name: tvForm.areaName.trim(),
-          city: tvForm.city.trim() || tvForm.areaName.trim(),
-          state: tvForm.state.trim() || "AP",
+          city: tvForm.city.trim(),
+          state: tvForm.state.trim(),
           active: true,
         },
       ];
       await api("/areas", { method: "PUT", body: JSON.stringify(nextAreas) });
     }
 
+    const newTvId = `tv_${Date.now()}`;
     const nextScreens = [
       ...screens,
       {
-        id: `tv_${Date.now()}`,
+        id: newTvId,
         shortCode: tvForm.shortCode.trim() || String(screens.length + 1),
         name: tvForm.name.trim(),
         areaId,
+        area_name: tvForm.areaName.trim(),
+        city: tvForm.city.trim(),
+        state: tvForm.state.trim(),
         orientation: "landscape",
         fitMode: "fill",
-        volume: Number(adForm.audioVolume || 5),
+        volume: 4,
         status: "online",
         playlistId: data.playlists?.[0]?.id || null,
         createdAt: new Date().toISOString(),
       },
     ];
     await api("/screens", { method: "PUT", body: JSON.stringify(nextScreens) });
+    setSelectedTvId(newTvId);
+    setManualArea(tvForm.areaName.trim());
+    setManualCity(tvForm.city.trim());
+    setManualState(tvForm.state.trim());
     setShowAddTvModal(false);
-    setTvForm({ name: "", areaName: "", city: "", state: "AP", shortCode: "" });
+    setTvForm({ name: "", areaName: "", city: "", state: "", shortCode: "" });
     await reload();
   }
 
@@ -825,8 +960,10 @@ function AreaClientWorkspace({ data, stats, reload }) {
         fileSize = Number(up.fileSize || adForm.file.size || 0);
       }
 
-      const durSec =
-        Math.max(1, (Number(adForm.hours) || 0) * 3600 + (Number(adForm.minutes) || 0) * 60 + (Number(adForm.seconds) || 0));
+      const durSec = Math.max(
+        1,
+        (Number(adForm.hours) || 0) * 3600 + (Number(adForm.minutes) || 0) * 60 + (Number(adForm.seconds) || 0)
+      );
 
       const newAd = {
         id: `ad_${Date.now()}`,
@@ -836,14 +973,17 @@ function AreaClientWorkspace({ data, stats, reload }) {
         client_name: adForm.clientName.trim(),
         tv_id: activeTv?.id || "",
         areaId: activeTv?.areaId || "",
-        area_name: activeArea.name || tvForm.areaName || "Chavatagunta",
+        area_name: manualArea.trim(),
+        city: manualCity.trim(),
+        state: manualState.trim(),
+        social_url: adForm.socialUrl.trim(),
         fileUrl,
         fileType,
         fileSize,
         optimized_size_bytes: fileSize,
         duration: durSec,
         duration_seconds: durSec,
-        audio_volume: Number(adForm.audioVolume ?? 70),
+        audio_volume: Number(adForm.audioVolume ?? 4),
         schedule_type: adForm.schedule,
         total_amount: Number(adForm.totalAmount || 0),
         paid_amount: Number(adForm.paidAmount || 0),
@@ -851,7 +991,7 @@ function AreaClientWorkspace({ data, stats, reload }) {
         payment_status: pendingAmount <= 0 ? "Paid" : Number(adForm.paidAmount || 0) > 0 ? "Partial" : "Pending",
         add_date: adForm.addDate,
         upload_date: new Date().toISOString(),
-        expiry_date: adForm.expiryDate || new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10),
+        expiry_date: adForm.expiryDate || "",
         is_enabled: true,
         isSocial: Boolean(!adForm.file && adForm.socialUrl.trim()),
         createdAt: new Date().toISOString(),
@@ -860,13 +1000,120 @@ function AreaClientWorkspace({ data, stats, reload }) {
       const nextAds = [newAd, ...(data.ads || [])];
       await api("/ads", { method: "PUT", body: JSON.stringify(nextAds) });
 
-      if (adForm.saveAnother) {
-        setAdForm((prev) => ({ ...prev, adTitle: "", file: null, socialUrl: "" }));
-      } else {
-        setAdForm((prev) => ({ ...prev, adTitle: "", clientName: "", file: null, socialUrl: "" }));
-      }
+      setPreviewLocalUrl("");
+      setPreviewIsVideo(false);
+      setAdForm((prev) => ({
+        ...prev,
+        adTitle: "",
+        clientName: prev.saveAnother ? prev.clientName : "",
+        socialUrl: "",
+        file: null,
+        hours: 0,
+        minutes: 0,
+        seconds: 15,
+      }));
       await reload();
-      alert("✅ Advertisement సేవ్ అయింది!");
+      alert("✅ Advertisement సేవ్ అయింది మరియు లైవ్ సింక్ అయింది!");
+    } catch (err) {
+      alert(err.message);
+    } finally {
+      setSavingAd(false);
+    }
+  }
+
+  function openEditAdModal(ad) {
+    const totalSec = Math.max(0, Number(ad.duration ?? ad.duration_seconds ?? 15));
+    const src = resolveMediaUrl(ad.fileUrl || ad.optimized_file_url || ad.original_file_url || "");
+    setEditingAd({
+      ...ad,
+      id: ad.id,
+      adTitle: ad.name || ad.ad_title || "",
+      clientName: ad.clientName || ad.client_name || "",
+      areaName: ad.area_name || "",
+      city: ad.city || "",
+      state: ad.state || "",
+      socialUrl: ad.social_url || (ad.isSocial ? ad.fileUrl : "") || "",
+      audioVolume: ad.audio_volume !== undefined ? Number(ad.audio_volume) : 4,
+      totalAmount: Number(ad.total_amount || 0),
+      paidAmount: Number(ad.paid_amount || 0),
+      addDate: (ad.add_date || "").slice(0, 10),
+      uploadDate: ad.upload_date || ad.createdAt || new Date().toISOString(),
+      expiryDate: (ad.expiry_date || "").slice(0, 10),
+      schedule: ad.schedule_type || "None (Default)",
+      hours: Math.floor(totalSec / 3600),
+      minutes: Math.floor((totalSec % 3600) / 60),
+      seconds: totalSec % 60,
+      newFile: null,
+      fileUrl: ad.fileUrl || "",
+      fileType: ad.fileType || "",
+      fileSize: Number(ad.fileSize || 0),
+    });
+    setEditPreviewUrl(src);
+    setEditPreviewIsVideo(isVideoUrlOrMime(src, ad.fileType || ""));
+  }
+
+  async function saveEditedAd(e) {
+    e.preventDefault();
+    if (!editingAd) return;
+    setSavingAd(true);
+    try {
+      let fileUrl = editingAd.socialUrl?.trim() ? editingAd.socialUrl.trim() : editingAd.fileUrl;
+      let fileType = editingAd.fileType || "video/mp4";
+      let fileSize = Number(editingAd.fileSize || 0);
+
+      if (editingAd.newFile) {
+        const fd = new FormData();
+        fd.append("file", editingAd.newFile);
+        const up = await api("/upload", { method: "POST", body: fd });
+        fileUrl = up.fileUrl;
+        fileType = up.fileType || editingAd.newFile.type || "video/mp4";
+        fileSize = Number(up.fileSize || editingAd.newFile.size || 0);
+      }
+
+      const durSec = Math.max(
+        1,
+        (Number(editingAd.hours) || 0) * 3600 +
+          (Number(editingAd.minutes) || 0) * 60 +
+          (Number(editingAd.seconds) || 0)
+      );
+      const tot = Number(editingAd.totalAmount || 0);
+      const pd = Number(editingAd.paidAmount || 0);
+      const pend = Math.max(0, tot - pd);
+
+      const updatedItem = {
+        ...editingAd,
+        name: editingAd.adTitle.trim(),
+        ad_title: editingAd.adTitle.trim(),
+        clientName: editingAd.clientName.trim(),
+        client_name: editingAd.clientName.trim(),
+        area_name: (editingAd.areaName || "").trim(),
+        city: (editingAd.city || "").trim(),
+        state: (editingAd.state || "").trim(),
+        social_url: (editingAd.socialUrl || "").trim(),
+        fileUrl,
+        fileType,
+        fileSize,
+        optimized_size_bytes: fileSize,
+        duration: durSec,
+        duration_seconds: durSec,
+        audio_volume: Number(editingAd.audioVolume ?? 4),
+        schedule_type: editingAd.schedule || "None (Default)",
+        total_amount: tot,
+        paid_amount: pd,
+        pending_amount: pend,
+        payment_status: pend <= 0 ? "Paid" : pd > 0 ? "Partial" : "Pending",
+        add_date: editingAd.addDate,
+        expiry_date: editingAd.expiryDate,
+        updatedAt: new Date().toISOString(),
+      };
+      delete updatedItem.newFile;
+
+      const nextAds = (data.ads || []).map((a) => (String(a.id) === String(editingAd.id) ? updatedItem : a));
+      await api("/ads", { method: "PUT", body: JSON.stringify(nextAds) });
+      setEditingAd(null);
+      setEditPreviewUrl("");
+      await reload();
+      alert("✅ Advertisement మార్పులు సేవ్ అయ్యాయి మరియు లైవ్ సింక్ అయింది!");
     } catch (err) {
       alert(err.message);
     } finally {
@@ -900,9 +1147,12 @@ function AreaClientWorkspace({ data, stats, reload }) {
     await reload();
   }
 
+  const editPending = editingAd
+    ? Math.max(0, Number(editingAd.totalAmount || 0) - Number(editingAd.paidAmount || 0))
+    : 0;
+
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-      {/* TOP 6 COLORED SUMMARY CARDS */}
       <div style={styles.kpiGrid6}>
         <div style={{ ...styles.kpiSmall, background: "#2563eb" }}>
           <div style={styles.smallKpiLabel}>Total TVs</div>
@@ -930,10 +1180,8 @@ function AreaClientWorkspace({ data, stats, reload }) {
         </div>
       </div>
 
-      {/* MAIN SPLIT: LEFT (AREA/TV TABLE + ADVERTISEMENT LIST) & RIGHT (ADD NEW ADVERTISEMENT FORM) */}
       <div style={styles.areaSplitLayout}>
         <div style={{ display: "flex", flexDirection: "column", gap: 16, minWidth: 0 }}>
-          {/* AREA & CLIENT NAME TABLE */}
           <div style={styles.card}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10, marginBottom: 12 }}>
               <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
@@ -1004,9 +1252,9 @@ function AreaClientWorkspace({ data, stats, reload }) {
                         >
                           <td style={styles.td}>{idx + 1}</td>
                           <td style={{ ...styles.td, fontWeight: 700, color: "#0f172a" }}>▶ {sc.name}</td>
-                          <td style={styles.td}>{ar.name || sc.area_name || "Chavatagunta"}</td>
-                          <td style={styles.td}>{ar.city || sc.city || "Chittoor"}</td>
-                          <td style={styles.td}>{ar.state || sc.state || "AP"}</td>
+                          <td style={styles.td}>{ar.name || sc.area_name || ""}</td>
+                          <td style={styles.td}>{ar.city || sc.city || ""}</td>
+                          <td style={styles.td}>{ar.state || sc.state || ""}</td>
                           <td style={{ ...styles.td, fontWeight: 700 }}>{scAds.length}</td>
                           <td style={{ ...styles.td, color: "#059669", fontWeight: 700 }}>{act}</td>
                           <td style={{ ...styles.td, color: "#e11d48", fontWeight: 700 }}>{dis}</td>
@@ -1014,11 +1262,7 @@ function AreaClientWorkspace({ data, stats, reload }) {
                           <td style={{ ...styles.td, color: "#059669", fontWeight: 700 }}>₹{pdAmt.toLocaleString("en-IN")}</td>
                           <td style={{ ...styles.td, color: "#e11d48", fontWeight: 700 }}>₹{pndAmt.toLocaleString("en-IN")}</td>
                           <td style={styles.td}>
-                            <button
-                              type="button"
-                              onClick={() => setSelectedTvId(sc.id)}
-                              style={styles.manageAdsBtn}
-                            >
+                            <button type="button" onClick={() => setSelectedTvId(sc.id)} style={styles.manageAdsBtn}>
                               ⚙ Manage Ads
                             </button>
                           </td>
@@ -1031,13 +1275,12 @@ function AreaClientWorkspace({ data, stats, reload }) {
             </div>
           </div>
 
-          {/* TV ADVERTISEMENT LIST */}
           <div style={styles.card}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10, marginBottom: 12 }}>
               <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                 <span style={{ color: "#2563eb", fontWeight: 800 }}>📺</span>
                 <span style={styles.cardTitle}>
-                  {activeTv ? `${activeTv.name} - Advertisement List (${tvAds.length} Ads)` : "Advertisement List"}
+                  {activeTv ? `${activeTv.name} - Advertisement List (${tvAds.length} Ads)` : `Advertisement List (${tvAds.length} Ads)`}
                 </span>
               </div>
 
@@ -1079,7 +1322,7 @@ function AreaClientWorkspace({ data, stats, reload }) {
                   {tvAds.length === 0 ? (
                     <tr>
                       <td colSpan={11} style={{ padding: 18, textAlign: "center", color: "#64748b", fontSize: 13 }}>
-                        ఈ TV కి ఇంకా Ads లేవు. కుడివైపు ఉన్న <b>Add New Advertisement</b> నుండి యాడ్ చేయండి.
+                        ఇంకా Ads లేవు. కుడివైపు ఉన్న <b>Add New Advertisement</b> నుండి యాడ్ చేయండి.
                       </td>
                     </tr>
                   ) : (
@@ -1087,6 +1330,7 @@ function AreaClientWorkspace({ data, stats, reload }) {
                       const checked = selectedRowIds.includes(String(ad.id));
                       const enabled = ad.is_enabled !== false;
                       const paySt = ad.payment_status || (Number(ad.pending_amount || 0) <= 0 ? "Paid" : "Pending");
+                      const thumbSrc = resolveMediaUrl(ad.fileUrl || "");
 
                       return (
                         <tr key={ad.id || i} style={styles.tr}>
@@ -1102,21 +1346,25 @@ function AreaClientWorkspace({ data, stats, reload }) {
                           </td>
                           <td style={styles.td}>
                             <div style={styles.thumbBox}>
-                              <span>▶</span>
+                              {thumbSrc && !isVideoUrlOrMime(thumbSrc, ad.fileType) ? (
+                                <img src={thumbSrc} alt="" style={{ width: 24, height: 24, objectFit: "cover", borderRadius: 4 }} />
+                              ) : (
+                                <span>▶</span>
+                              )}
                               <span style={styles.thumbTime}>
-                                {String(Math.floor((ad.duration || 15) / 60)).padStart(2, "0")}:
-                                {String((ad.duration || 15) % 60).padStart(2, "0")}
+                                {String(Math.floor((ad.duration || 0) / 60)).padStart(2, "0")}:
+                                {String((ad.duration || 0) % 60).padStart(2, "0")}
                               </span>
                             </div>
                           </td>
                           <td style={{ ...styles.td, fontWeight: 700, color: "#0f172a" }}>
                             {ad.name || ad.ad_title}
                           </td>
-                          <td style={styles.td}>{ad.clientName || ad.client_name || "Client"}</td>
+                          <td style={styles.td}>{ad.clientName || ad.client_name || ""}</td>
                           <td style={{ ...styles.td, fontFamily: "monospace" }}>
-                            {formatHMS(ad.duration || ad.duration_seconds || 15)}
+                            {formatHMS(ad.duration || ad.duration_seconds || 0)}
                           </td>
-                          <td style={styles.td}>🔊 {ad.audio_volume ?? 70}%</td>
+                          <td style={styles.td}>🔊 {ad.audio_volume ?? 4}%</td>
                           <td style={styles.td}>{ad.schedule_type || "None"}</td>
                           <td style={styles.td}>{formatDateShort(ad.expiry_date)}</td>
                           <td style={styles.td}>
@@ -1151,19 +1399,19 @@ function AreaClientWorkspace({ data, stats, reload }) {
                             <div style={{ display: "flex", gap: 4 }}>
                               <button
                                 type="button"
-                                onClick={async () => {
-                                  const t = window.prompt("Ad Title:", ad.name || "");
-                                  if (t && t.trim()) {
-                                    const next = (data.ads || []).map((x) =>
-                                      String(x.id) === String(ad.id) ? { ...x, name: t.trim(), ad_title: t.trim() } : x
-                                    );
-                                    await api("/ads", { method: "PUT", body: JSON.stringify(next) });
-                                    await reload();
-                                  }
-                                }}
+                                onClick={() => openEditAdModal(ad)}
                                 style={{ ...styles.miniActBtn, background: "#2563eb" }}
+                                title="Edit Details & Save"
                               >
                                 ✏️
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => openEditAdModal(ad)}
+                                style={{ ...styles.miniActBtn, background: "#f59e0b" }}
+                                title="Replace Media"
+                              >
+                                🔄
                               </button>
                               <button
                                 type="button"
@@ -1174,6 +1422,7 @@ function AreaClientWorkspace({ data, stats, reload }) {
                                   await reload();
                                 }}
                                 style={{ ...styles.miniActBtn, background: "#ef4444" }}
+                                title="Delete"
                               >
                                 🗑️
                               </button>
@@ -1187,38 +1436,21 @@ function AreaClientWorkspace({ data, stats, reload }) {
               </table>
             </div>
 
-            {/* BULK ACTION FOOTER BAR */}
             <div style={styles.bulkBar}>
               <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
-                <button
-                  type="button"
-                  onClick={() => setSelectedRowIds(tvAds.map((a) => String(a.id)))}
-                  style={styles.btnLight}
-                >
+                <button type="button" onClick={() => setSelectedRowIds(tvAds.map((a) => String(a.id)))} style={styles.btnLight}>
                   ☐ Select All
                 </button>
                 <button type="button" onClick={() => setSelectedRowIds([])} style={styles.btnLight}>
                   ☐ Unselect All
                 </button>
-                <button
-                  type="button"
-                  onClick={() => bulkSetEnabled(true)}
-                  style={{ ...styles.qaBtn, background: "#10b981", padding: "6px 12px" }}
-                >
+                <button type="button" onClick={() => bulkSetEnabled(true)} style={{ ...styles.qaBtn, background: "#10b981", padding: "6px 12px" }}>
                   ▶ Enable Selected
                 </button>
-                <button
-                  type="button"
-                  onClick={() => bulkSetEnabled(false)}
-                  style={{ ...styles.qaBtn, background: "#f59e0b", padding: "6px 12px" }}
-                >
+                <button type="button" onClick={() => bulkSetEnabled(false)} style={{ ...styles.qaBtn, background: "#f59e0b", padding: "6px 12px" }}>
                   ⏸ Disable Selected
                 </button>
-                <button
-                  type="button"
-                  onClick={bulkDeleteSelected}
-                  style={{ ...styles.qaBtn, background: "#ef4444", padding: "6px 12px" }}
-                >
+                <button type="button" onClick={bulkDeleteSelected} style={{ ...styles.qaBtn, background: "#ef4444", padding: "6px 12px" }}>
                   🗑️ Delete Selected
                 </button>
               </div>
@@ -1235,26 +1467,41 @@ function AreaClientWorkspace({ data, stats, reload }) {
           <div style={styles.rightFormHeader}>☁️ Add New Advertisement</div>
 
           <div style={styles.dropBox}>
-            <div style={{ fontSize: 24 }}>☁️</div>
-            <div style={{ fontSize: 13, fontWeight: 700, color: "#1e293b" }}>Upload Video / Image</div>
-            <div style={{ fontSize: 10, color: "#64748b", marginBottom: 8 }}>
-              MP4, MOV, MKV, AVI, WEBM, JPG, PNG, GIF etc.
-            </div>
+            {previewLocalUrl ? (
+              <div style={{ marginBottom: 8 }}>
+                {previewIsVideo ? (
+                  <video
+                    src={previewLocalUrl}
+                    controls
+                    muted
+                    playsInline
+                    style={{ width: "100%", maxHeight: 115, borderRadius: 8, background: "#000", objectFit: "contain" }}
+                  />
+                ) : (
+                  <img
+                    src={previewLocalUrl}
+                    alt="Preview"
+                    style={{ width: "100%", maxHeight: 115, borderRadius: 8, objectFit: "contain", background: "#000" }}
+                  />
+                )}
+              </div>
+            ) : (
+              <>
+                <div style={{ fontSize: 22 }}>☁️</div>
+                <div style={{ fontSize: 13, fontWeight: 700, color: "#1e293b" }}>Upload Video / Image</div>
+                <div style={{ fontSize: 10, color: "#64748b", marginBottom: 8 }}>
+                  MP4, MOV, MKV, AVI, WEBM, JPG, PNG, GIF etc.
+                </div>
+              </>
+            )}
+
             <label style={styles.chooseFileBtn}>
               Choose File
               <input
                 type="file"
                 accept="video/*,image/*"
                 style={{ display: "none" }}
-                onChange={(e) => {
-                  const f = e.target.files?.[0];
-                  if (!f) return;
-                  setAdForm((p) => ({
-                    ...p,
-                    file: f,
-                    adTitle: p.adTitle || f.name.replace(/\.[^.]+$/, ""),
-                  }));
-                }}
+                onChange={(e) => handleChooseFile(e.target.files?.[0])}
               />
             </label>
             <div style={{ fontSize: 11, color: "#2563eb", marginTop: 6, fontWeight: 600 }}>
@@ -1271,7 +1518,7 @@ function AreaClientWorkspace({ data, stats, reload }) {
                 style={styles.formInput}
               >
                 {screens.length === 0 ? (
-                  <option value="">Pandu TV</option>
+                  <option value="">Select TV</option>
                 ) : (
                   screens.map((s) => (
                     <option key={s.id} value={s.id}>
@@ -1285,9 +1532,11 @@ function AreaClientWorkspace({ data, stats, reload }) {
               <label style={styles.formLbl}>Area Name *</label>
               <input
                 type="text"
-                value={activeArea.name || activeTv?.area_name || "Chavatagunta"}
-                readOnly
-                style={{ ...styles.formInput, background: "#f8fafc" }}
+                value={manualArea}
+                onChange={(e) => setManualArea(e.target.value)}
+                placeholder="Enter Area Name"
+                style={styles.formInput}
+                required
               />
             </div>
           </div>
@@ -1297,18 +1546,22 @@ function AreaClientWorkspace({ data, stats, reload }) {
               <label style={styles.formLbl}>City *</label>
               <input
                 type="text"
-                value={activeArea.city || activeTv?.city || "Chittoor"}
-                readOnly
-                style={{ ...styles.formInput, background: "#f8fafc" }}
+                value={manualCity}
+                onChange={(e) => setManualCity(e.target.value)}
+                placeholder="Enter City"
+                style={styles.formInput}
+                required
               />
             </div>
             <div>
               <label style={styles.formLbl}>State *</label>
               <input
                 type="text"
-                value={activeArea.state || activeTv?.state || "AP"}
-                readOnly
-                style={{ ...styles.formInput, background: "#f8fafc" }}
+                value={manualState}
+                onChange={(e) => setManualState(e.target.value)}
+                placeholder="Enter State"
+                style={styles.formInput}
+                required
               />
             </div>
           </div>
@@ -1320,8 +1573,9 @@ function AreaClientWorkspace({ data, stats, reload }) {
               type="text"
               value={adForm.adTitle}
               onChange={(e) => setAdForm({ ...adForm, adTitle: e.target.value })}
-              placeholder="New Shop Opening Ad"
+              placeholder="Enter Ad Title"
               style={styles.formInput}
+              required
             />
           </div>
 
@@ -1331,8 +1585,9 @@ function AreaClientWorkspace({ data, stats, reload }) {
               type="text"
               value={adForm.clientName}
               onChange={(e) => setAdForm({ ...adForm, clientName: e.target.value })}
-              placeholder="Sri Balaji Textiles"
+              placeholder="Enter Client Name"
               style={styles.formInput}
+              required
             />
           </div>
 
@@ -1342,7 +1597,7 @@ function AreaClientWorkspace({ data, stats, reload }) {
               type="text"
               value={adForm.socialUrl}
               onChange={(e) => setAdForm({ ...adForm, socialUrl: e.target.value })}
-              placeholder="https://www.youtube.com/watch?v=..."
+              placeholder="https://..."
               style={styles.formInput}
             />
           </div>
@@ -1504,7 +1759,10 @@ function AreaClientWorkspace({ data, stats, reload }) {
             </button>
             <button
               type="button"
-              onClick={() => setAdForm((p) => ({ ...p, adTitle: "", clientName: "", socialUrl: "", file: null }))}
+              onClick={() => {
+                setPreviewLocalUrl("");
+                setAdForm((p) => ({ ...p, adTitle: "", clientName: "", socialUrl: "", file: null, audioVolume: 4 }));
+              }}
               style={styles.cancelAdBtn}
             >
               ✕ Cancel
@@ -1513,34 +1771,277 @@ function AreaClientWorkspace({ data, stats, reload }) {
         </form>
       </div>
 
-      {/* ADD TV / AREA MODAL */}
+      {/* EDIT ADVERTISEMENT MODAL WITH ALL UPLOAD FIELDS + PREVIEW + SAVE */}
+      {editingAd && (
+        <div style={styles.modalBackdrop}>
+          <form onSubmit={saveEditedAd} style={{ ...styles.modalCard, maxWidth: 520, maxHeight: "90vh", overflowY: "auto" }}>
+            <div style={styles.rightFormHeader}>✏️ Edit Advertisement & Save Changes</div>
+
+            <div style={styles.dropBox}>
+              {editPreviewUrl && (
+                <div style={{ marginBottom: 8 }}>
+                  {editPreviewIsVideo ? (
+                    <video
+                      src={editPreviewUrl}
+                      controls
+                      muted
+                      playsInline
+                      style={{ width: "100%", maxHeight: 130, borderRadius: 8, background: "#000", objectFit: "contain" }}
+                    />
+                  ) : (
+                    <img
+                      src={editPreviewUrl}
+                      alt="Preview"
+                      style={{ width: "100%", maxHeight: 130, borderRadius: 8, objectFit: "contain", background: "#000" }}
+                    />
+                  )}
+                </div>
+              )}
+              <label style={styles.chooseFileBtn}>
+                Change / Replace File
+                <input
+                  type="file"
+                  accept="video/*,image/*"
+                  style={{ display: "none" }}
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    if (!f) return;
+                    const u = URL.createObjectURL(f);
+                    const vid = f.type.startsWith("video/") || /\.(mp4|mov|mkv|avi|webm|3gp|m4v|wmv|flv)$/i.test(f.name);
+                    setEditPreviewUrl(u);
+                    setEditPreviewIsVideo(vid);
+                    setEditingAd({ ...editingAd, newFile: f });
+                  }}
+                />
+              </label>
+            </div>
+
+            <div style={styles.formGrid3}>
+              <div>
+                <label style={styles.formLbl}>Area Name *</label>
+                <input
+                  value={editingAd.areaName}
+                  onChange={(e) => setEditingAd({ ...editingAd, areaName: e.target.value })}
+                  style={styles.formInput}
+                />
+              </div>
+              <div>
+                <label style={styles.formLbl}>City *</label>
+                <input
+                  value={editingAd.city}
+                  onChange={(e) => setEditingAd({ ...editingAd, city: e.target.value })}
+                  style={styles.formInput}
+                />
+              </div>
+              <div>
+                <label style={styles.formLbl}>State *</label>
+                <input
+                  value={editingAd.state}
+                  onChange={(e) => setEditingAd({ ...editingAd, state: e.target.value })}
+                  style={styles.formInput}
+                />
+              </div>
+            </div>
+
+            <div style={styles.formGrid2}>
+              <div>
+                <label style={styles.formLbl}>Ad Title *</label>
+                <input
+                  value={editingAd.adTitle}
+                  onChange={(e) => setEditingAd({ ...editingAd, adTitle: e.target.value })}
+                  style={styles.formInput}
+                  required
+                />
+              </div>
+              <div>
+                <label style={styles.formLbl}>Client Name *</label>
+                <input
+                  value={editingAd.clientName}
+                  onChange={(e) => setEditingAd({ ...editingAd, clientName: e.target.value })}
+                  style={styles.formInput}
+                  required
+                />
+              </div>
+            </div>
+
+            <div style={{ marginTop: 8 }}>
+              <label style={styles.formLbl}>Social Media Link / Video URL</label>
+              <input
+                value={editingAd.socialUrl}
+                onChange={(e) => setEditingAd({ ...editingAd, socialUrl: e.target.value })}
+                style={styles.formInput}
+              />
+            </div>
+
+            <div style={{ marginTop: 8 }}>
+              <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11, fontWeight: 700 }}>
+                <span>🔊 Audio Sound (0–100%)</span>
+                <span>{editingAd.audioVolume}%</span>
+              </div>
+              <input
+                type="range"
+                min="0"
+                max="100"
+                value={editingAd.audioVolume}
+                onChange={(e) => setEditingAd({ ...editingAd, audioVolume: Number(e.target.value) })}
+                style={{ width: "100%" }}
+              />
+            </div>
+
+            <div style={styles.paymentBox}>
+              <div style={styles.formGrid3}>
+                <div>
+                  <div style={{ fontSize: 10, color: "#64748b" }}>Total ₹</div>
+                  <input
+                    type="number"
+                    value={editingAd.totalAmount}
+                    onChange={(e) => setEditingAd({ ...editingAd, totalAmount: e.target.value })}
+                    style={styles.payInput}
+                  />
+                </div>
+                <div>
+                  <div style={{ fontSize: 10, color: "#059669" }}>Paid ₹</div>
+                  <input
+                    type="number"
+                    value={editingAd.paidAmount}
+                    onChange={(e) => setEditingAd({ ...editingAd, paidAmount: e.target.value })}
+                    style={{ ...styles.payInput, color: "#059669" }}
+                  />
+                </div>
+                <div>
+                  <div style={{ fontSize: 10, color: "#e11d48" }}>Pending ₹</div>
+                  <input
+                    type="number"
+                    readOnly
+                    value={editPending}
+                    style={{ ...styles.payInput, background: "#fff1f2", color: "#e11d48" }}
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div style={{ ...styles.formGrid3, marginTop: 8 }}>
+              <div>
+                <label style={{ fontSize: 10, fontWeight: 700 }}>Add Date</label>
+                <input
+                  type="date"
+                  value={editingAd.addDate}
+                  onChange={(e) => setEditingAd({ ...editingAd, addDate: e.target.value })}
+                  style={styles.miniDateInput}
+                />
+              </div>
+              <div>
+                <label style={{ fontSize: 10, fontWeight: 700 }}>Upload Date</label>
+                <input
+                  type="text"
+                  readOnly
+                  value={formatDateShort(editingAd.uploadDate)}
+                  style={{ ...styles.miniDateInput, background: "#f8fafc" }}
+                />
+              </div>
+              <div>
+                <label style={{ fontSize: 10, fontWeight: 700 }}>Expiry Date</label>
+                <input
+                  type="date"
+                  value={editingAd.expiryDate}
+                  onChange={(e) => setEditingAd({ ...editingAd, expiryDate: e.target.value })}
+                  style={styles.miniDateInput}
+                />
+              </div>
+            </div>
+
+            <div style={styles.formGrid2}>
+              <div>
+                <label style={styles.formLbl}>Automated Time Schedules</label>
+                <select
+                  value={editingAd.schedule}
+                  onChange={(e) => setEditingAd({ ...editingAd, schedule: e.target.value })}
+                  style={styles.formInput}
+                >
+                  <option value="None (Default)">None (Default)</option>
+                  <option value="Daily">Daily Schedule</option>
+                  <option value="08:00-22:00">08:00 - 22:00</option>
+                  <option value="Peak Hours">Peak Hours</option>
+                </select>
+              </div>
+              <div>
+                <label style={styles.formLbl}>Duration (HH:MM:SS)</label>
+                <div style={{ display: "flex", gap: 4, alignItems: "center" }}>
+                  <input
+                    type="number"
+                    min="0"
+                    value={editingAd.hours}
+                    onChange={(e) => setEditingAd({ ...editingAd, hours: Number(e.target.value) })}
+                    style={styles.hmsInput}
+                  />
+                  <span>:</span>
+                  <input
+                    type="number"
+                    min="0"
+                    max="59"
+                    value={editingAd.minutes}
+                    onChange={(e) => setEditingAd({ ...editingAd, minutes: Number(e.target.value) })}
+                    style={styles.hmsInput}
+                  />
+                  <span>:</span>
+                  <input
+                    type="number"
+                    min="0"
+                    max="59"
+                    value={editingAd.seconds}
+                    onChange={(e) => setEditingAd({ ...editingAd, seconds: Number(e.target.value) })}
+                    style={styles.hmsInput}
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, marginTop: 14 }}>
+              <button
+                type="button"
+                onClick={() => {
+                  setEditingAd(null);
+                  setEditPreviewUrl("");
+                }}
+                style={styles.cancelAdBtn}
+              >
+                ✕ Cancel
+              </button>
+              <button type="submit" disabled={savingAd} style={styles.saveAdBtn}>
+                {savingAd ? "Saving..." : "💾 Save Changes"}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
       {showAddTvModal && (
         <div style={styles.modalBackdrop}>
           <form onSubmit={createTvAndArea} style={styles.modalCard}>
             <h3 style={{ margin: "0 0 12px" }}>+ Add New TV & Area</h3>
             <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
               <input
-                placeholder="TV Title (e.g. Pandu TV)"
+                placeholder="TV Title"
                 value={tvForm.name}
                 onChange={(e) => setTvForm({ ...tvForm, name: e.target.value })}
                 style={styles.formInput}
                 required
               />
               <input
-                placeholder="Area Name (e.g. Chavatagunta)"
+                placeholder="Area Name"
                 value={tvForm.areaName}
                 onChange={(e) => setTvForm({ ...tvForm, areaName: e.target.value })}
                 style={styles.formInput}
                 required
               />
               <input
-                placeholder="City (e.g. Chittoor)"
+                placeholder="City"
                 value={tvForm.city}
                 onChange={(e) => setTvForm({ ...tvForm, city: e.target.value })}
                 style={styles.formInput}
               />
               <input
-                placeholder="State (e.g. AP / TG)"
+                placeholder="State"
                 value={tvForm.state}
                 onChange={(e) => setTvForm({ ...tvForm, state: e.target.value })}
                 style={styles.formInput}
