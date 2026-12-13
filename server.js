@@ -1,7 +1,11 @@
-const express = require("express");
-const path = require("path");
-const fs = require("fs");
-const crypto = require("crypto");
+import express from "express";
+import path from "path";
+import fs from "fs";
+import crypto from "crypto";
+import { fileURLToPath } from "url";
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 const app = express();
 app.use(express.json({ limit: "30mb" }));
@@ -21,11 +25,11 @@ const publicDir = fs.existsSync(path.join(__dirname, "public"))
   : __dirname;
 app.use(express.static(publicDir, { index: false }));
 
-// Upstash Redis Safe Connection
+// Upstash Redis ES Module Safe Init
 let redisClient = null;
 try {
   if (process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN) {
-    const { Redis } = require("@upstash/redis");
+    const { Redis } = await import("@upstash/redis");
     redisClient = new Redis({
       url: process.env.UPSTASH_REDIS_REST_URL,
       token: process.env.UPSTASH_REDIS_REST_TOKEN,
@@ -42,35 +46,25 @@ function createDefault19State() {
   return {
     version: Date.now(),
     updatedAt: new Date().toISOString(),
-    // 1. Dashboard & 2. Live Center & Emergency
     cat1_dashboard: { mode: "auto" },
     cat2_liveEmergency: { active: false, title: "", message: "", mediaUrl: "", screens: ["ALL"] },
-    // 2B. Outdoor LED & DTH/JioTV
     cat2b_outdoorLed: [],
-    // 3. Areas & Zones
     cat3_zones: [{ id: "zone_all", name: "All Zones", active: true }],
-    // 4. TV Screens & LED Walls
     screens: [
       { id: "tv1", code: "1", name: "Redappa", area: "Remote", status: "online" },
       { id: "tv2", code: "2", name: "Seenu", area: "Remote", status: "offline" },
     ],
     cat4_screens: [],
-    // 5. Advertisements & Media
     ads: [],
     cat5_ads: [],
     deletedAdIds: [],
-    // 6. Playlists
     playlists: [],
     cat6_playlists: [],
-    // 7. Time Schedules
     schedules: [],
     cat7_schedules: [],
-    // 8. Flash News & Tickers
     tickers: [],
     cat8_tickers: [],
-    // 9. Social Media Syndicate
     cat9_socialSyndicate: [],
-    // 10. Brand & Layout
     brandLayout: {
       fontFamily: "Ramabhadra",
       fontWeight: "bold",
@@ -84,27 +78,18 @@ function createDefault19State() {
       themeColor: "#1d4ed8",
     },
     cat10_brandLayout: {},
-    // 11. Franchise & Owners
     cat11_franchises: [],
-    // 12. Clients (CRM)
     clients: [],
     cat12_clients: [],
-    // 13. Billing & Invoices
     invoices: [],
     cat13_billing: [],
-    // 14. Marketing Leads
     cat14_marketingLeads: [],
-    // 15. AI Ad & Script Tools
     cat15_aiScripts: [],
-    // 16. Playback Reports (Real Proof of Play)
     proofOfPlay: [],
     cat16_reports: [],
-    // 17. System Alerts & Logs
     cat17_alertsLogs: [],
-    // 18. Users, Password & Backup
     users: [{ username: "admin", role: "superadmin" }],
     cat18_usersBackup: [],
-    // 19. Telugu Focus TV Ads Player Settings
     playerSettings: {
       volume: 5,
       syncIntervalSec: 2,
@@ -137,7 +122,6 @@ async function readMasterState() {
     if (!raw) return base;
     const parsed = typeof raw === "string" ? JSON.parse(raw) : raw;
 
-    // పాత & కొత్త కీలను సమన్వయం చేయడం (19 కేటగిరీలలో ఏదీ మిస్ అవ్వకుండా)
     const rawAds = parsed.ads || parsed.cat5_ads || [];
     const smoothAds = rawAds.map((a) => ({
       ...a,
@@ -187,7 +171,6 @@ async function writeMasterState(nextState) {
   nextState.version = Date.now();
   nextState.updatedAt = new Date().toISOString();
 
-  // సింక్ కీలను రెండు పేర్లలోనూ సమానంగా ఉంచడం
   if (Array.isArray(nextState.ads)) nextState.cat5_ads = nextState.ads;
   if (Array.isArray(nextState.screens)) nextState.cat4_screens = nextState.screens;
   if (Array.isArray(nextState.tickers)) nextState.cat8_tickers = nextState.tickers;
@@ -346,7 +329,6 @@ app.get("/api/player/sync", async (req, res) => {
     const screenId = String(req.query.screenId || "ALL");
     const state = await readMasterState();
 
-    // స్క్రీన్ ఆన్‌లైన్ స్టేటస్ నమోదు
     const scr = (state.screens || []).find((s) => s.id === screenId || s.code === screenId);
     if (scr) {
       scr.status = "online";
@@ -456,13 +438,11 @@ app.get(["/player", "/tv1", "/tv2", "/screen/:id"], (req, res) => {
         const d = await res.json();
         if (!d.ok) return;
 
-        // 19. Force Reload All Devices Now బటన్ నొక్కినప్పుడు
         if (d.playerSettings && d.playerSettings.forceReloadAt && d.playerSettings.forceReloadAt !== lastReloadAt) {
           if (lastReloadAt !== 0) return location.reload();
           lastReloadAt = d.playerSettings.forceReloadAt;
         }
 
-        // 2. Live Center & Emergency అలర్ట్
         const emDiv = document.getElementById('emergency');
         if (d.liveEmergency && d.liveEmergency.active) {
           emDiv.style.display = 'flex';
@@ -472,7 +452,6 @@ app.get(["/player", "/tv1", "/tv2", "/screen/:id"], (req, res) => {
           emDiv.style.display = 'none';
         }
 
-        // 8. Flash News & Tickers
         const tk = document.getElementById('ticker');
         if (d.tickers && d.tickers.length) {
           tk.style.display = 'block';
