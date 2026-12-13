@@ -1,0 +1,152 @@
+/* === TFT ADS MANAGER PRO: FULL-WIDTH 19-CATEGORY & FEATURE CARD ALIGNMENT === */
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0 !important;
+  padding: 0 !important;
+  width: 100% !important;
+  max-width: 100vw !important;
+  min-height: 100vh;
+  overflow-x: hidden !important;
+  background-color: #f1f5f9;
+}
+
+/* 1. Root App Container — కుడివైపు ఖాళీ స్థలం లేకుండా 100% వెడల్పు */
+#root, #root > div {
+  display: flex !important;
+  flex-direction: row !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-height: 100vh !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+/* 2. Left Sidebar Fixed Width */
+aside, nav {
+  width: 240px !important;
+  min-width: 240px !important;
+  max-width: 240px !important;
+  flex: 0 0 240px !important;
+  height: 100vh !important;
+  position: sticky !important;
+  top: 0 !important;
+  overflow-y: auto !important;
+}
+
+/* 3. Right Main Content Area — మిగిలిన 100% వెడల్పును పూర్తిగా తీసుకోవాలి */
+main, #root > div > div:last-child {
+  flex: 1 1 0% !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  padding: 16px 20px !important;
+  margin: 0 !important;
+  overflow-x: hidden !important;
+}
+
+/* 4. లోపలి అన్ని Section Containers & Wrapper Divs పూర్తి వెడల్పుకు విస్తరించాలి */
+main > div,
+#root > div > div:last-child > div,
+section,
+[class*="container"],
+[class*="max-w-"] {
+  width: 100% !important;
+  max-width: 100% !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+}
+
+/* 5. Top Header & Search Toolbar Alignment */
+header, .top-toolbar {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 10px !important;
+  width: 100% !important;
+}
+
+/* 6. Customize Suite (#1 - #10 Features) & Device Cards Grid — సమాన ఎత్తు & 4 కాలమ్‌లు */
+.grid, [class*="grid-cols"] {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)) !important;
+  gap: 14px !important;
+  width: 100% !important;
+  align-items: stretch !important;
+}
+
+/* ప్రతి ఫీచర్ కార్డు (#1 నుండి #10) లోపల బటన్లు ఎప్పుడూ అడుగున ఒకే లైన్‌లో ఉండేలా */
+.grid > div, [class*="grid-cols"] > div {
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: space-between !important;
+  height: 100% !important;
+  min-width: 0 !important;
+}
+
+/* 7. Card Titles & Descriptions Wrapping Fix (టెక్స్ట్ కట్ అవ్వకుండా) */
+h1, h2, h3, h4, p, span {
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+}
+
+/* 8. Buttons & Action Row Alignment */
+button {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 5px !important;
+  line-height: 1.25 !important;
+  vertical-align: middle !important;
+  cursor: pointer;
+}
+
+/* 9. Form Inputs & Dropdowns Uniform Alignment */
+input:not([type="checkbox"]):not([type="radio"]),
+select,
+textarea {
+  max-width: 100% !important;
+  border-radius: 8px;
+  vertical-align: middle;
+}
+
+/* 10. Tables Full Width Alignment */
+table {
+  width: 100% !important;
+  border-collapse: collapse !important;
+  table-layout: auto !important;
+}
+
+th, td {
+  padding: 10px 12px !important;
+  text-align: left !important;
+  vertical-align: middle !important;
+}
+
+/* 11. Media Previews */
+video, img {
+  max-width: 100%;
+  border-radius: 8px;
+}
+
+/* 12. Mobile & Tablet Screen Support */
+@media (max-width: 900px) {
+  #root, #root > div {
+    flex-direction: column !important;
+  }
+  aside, nav {
+    width: 100% !important;
+    min-width: 100% !important;
+    max-width: 100% !important;
+    flex: none !important;
+    height: auto !important;
+    position: relative !important;
+  }
+  main, #root > div > div:last-child {
+    width: 100% !important;
+    padding: 12px !important;
+  }
+}
