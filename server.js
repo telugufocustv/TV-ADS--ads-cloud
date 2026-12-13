@@ -4,10 +4,10 @@ const fs = require("fs");
 const crypto = require("crypto");
 
 const app = express();
-app.use(express.json({ limit: "25mb" }));
-app.use(express.urlencoded({ extended: true, limit: "25mb" }));
+app.use(express.json({ limit: "30mb" }));
+app.use(express.urlencoded({ extended: true, limit: "30mb" }));
 
-// CORS & No-Cache headers
+// CORS & No-Cache
 app.use((req, res, next) => {
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Access-Control-Allow-Methods", "GET,POST,PUT,DELETE,OPTIONS");
@@ -16,13 +16,12 @@ app.use((req, res, next) => {
   next();
 });
 
-// Static frontend files (public లేదా root ఫోల్డర్)
 const publicDir = fs.existsSync(path.join(__dirname, "public"))
   ? path.join(__dirname, "public")
   : __dirname;
 app.use(express.static(publicDir, { index: false }));
 
-// Safe Redis & Cloudinary Setup (ప్యాకేజీ లేకపోయినా సర్వర్ క్రాష్ అవ్వకుండా)
+// Upstash Redis Safe Connection
 let redisClient = null;
 try {
   if (process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN) {
@@ -32,34 +31,47 @@ try {
       token: process.env.UPSTASH_REDIS_REST_TOKEN,
     });
   }
-} catch (e) {
-  console.warn("Upstash Redis init warning:", e.message);
+} catch (err) {
+  console.warn("Redis init warning:", err.message);
 }
 
 const MASTER_KEY = "tft_ads_pro_19_categories_master";
-let memoryFallbackState = null;
+let memoryState = null;
 
-function getDefault19Categories() {
+function createDefault19State() {
   return {
     version: Date.now(),
     updatedAt: new Date().toISOString(),
-    ads: [],
-    cat5_ads: [],
-    deletedAdIds: [],
+    // 1. Dashboard & 2. Live Center & Emergency
+    cat1_dashboard: { mode: "auto" },
+    cat2_liveEmergency: { active: false, title: "", message: "", mediaUrl: "", screens: ["ALL"] },
+    // 2B. Outdoor LED & DTH/JioTV
+    cat2b_outdoorLed: [],
+    // 3. Areas & Zones
+    cat3_zones: [{ id: "zone_all", name: "All Zones", active: true }],
+    // 4. TV Screens & LED Walls
     screens: [
       { id: "tv1", code: "1", name: "Redappa", area: "Remote", status: "online" },
       { id: "tv2", code: "2", name: "Seenu", area: "Remote", status: "offline" },
     ],
     cat4_screens: [],
-    cat2_liveEmergency: { active: false, title: "", message: "", mediaUrl: "", screens: ["ALL"] },
-    cat2b_outdoorLed: [],
-    cat3_zones: [{ id: "all", name: "All Zones", active: true }],
+    // 5. Advertisements & Media
+    ads: [],
+    cat5_ads: [],
+    deletedAdIds: [],
+    // 6. Playlists
+    playlists: [],
     cat6_playlists: [],
+    // 7. Time Schedules
+    schedules: [],
     cat7_schedules: [],
-    cat8_tickers: [],
+    // 8. Flash News & Tickers
     tickers: [],
+    cat8_tickers: [],
+    // 9. Social Media Syndicate
     cat9_socialSyndicate: [],
-    cat10_brandLayout: {
+    // 10. Brand & Layout
+    brandLayout: {
       fontFamily: "Ramabhadra",
       fontWeight: "bold",
       appFontSize: 15,
@@ -71,16 +83,29 @@ function getDefault19Categories() {
       showWatermark: true,
       themeColor: "#1d4ed8",
     },
+    cat10_brandLayout: {},
+    // 11. Franchise & Owners
     cat11_franchises: [],
+    // 12. Clients (CRM)
+    clients: [],
     cat12_clients: [],
+    // 13. Billing & Invoices
+    invoices: [],
     cat13_billing: [],
+    // 14. Marketing Leads
     cat14_marketingLeads: [],
+    // 15. AI Ad & Script Tools
     cat15_aiScripts: [],
-    cat16_reports: [],
+    // 16. Playback Reports (Real Proof of Play)
     proofOfPlay: [],
+    cat16_reports: [],
+    // 17. System Alerts & Logs
     cat17_alertsLogs: [],
+    // 18. Users, Password & Backup
+    users: [{ username: "admin", role: "superadmin" }],
     cat18_usersBackup: [],
-    cat19_playerSettings: {
+    // 19. Telugu Focus TV Ads Player Settings
+    playerSettings: {
       volume: 5,
       syncIntervalSec: 2,
       autoStartBoot: true,
@@ -89,6 +114,7 @@ function getDefault19Categories() {
       lastCacheClearAt: 0,
       forceReloadAt: 0,
     },
+    cat19_playerSettings: {},
   };
 }
 
@@ -105,85 +131,116 @@ function toSmoothPlayableUrl(rawUrl, resourceType) {
 }
 
 async function readMasterState() {
-  const base = getDefault19Categories();
+  const base = createDefault19State();
   try {
-    let raw = null;
-    if (redisClient) {
-      raw = await redisClient.get(MASTER_KEY);
-    } else {
-      raw = memoryFallbackState;
-    }
+    const raw = redisClient ? await redisClient.get(MASTER_KEY) : memoryState;
     if (!raw) return base;
     const parsed = typeof raw === "string" ? JSON.parse(raw) : raw;
-    const mergedAds = (parsed.ads || parsed.cat5_ads || []).map((a) => ({
+
+    // పాత & కొత్త కీలను సమన్వయం చేయడం (19 కేటగిరీలలో ఏదీ మిస్ అవ్వకుండా)
+    const rawAds = parsed.ads || parsed.cat5_ads || [];
+    const smoothAds = rawAds.map((a) => ({
       ...a,
       mediaUrl: toSmoothPlayableUrl(a.mediaUrl, a.resourceType),
     }));
+
+    const mergedScreens =
+      Array.isArray(parsed.screens) && parsed.screens.length
+        ? parsed.screens
+        : Array.isArray(parsed.cat4_screens) && parsed.cat4_screens.length
+        ? parsed.cat4_screens
+        : base.screens;
+
+    const mergedTickers = parsed.tickers || parsed.cat8_tickers || [];
+    const mergedPlaylists = parsed.playlists || parsed.cat6_playlists || [];
+    const mergedSchedules = parsed.schedules || parsed.cat7_schedules || [];
+    const mergedBrand = { ...base.brandLayout, ...(parsed.brandLayout || {}), ...(parsed.cat10_brandLayout || {}) };
+    const mergedPlayer = { ...base.playerSettings, ...(parsed.playerSettings || {}), ...(parsed.cat19_playerSettings || {}) };
+
     return {
       ...base,
       ...parsed,
-      ads: mergedAds,
-      cat5_ads: mergedAds,
+      ads: smoothAds,
+      cat5_ads: smoothAds,
+      screens: mergedScreens,
+      cat4_screens: mergedScreens,
+      tickers: mergedTickers,
+      cat8_tickers: mergedTickers,
+      playlists: mergedPlaylists,
+      cat6_playlists: mergedPlaylists,
+      schedules: mergedSchedules,
+      cat7_schedules: mergedSchedules,
+      brandLayout: mergedBrand,
+      cat10_brandLayout: mergedBrand,
+      playerSettings: mergedPlayer,
+      cat19_playerSettings: mergedPlayer,
       proofOfPlay: Array.isArray(parsed.proofOfPlay) ? parsed.proofOfPlay : [],
       deletedAdIds: Array.isArray(parsed.deletedAdIds) ? parsed.deletedAdIds : [],
     };
   } catch (err) {
     console.error("readMasterState error:", err.message);
-    return memoryFallbackState || base;
+    return memoryState || base;
   }
 }
 
 async function writeMasterState(nextState) {
   nextState.version = Date.now();
   nextState.updatedAt = new Date().toISOString();
+
+  // సింక్ కీలను రెండు పేర్లలోనూ సమానంగా ఉంచడం
   if (Array.isArray(nextState.ads)) nextState.cat5_ads = nextState.ads;
-  memoryFallbackState = nextState;
+  if (Array.isArray(nextState.screens)) nextState.cat4_screens = nextState.screens;
+  if (Array.isArray(nextState.tickers)) nextState.cat8_tickers = nextState.tickers;
+  if (Array.isArray(nextState.playlists)) nextState.cat6_playlists = nextState.playlists;
+  if (Array.isArray(nextState.schedules)) nextState.cat7_schedules = nextState.schedules;
+  if (nextState.brandLayout) nextState.cat10_brandLayout = nextState.brandLayout;
+  if (nextState.playerSettings) nextState.cat19_playerSettings = nextState.playerSettings;
+
+  memoryState = nextState;
   if (redisClient) {
     await redisClient.set(MASTER_KEY, JSON.stringify(nextState));
   }
   return nextState;
 }
 
-// Health check for Railway
 app.get("/health", (req, res) => {
-  res.status(200).json({ ok: true, status: "running", time: new Date().toISOString() });
+  res.json({ ok: true, time: new Date().toISOString() });
 });
 
-// 1. Direct Browser -> Cloudinary Upload Signature (No extra package needed)
+// 1. Direct Browser -> Cloudinary Upload Signature
 app.get("/api/cloudinary/sign", (req, res) => {
   try {
     const cloudName = process.env.CLOUDINARY_CLOUD_NAME;
     const apiKey = process.env.CLOUDINARY_API_KEY;
     const apiSecret = process.env.CLOUDINARY_API_SECRET;
     if (!cloudName || !apiKey || !apiSecret) {
-      return res.status(500).json({ ok: false, error: "Cloudinary env variables missing in Railway" });
+      return res.status(500).json({ ok: false, error: "Cloudinary keys missing in Railway Variables" });
     }
     const timestamp = Math.round(Date.now() / 1000);
     const folder = "tft_ads_manager_pro";
-    const toSign = `folder=${folder}&timestamp=${timestamp}${apiSecret}`;
-    const signature = crypto.createHash("sha1").update(toSign).digest("hex");
-
+    const signature = crypto
+      .createHash("sha1")
+      .update(`folder=${folder}&timestamp=${timestamp}${apiSecret}`)
+      .digest("hex");
     res.json({ ok: true, timestamp, signature, folder, cloudName, apiKey });
   } catch (err) {
     res.status(500).json({ ok: false, error: err.message });
   }
 });
 
-// 2. Save Direct Uploaded Ad
+// 2. Save Direct Uploaded Ad (Bulk / Single)
 app.post("/api/ads/save-direct", async (req, res) => {
   try {
     const { title, client, duration, mediaUrl, publicId, resourceType, fileSize, screens } = req.body || {};
     if (!mediaUrl) return res.status(400).json({ ok: false, error: "mediaUrl required" });
 
     const state = await readMasterState();
-    const smoothUrl = toSmoothPlayableUrl(mediaUrl, resourceType);
-
     const newAd = {
       id: `ad_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
       title: title || "TFT Ad",
       client: client || "TFT ALL Ads",
       duration: Math.max(1, Number(duration || 15)),
-      mediaUrl: smoothUrl,
+      mediaUrl: toSmoothPlayableUrl(mediaUrl, resourceType),
       publicId: publicId || "",
       resourceType: resourceType || "video",
       fileSize: Number(fileSize || 0),
@@ -200,7 +257,7 @@ app.post("/api/ads/save-direct", async (req, res) => {
   }
 });
 
-// 3. Edit / Replace Existing Ad
+// 3. Edit / Change / Replace Ad
 app.put("/api/ads/:id", async (req, res) => {
   try {
     const state = await readMasterState();
@@ -215,6 +272,7 @@ app.put("/api/ads/:id", async (req, res) => {
     if (req.body.client !== undefined) existing.client = req.body.client;
     if (req.body.duration !== undefined) existing.duration = Math.max(1, Number(req.body.duration));
     if (req.body.enabled !== undefined) existing.enabled = req.body.enabled === true || req.body.enabled === "true";
+    if (req.body.screens !== undefined) existing.screens = req.body.screens;
 
     state.ads[idx] = existing;
     const updated = await writeMasterState(state);
@@ -239,7 +297,7 @@ app.delete("/api/ads/:id", async (req, res) => {
   }
 });
 
-// 5. 19 Categories State Read & Sync (<5s)
+// 5. 19 Categories Full Read & Sync (<5s)
 app.get(["/api/state", "/api/19state"], async (req, res) => {
   try {
     res.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
@@ -250,25 +308,27 @@ app.get(["/api/state", "/api/19state"], async (req, res) => {
   }
 });
 
-app.post(["/api/state/update", "/api/19state/sync"], async (req, res) => {
+app.post(["/api/state", "/api/state/update", "/api/19state/sync"], async (req, res) => {
   try {
     res.set("Cache-Control", "no-store");
     const current = await readMasterState();
-    const { categoryKey, data, patch, fullState, action } = req.body || {};
+    const body = req.body || {};
 
     let next = { ...current };
-    if (fullState && typeof fullState === "object") {
-      next = { ...next, ...fullState };
-    } else if (patch && typeof patch === "object") {
-      next = { ...next, ...patch };
-    } else if (categoryKey) {
-      next[categoryKey] = data;
+    if (body.fullState && typeof body.fullState === "object") {
+      next = { ...next, ...body.fullState };
+    } else if (body.patch && typeof body.patch === "object") {
+      next = { ...next, ...body.patch };
+    } else if (body.categoryKey) {
+      next[body.categoryKey] = body.data;
+    } else if (typeof body === "object" && Object.keys(body).length > 0 && !body.action) {
+      next = { ...next, ...body };
     }
 
-    if (action === "CLEAR_CACHE") {
-      next.cat19_playerSettings = { ...(next.cat19_playerSettings || {}), lastCacheClearAt: Date.now() };
-    } else if (action === "FORCE_RELOAD") {
-      next.cat19_playerSettings = { ...(next.cat19_playerSettings || {}), forceReloadAt: Date.now() };
+    if (body.action === "CLEAR_CACHE") {
+      next.playerSettings = { ...(next.playerSettings || {}), lastCacheClearAt: Date.now() };
+    } else if (body.action === "FORCE_RELOAD") {
+      next.playerSettings = { ...(next.playerSettings || {}), forceReloadAt: Date.now() };
     }
 
     const saved = await writeMasterState(next);
@@ -278,13 +338,20 @@ app.post(["/api/state/update", "/api/19state/sync"], async (req, res) => {
   }
 });
 
-// 6. Player Sync API (<5s for Web Player & Android APK)
+// 6. Real-Time <5s Player Sync (Web & Android APK)
 app.get("/api/player/sync", async (req, res) => {
   try {
     res.set("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
     const clientV = Number(req.query.v || 0);
     const screenId = String(req.query.screenId || "ALL");
     const state = await readMasterState();
+
+    // స్క్రీన్ ఆన్‌లైన్ స్టేటస్ నమోదు
+    const scr = (state.screens || []).find((s) => s.id === screenId || s.code === screenId);
+    if (scr) {
+      scr.status = "online";
+      scr.lastSeen = Date.now();
+    }
 
     if (clientV && clientV === state.version) {
       return res.json({ ok: true, changed: false, version: state.version });
@@ -304,10 +371,12 @@ app.get("/api/player/sync", async (req, res) => {
       updatedAt: state.updatedAt,
       ads: activeAds,
       deletedAdIds: state.deletedAdIds || [],
-      tickers: state.cat8_tickers || state.tickers || [],
+      playlists: state.playlists || [],
+      schedules: state.schedules || [],
+      tickers: state.tickers || [],
       liveEmergency: state.cat2_liveEmergency || { active: false },
-      brandLayout: state.cat10_brandLayout || {},
-      playerSettings: state.cat19_playerSettings || {},
+      brandLayout: state.brandLayout || {},
+      playerSettings: state.playerSettings || {},
     });
   } catch (err) {
     res.status(500).json({ ok: false, error: err.message });
@@ -353,7 +422,7 @@ app.get("/api/reports", async (req, res) => {
   }
 });
 
-// 8. Built-in Telugu Focus TV Ads Player (/player, /tv1, /tv2)
+// 8. Telugu Focus TV Ads Player (/player, /tv1, /tv2)
 app.get(["/player", "/tv1", "/tv2", "/screen/:id"], (req, res) => {
   const screenId = req.params.id || (req.path === "/tv2" ? "tv2" : req.query.screenId || "tv1");
   res.set("Content-Type", "text/html; charset=utf-8");
@@ -369,21 +438,41 @@ app.get(["/player", "/tv1", "/tv2", "/screen/:id"], (req, res) => {
     video, img { width: 100%; height: 100%; object-fit: contain; background: #000; }
     #badge { position: fixed; top: 10px; right: 12px; background: rgba(0,0,0,0.65); padding: 4px 10px; border-radius: 6px; font-size: 12px; color: #4ade80; z-index: 50; }
     #ticker { position: fixed; bottom: 0; left: 0; width: 100%; background: #b91c1c; color: #fff; font-size: 22px; font-weight: bold; padding: 8px 0; display: none; z-index: 40; }
+    #emergency { position: fixed; inset: 0; background: #7f1d1d; color: #fff; display: none; flex-direction: column; align-items: center; justify-content: center; z-index: 100; text-align: center; padding: 24px; }
   </style>
 </head>
 <body>
-  <div id="badge">● LIVE (${screenId})</div>
+  <div id="badge">● LIVE SYNC (${screenId})</div>
+  <div id="emergency"><h1 id="emTitle" style="font-size:42px;margin-bottom:16px;"></h1><p id="emMsg" style="font-size:26px;"></p></div>
   <div id="stage"><h2 style="color:#94a3b8;">Loading Ads...</h2></div>
   <div id="ticker"><marquee id="tickerText"></marquee></div>
   <script>
     const SCREEN_ID = "${screenId}";
-    let playlist = [], idx = 0, ver = 0, timer = null;
+    let playlist = [], idx = 0, ver = 0, timer = null, lastReloadAt = 0;
 
     async function sync() {
       try {
         const res = await fetch('/api/player/sync?screenId=' + encodeURIComponent(SCREEN_ID) + '&t=' + Date.now(), { cache: 'no-store' });
         const d = await res.json();
         if (!d.ok) return;
+
+        // 19. Force Reload All Devices Now బటన్ నొక్కినప్పుడు
+        if (d.playerSettings && d.playerSettings.forceReloadAt && d.playerSettings.forceReloadAt !== lastReloadAt) {
+          if (lastReloadAt !== 0) return location.reload();
+          lastReloadAt = d.playerSettings.forceReloadAt;
+        }
+
+        // 2. Live Center & Emergency అలర్ట్
+        const emDiv = document.getElementById('emergency');
+        if (d.liveEmergency && d.liveEmergency.active) {
+          emDiv.style.display = 'flex';
+          document.getElementById('emTitle').textContent = d.liveEmergency.title || 'EMERGENCY ALERT';
+          document.getElementById('emMsg').textContent = d.liveEmergency.message || '';
+        } else {
+          emDiv.style.display = 'none';
+        }
+
+        // 8. Flash News & Tickers
         const tk = document.getElementById('ticker');
         if (d.tickers && d.tickers.length) {
           tk.style.display = 'block';
@@ -391,6 +480,7 @@ app.get(["/player", "/tv1", "/tv2", "/screen/:id"], (req, res) => {
         } else {
           tk.style.display = 'none';
         }
+
         if (d.version !== ver) {
           const empty = playlist.length === 0;
           ver = d.version;
@@ -439,16 +529,14 @@ app.get(["/player", "/tv1", "/tv2", "/screen/:id"], (req, res) => {
 </html>`);
 });
 
-// Serve Main Dashboard HTML
 app.get("*", (req, res) => {
   const indexFile = path.join(publicDir, "index.html");
   if (fs.existsSync(indexFile)) {
     return res.sendFile(indexFile);
   }
-  res.status(200).send("TFT ADS MANAGER PRO Server is Online");
+  res.status(200).send("TFT ADS MANAGER PRO Online");
 });
 
-// Railway Port & Host Binding (502 Bad Gateway నివారిస్తుంది)
 const PORT = Number(process.env.PORT) || 3000;
 app.listen(PORT, "0.0.0.0", () => {
   console.log(`TFT ADS MANAGER PRO running on 0.0.0.0:${PORT}`);
