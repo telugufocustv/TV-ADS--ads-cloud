@@ -59,7 +59,16 @@
     let adIndex = 0;
     let currentAdKey = "";
     let slideTimer = null;
+    let videoStallTimer = null;
+    let videoAdvanceHandled = false;
     let lastCmdId = sessionStorage.getItem("tft_apk_cmd") || "";
+
+    function clearVideoStallTimer() {
+      if (videoStallTimer) {
+        clearTimeout(videoStallTimer);
+        videoStallTimer = null;
+      }
+    }
     let lastLoggedKey = "";
 
     setInterval(() => {
@@ -203,6 +212,8 @@
       if (!forceNew && currentAdKey === key) return;
 
       currentAdKey = key;
+      clearVideoStallTimer();
+      videoAdvanceHandled = false;
       if (slideTimer) clearTimeout(slideTimer);
 
       if (lastLoggedKey !== key && assignedScreenId) {
@@ -221,13 +232,48 @@
         mw.innerHTML = `<iframe src="https://www.youtube.com/embed/${vid}?autoplay=1&mute=${volNorm === 0 ? 1 : 0}&controls=0&loop=1&playlist=${vid}&playsinline=1" allow="autoplay *; fullscreen *" allowfullscreen></iframe>`;
         slideTimer = setTimeout(nextAd, (Number(ad.duration) || 15) * 1000);
       } else if (ad.fileType?.startsWith("video/") || /\.(mp4|webm|mov|m3u8)(\?|$)/i.test(url)) {
-        mw.innerHTML = `<video id="activeTvVid" src="${url}" autoplay playsinline style="object-fit:${fitMode};"></video>`;
-        const v = document.getElementById("activeTvVid");
+        const v = document.createElement("video");
+        v.id = "activeTvVid";
+        v.autoplay = true;
+        v.playsInline = true;
+        v.preload = "auto";
+        v.controls = false;
+        v.setAttribute("webkit-playsinline", "");
+        v.setAttribute("disablepictureinpicture", "");
+        v.style.width = "100%";
+        v.style.height = "100%";
+        v.style.objectFit = fitMode;
+        mw.replaceChildren(v);
         v.volume = volNorm;
         v.muted = volNorm === 0;
-        v.onended = nextAd;
-        v.onerror = nextAd;
-        v.play().catch(() => { v.muted = true; v.play().catch(nextAd); });
+
+        const advanceVideoOnce = () => {
+          if (videoAdvanceHandled) return;
+          videoAdvanceHandled = true;
+          clearVideoStallTimer();
+          nextAd();
+        };
+        const armVideoStallWatchdog = () => {
+          clearVideoStallTimer();
+          videoStallTimer = setTimeout(() => {
+            if (!videoAdvanceHandled && v.isConnected && v.readyState < HTMLMediaElement.HAVE_FUTURE_DATA) {
+              console.warn("TV Player: video buffering exceeded 25 seconds; advancing to next ad.");
+              advanceVideoOnce();
+            }
+          }, 25000);
+        };
+        v.addEventListener("ended", advanceVideoOnce, { once: true });
+        v.addEventListener("error", advanceVideoOnce, { once: true });
+        v.addEventListener("waiting", armVideoStallWatchdog);
+        v.addEventListener("stalled", armVideoStallWatchdog);
+        v.addEventListener("playing", clearVideoStallTimer);
+        v.addEventListener("canplay", clearVideoStallTimer);
+        v.src = url;
+        v.load();
+        v.play().catch(() => {
+          v.muted = true;
+          v.play().catch(advanceVideoOnce);
+        });
       } else {
         mw.innerHTML = `<img src="${url}" alt="${ad.name}" style="object-fit:${fitMode};" />`;
         slideTimer = setTimeout(nextAd, (Number(ad.duration) || 10) * 1000);
