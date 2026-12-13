@@ -6,6 +6,7 @@ import fs from "fs";
 import path from "path";
 import crypto from "crypto";
 import { fileURLToPath } from "url";
+import { createAreaClientRouter } from "./routes/areaClientRoutes.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -46,7 +47,7 @@ function ensureWritableDirectory(dirPath) {
 ensureWritableDirectory(DATA_DIR);
 ensureWritableDirectory(UPLOAD_DIR);
 
-// మొత్తం 19 కేటగిరీల కలెక్షన్లు (Existing DB 100% Preserved)
+// మొత్తం 19 కేటగిరీల కలెక్షన్లు (Existing DB Preserved)
 const COLLECTION_NAMES = [
   "areas",
   "screens",
@@ -1478,6 +1479,9 @@ app.post("/api/sync-cloud-now", auth, async (req, res) => {
   await pushSnapshotToCloud();
   res.json({ ok: true, time: now() });
 });
+
+// ==================== AREA & CLIENT NAME MODULE ROUTES ====================
+app.use("/api/area-client", createAreaClientRouter({ DATA_DIR, UPLOAD_DIR, broadcastSyncEvent, scheduleCloudBackup }));
 
 app.get(["/player", "/tv1", "/tv2", "/tv3", "/tv4", "/tv5", "/screen/:id"], (req, res) => {
   const file = path.join(PUBLIC_DIR, "player.html");
