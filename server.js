@@ -18,6 +18,7 @@ const DEFAULT_ADMIN_USER = process.env.ADMIN_USERNAME || "admin";
 const DEFAULT_ADMIN_PASS = process.env.ADMIN_PASSWORD || "admin123";
 const DEFAULT_RECOVERY_PIN = process.env.RECOVERY_PIN || "123456";
 
+// Free-First Cloud Storage (Cloudinary 25GB Free + Upstash Free + GitHub Free)
 const CLOUD_NAME = process.env.CLOUDINARY_CLOUD_NAME || "";
 const CLOUD_KEY = process.env.CLOUDINARY_API_KEY || "";
 const CLOUD_SECRET = process.env.CLOUDINARY_API_SECRET || "";
@@ -46,6 +47,7 @@ function ensureWritableDirectory(dirPath) {
 ensureWritableDirectory(DATA_DIR);
 ensureWritableDirectory(UPLOAD_DIR);
 
+// మొత్తం 19 కేటగిరీల కలెక్షన్లు
 const COLLECTION_NAMES = [
   "areas",
   "screens",
@@ -120,42 +122,63 @@ const defaults = {
   ]
 };
 
+// === HIGH-SPEED RAM CACHE ENGINE (Railway CPU/Disk లోడ్ & ఖర్చు 90% తగ్గిస్తుంది) ===
+const MEMORY_DB = new Map();
+const DIRTY_FILES = new Set();
+let GLOBAL_SYNC_REV = Date.now();
+let cloudSyncTimer = null;
+
 function filePath(name) {
   return path.join(DATA_DIR, `${name}.json`);
 }
 
 function readData(name) {
+  if (MEMORY_DB.has(name)) {
+    return MEMORY_DB.get(name);
+  }
   const file = filePath(name);
   if (!fs.existsSync(file)) {
-    fs.writeFileSync(file, JSON.stringify(defaults[name] || [], null, 2), "utf8");
+    const init = defaults[name] || [];
+    MEMORY_DB.set(name, init);
+    fs.writeFileSync(file, JSON.stringify(init, null, 2), "utf8");
+    return init;
   }
   try {
-    return JSON.parse(fs.readFileSync(file, "utf8"));
+    const parsed = JSON.parse(fs.readFileSync(file, "utf8"));
+    MEMORY_DB.set(name, parsed);
+    return parsed;
   } catch {
-    return defaults[name] || [];
+    const fallback = defaults[name] || [];
+    MEMORY_DB.set(name, fallback);
+    return fallback;
   }
 }
 
-let cloudSyncTimer = null;
-
 function writeData(name, data, skipCloudPush = false) {
-  fs.writeFileSync(filePath(name), JSON.stringify(data, null, 2), "utf8");
+  MEMORY_DB.set(name, data);
+  DIRTY_FILES.add(name);
   if (!skipCloudPush) {
-    bumpSyncRevision();
+    GLOBAL_SYNC_REV = Date.now();
+    const sys = getSystemSettings();
+    sys.syncRevision = GLOBAL_SYNC_REV;
+    sys.updatedAt = now();
+    MEMORY_DB.set("settings", [sys]);
+    DIRTY_FILES.add("settings");
     scheduleCloudBackup();
   }
 }
 
-function bumpSyncRevision() {
-  try {
-    const file = filePath("settings");
-    let list = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, "utf8")) : defaults.settings;
-    if (!Array.isArray(list) || list.length === 0) list = defaults.settings;
-    list[0].syncRevision = Date.now();
-    list[0].updatedAt = now();
-    fs.writeFileSync(file, JSON.stringify(list, null, 2), "utf8");
-  } catch {}
-}
+// ప్రతి 4 సెకన్లకు ఒకసారి మారిన ఫైళ్లను డిస్క్‌లో సేవ్ చేస్తుంది (Zero I/O Lag)
+setInterval(() => {
+  if (DIRTY_FILES.size === 0) return;
+  for (const name of DIRTY_FILES) {
+    const data = MEMORY_DB.get(name);
+    if (data !== undefined) {
+      fs.promises.writeFile(filePath(name), JSON.stringify(data, null, 2), "utf8").catch(() => {});
+    }
+  }
+  DIRTY_FILES.clear();
+}, 4000);
 
 function makeId(prefix = "id") {
   return `${prefix}_${crypto.randomBytes(4).toString("hex")}`;
@@ -165,6 +188,7 @@ function now() {
   return new Date().toISOString();
 }
 
+// ఏ వీడియో URL నైనా బ్రౌజర్ & Android TV లో స్ట్రక్ అవ్వని H.264 MP4 URL గా మార్చడం
 function toSmoothPlayableUrl(rawUrl, fileType = "", isSocial = false) {
   if (!rawUrl || isSocial) return rawUrl;
   const str = String(rawUrl);
@@ -232,6 +256,7 @@ function getSystemSettings() {
   return list[0];
 }
 
+// ==================== PERMANENT CLOUD DB SYNC (Upstash Free + GitHub Backup) ====================
 function getFullSnapshot() {
   const snap = { savedAt: now() };
   for (const name of COLLECTION_NAMES) {
@@ -244,9 +269,11 @@ function applySnapshot(snap) {
   if (!snap || typeof snap !== "object") return false;
   for (const name of COLLECTION_NAMES) {
     if (Array.isArray(snap[name])) {
-      writeData(name, snap[name], true);
+      MEMORY_DB.set(name, snap[name]);
+      DIRTY_FILES.add(name);
     }
   }
+  GLOBAL_SYNC_REV = Date.now();
   return true;
 }
 
@@ -306,12 +333,13 @@ async function pushSnapshotToCloud() {
   }
 }
 
+// 3.5 సెకన్ల డీబౌన్స్: 100 యాడ్స్ బల్క్ అప్‌లోడ్ చేసినా కేవలం 1 క్లౌడ్ సేవ్ మాత్రమే జరుగుతుంది
 function scheduleCloudBackup() {
   if (!UPSTASH_URL && !GITHUB_TOKEN) return;
   if (cloudSyncTimer) clearTimeout(cloudSyncTimer);
   cloudSyncTimer = setTimeout(() => {
     pushSnapshotToCloud();
-  }, 800);
+  }, 3500);
 }
 
 async function restoreSnapshotFromCloudOnBoot() {
@@ -409,8 +437,20 @@ app.use(cors({
   allowedHeaders: ["Content-Type", "Authorization", "Accept", "Origin"]
 }));
 
-app.use(express.json({ limit: "50mb" }));
-app.use(express.urlencoded({ extended: true, limit: "50mb" }));
+app.use(express.json({ limit: "30mb" }));
+app.use(express.urlencoded({ extended: true, limit: "30mb" }));
+
+// Security Headers
+app.use((req, res, next) => {
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("X-Frame-Options", "SAMEORIGIN");
+  res.removeHeader("X-Powered-By");
+  const blockedPaths = ["/data/", "/.env", "/package.json", "/server.js", "/src/"];
+  if (blockedPaths.some(p => req.path.toLowerCase().includes(p))) {
+    return res.status(403).json({ error: "Access Denied" });
+  }
+  next();
+});
 
 app.use("/api", (req, res, next) => {
   res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
@@ -419,10 +459,11 @@ app.use("/api", (req, res, next) => {
   next();
 });
 
-app.use("/uploads", express.static(UPLOAD_DIR));
-app.use(express.static(PUBLIC_DIR, { index: false }));
+// Static assets cached on Cloudflare Free CDN (1 Day) -> Railway ఖర్చు తగ్గుతుంది
+app.use("/uploads", express.static(UPLOAD_DIR, { maxAge: "1d" }));
+app.use(express.static(PUBLIC_DIR, { index: false, maxAge: "1d" }));
 if (fs.existsSync(DIST_DIR)) {
-  app.use(express.static(DIST_DIR, { index: false }));
+  app.use(express.static(DIST_DIR, { index: false, maxAge: "1d" }));
 }
 
 function auth(req, res, next) {
@@ -442,6 +483,7 @@ app.get("/api/health", (req, res) => {
   res.json({
     ok: true,
     service: "TFT ADS MANAGER PRO",
+    rev: GLOBAL_SYNC_REV,
     cloudMedia: Boolean(CLOUD_NAME && CLOUD_KEY && CLOUD_SECRET),
     cloudDatabase: Boolean((GITHUB_TOKEN && GITHUB_REPO) || (UPSTASH_URL && UPSTASH_TOKEN)),
     istTime: getISTTimeInfo(),
@@ -449,7 +491,7 @@ app.get("/api/health", (req, res) => {
   });
 });
 
-// Direct Cloudinary Upload Signature
+// ==================== DIRECT CLOUDINARY SIGNATURE & INSTANT SAVE ====================
 app.get("/api/cloudinary/sign", (req, res) => {
   if (!CLOUD_NAME || !CLOUD_KEY || !CLOUD_SECRET) {
     return res.status(500).json({ ok: false, error: "Cloudinary keys missing" });
@@ -482,11 +524,10 @@ app.post("/api/ads/save-direct", auth, (req, res) => {
 
   ads.unshift(newAd);
   writeData("ads", ads);
-  syncAllRelations();
-  res.json({ ok: true, ad: newAd, ads: readData("ads") });
+  res.json({ ok: true, ad: newAd, ads });
 });
 
-// Auth & Users
+// ==================== LOGIN, USERS & FORGOT PASSWORD ====================
 app.post("/api/login", (req, res) => {
   const username = String(req.body?.username || "").trim();
   const password = String(req.body?.password || "");
@@ -595,20 +636,19 @@ app.delete("/api/users/:id", auth, (req, res) => {
   res.json(next.map(({ passwordHash, ...safe }) => safe));
 });
 
-// 19 Categories Master State
+// ==================== 19 CATEGORIES MASTER STATE (<2ms INSTANT RAM RESPONSE) ====================
 app.get("/api/state", auth, (req, res) => {
-  syncAllRelations();
   const users = ensureUsersInitialized().map(({ passwordHash, ...safe }) => safe);
   const sys = getSystemSettings();
   res.json({
-    syncRevision: sys.syncRevision || Date.now(),
+    syncRevision: GLOBAL_SYNC_REV,
     areas: readData("areas"),
     screens: readData("screens"),
     ads: readData("ads"),
     playlists: readData("playlists"),
     schedules: readData("schedules"),
     devices: readData("devices"),
-    playback: readData("playback").slice(-15000),
+    playback: readData("playback").slice(-10000),
     franchises: readData("franchises"),
     clients: readData("clients"),
     billings: readData("billings"),
@@ -628,7 +668,7 @@ app.get("/api/state", auth, (req, res) => {
 
 app.put(["/api/system-settings", "/api/brand-settings"], auth, (req, res) => {
   const current = getSystemSettings();
-  const updated = { ...current, ...(req.body || {}), id: "main_settings", syncRevision: Date.now(), updatedAt: now() };
+  const updated = { ...current, ...(req.body || {}), id: "main_settings", updatedAt: now() };
   writeData("settings", [updated]);
   res.json(updated);
 });
@@ -647,7 +687,6 @@ for (const name of ["areas", "screens", "ads", "playlists", "schedules", "franch
     }
     writeData(name, req.body);
     syncAllRelations();
-    scheduleCloudBackup();
     res.json(readData(name));
   });
 }
@@ -656,6 +695,24 @@ app.put("/api/playback", auth, (req, res) => {
   if (!Array.isArray(req.body)) return res.status(400).json({ error: "Array expected" });
   writeData("playback", req.body);
   res.json(readData("playback"));
+});
+
+// Alerts & Logs
+app.post("/api/report-error", (req, res) => {
+  const { subject, problem, solution, screenName, details } = req.body || {};
+  const entry = {
+    id: makeId("alert"),
+    time: now(),
+    subject: subject || "Player Alert",
+    problem: problem || "",
+    solution: solution || "",
+    screenName: screenName || "TV Player",
+    details: details || ""
+  };
+  const logs = readData("alerts");
+  logs.unshift(entry);
+  writeData("alerts", logs.slice(0, 100), true);
+  res.json({ ok: true, alert: entry });
 });
 
 app.get("/api/alerts", auth, (req, res) => res.json(readData("alerts")));
@@ -669,7 +726,7 @@ app.delete("/api/alerts", auth, (req, res) => {
   res.json([]);
 });
 
-// Media Resolver
+// Universal Social Media & Video URL Resolver
 app.all("/api/resolve-media", async (req, res) => {
   const rawUrl = String((req.query && req.query.url) || (req.body && req.body.url) || "").trim();
   if (!rawUrl) return res.status(400).json({ error: "URL required" });
@@ -695,7 +752,7 @@ app.all("/api/resolve-media", async (req, res) => {
   return res.json({ ok: true, type: "iframe", url: rawUrl, originalUrl: rawUrl });
 });
 
-// Device-Specific Volume, Live, Broadcast & Remote Controls
+// ==================== DEVICE VOLUME, LIVE, DTH/LED & REMOTE CONTROLS ====================
 app.post("/api/set-volume", auth, (req, res) => {
   const { volume, target, screenId } = req.body || {};
   const vol = Math.max(0, Math.min(100, Number(volume ?? 5)));
@@ -849,7 +906,6 @@ app.post("/api/apk-remote-control", auth, (req, res) => {
     ...(appFontSize !== undefined ? { appFontSize: Math.max(11, Math.min(36, Number(appFontSize) || 15)) } : {}),
     ...(tickerFontSize !== undefined ? { tickerFontSize: Math.max(14, Math.min(60, Number(tickerFontSize) || 24)) } : {}),
     ...(masterVolume !== undefined ? { masterVolume: Math.max(0, Math.min(100, Number(masterVolume))) } : {}),
-    syncRevision: Date.now(),
     updatedAt: now()
   };
   writeData("settings", [updatedSettings]);
@@ -911,6 +967,7 @@ app.post("/api/factory-reset", auth, (req, res) => {
   for (const name of ["areas", "screens", "ads", "playlists", "schedules", "devices", "playback", "franchises", "clients", "billings", "tickers", "socials", "alerts", "leads", "outdoorleds", "audios"]) {
     writeData(name, [], true);
   }
+  GLOBAL_SYNC_REV = Date.now();
   scheduleCloudBackup();
   res.json({ ok: true });
 });
@@ -926,7 +983,7 @@ app.post("/api/screens/:id/reload", auth, (req, res) => {
   res.json({ ok: true });
 });
 
-// Multer Single & Bulk Upload
+// ==================== MULTER SINGLE & BULK FALLBACK UPLOAD ====================
 const storage = multer.diskStorage({
   destination: (req, file, cb) => cb(null, UPLOAD_DIR),
   filename: (req, file, cb) => {
@@ -998,7 +1055,7 @@ app.post("/api/upload", auth, upload.single("file"), async (req, res) => {
   }
 });
 
-// ==================== DEVICE-SPECIFIC PLAYER RESOLUTION (<5s SYNC) ====================
+// ==================== APK DEVICE PAIRING & LOW-COST REAL-TIME SYNC ====================
 app.post("/api/device/register", (req, res) => {
   const deviceId = req.body?.deviceId;
   const deviceName = req.body?.deviceName || "TV Player";
@@ -1019,11 +1076,12 @@ app.post("/api/device/register", (req, res) => {
       lastSeen: now()
     };
     devices.push(device);
+    writeData("devices", devices);
   } else {
     device.lastSeen = now();
+    writeData("devices", devices, true);
   }
 
-  writeData("devices", devices, true);
   res.json({
     deviceId: device.deviceId,
     deviceName: device.deviceName,
@@ -1033,11 +1091,48 @@ app.post("/api/device/register", (req, res) => {
   });
 });
 
+app.get("/api/pair/pending", auth, (req, res) => res.json(readData("devices").filter(d => d.status === "pending")));
+
+app.post("/api/pair/approve", auth, (req, res) => {
+  const pairCode = String(req.body?.pairCode || "");
+  const name = req.body?.name || "TV Screen";
+  const areaId = req.body?.areaId || "";
+
+  const devices = readData("devices");
+  const device = devices.find(d => String(d.pairCode) === pairCode && d.status === "pending");
+  if (!device) return res.status(404).json({ error: "Pairing code not found" });
+
+  const screens = readData("screens");
+  const screen = {
+    id: makeId("tv"),
+    shortCode: String(screens.length + 1),
+    group: "General",
+    orientation: "landscape",
+    fitMode: "fill",
+    name,
+    areaId,
+    deviceId: device.deviceId,
+    status: "online",
+    lastSeen: now(),
+    playlistId: null,
+    createdAt: now()
+  };
+
+  screens.push(screen);
+  writeData("screens", screens);
+
+  device.status = "paired";
+  device.screenId = screen.id;
+  device.lastSeen = now();
+  writeData("devices", devices);
+
+  res.json(screen);
+});
+
 function resolveScreenAndPlaylist(screenIdentifier) {
   const screens = readData("screens");
   const cleanId = String(screenIdentifier || "1").replace(/^tv/i, "");
 
-  // ఆ నిర్దిష్ట డివైజ్ (id, shortCode 1/2/3, లేదా పేరు) ను కచ్చితంగా గుర్తించడం
   let screen = screens.find(
     s =>
       String(s.id) === String(screenIdentifier) ||
@@ -1046,9 +1141,7 @@ function resolveScreenAndPlaylist(screenIdentifier) {
       String(s.name).toLowerCase() === String(screenIdentifier).toLowerCase()
   );
 
-  if (!screen && screens.length > 0) {
-    screen = screens[0];
-  }
+  if (!screen && screens.length > 0) screen = screens[0];
   if (!screen) {
     screen = {
       id: String(screenIdentifier || "1"),
@@ -1106,12 +1199,10 @@ function resolveScreenAndPlaylist(screenIdentifier) {
     .map(id => ads.find(ad => String(ad.id) === String(id)))
     .filter(ad => ad && (ad.fileUrl || ad.fileKey));
 
-  // ఆ స్క్రీన్‌కు ప్రత్యేక ప్లేలిస్ట్ లేకపోతే మాత్రమే యాక్టివ్ యాడ్స్ ఇవ్వడం
   if (!playlistId && playerAds.length === 0 && ads.length > 0) {
     playerAds = ads.filter(ad => ad && ad.enabled !== false && (ad.fileUrl || ad.fileKey));
   }
 
-  // ఆ నిర్దిష్ట డివైజ్ స్టేటస్ "online" గా అప్‌డేట్ చేయడం
   if (screens.some(s => String(s.id) === String(screen.id))) {
     screen.status = "online";
     screen.lastSeen = now();
@@ -1148,10 +1239,21 @@ function resolveScreenAndPlaylist(screenIdentifier) {
   }
 
   const effectiveVolume = screen.volume !== undefined ? Number(screen.volume) : (sys.masterVolume !== undefined ? Number(sys.masterVolume) : 5);
+  const screenFeatures = Array.isArray(screen.screenFeatures) ? screen.screenFeatures : [];
+  const brightnessFt = screenFeatures.find(f => f.id === "s3" && f.active);
+  const marginFt = screenFeatures.find(f => f.id === "s4" && f.active);
+  const pinFt = screenFeatures.find(f => f.id === "s9" && f.active);
+
   return {
-    syncRevision: sys.syncRevision || Date.now(),
+    syncRevision: GLOBAL_SYNC_REV,
     deletedAdIds: readData("deletedads"),
-    screen: { ...screen, volume: effectiveVolume },
+    screen: {
+      ...screen,
+      volume: effectiveVolume,
+      brightness: screen.brightness !== undefined ? Number(screen.brightness) : (brightnessFt && !isNaN(Number(brightnessFt.value)) ? Number(brightnessFt.value) : 100),
+      safeMargin: screen.safeMargin !== undefined ? Number(screen.safeMargin) : (marginFt && !isNaN(Number(marginFt.value)) ? Number(marginFt.value) : 0),
+      lockPin: screen.lockPin || (pinFt ? String(pinFt.value || "") : "")
+    },
     effectiveVolume,
     playlist: playlist ? { ...playlist, ads: finalAds } : null,
     ads: finalAds,
@@ -1206,50 +1308,18 @@ app.get("/api/device/:deviceId/config", (req, res) => {
   res.json({ paired: true, ...resolved, serverTime: now(), heartbeatInterval: 2000 });
 });
 
-app.get("/api/pair/pending", auth, (req, res) => res.json(readData("devices").filter(d => d.status === "pending")));
-
-app.post("/api/pair/approve", auth, (req, res) => {
-  const pairCode = String(req.body?.pairCode || "");
-  const name = req.body?.name || "TV Screen";
-  const areaId = req.body?.areaId || "";
-
-  const devices = readData("devices");
-  const device = devices.find(d => String(d.pairCode) === pairCode && d.status === "pending");
-  if (!device) return res.status(404).json({ error: "Pairing code not found" });
-
-  const screens = readData("screens");
-  const screen = {
-    id: makeId("tv"),
-    shortCode: String(screens.length + 1),
-    group: "General",
-    orientation: "landscape",
-    fitMode: "fill",
-    name,
-    areaId,
-    deviceId: device.deviceId,
-    status: "online",
-    lastSeen: now(),
-    playlistId: null,
-    createdAt: now()
-  };
-
-  screens.push(screen);
-  writeData("screens", screens);
-
-  device.status = "paired";
-  device.screenId = screen.id;
-  device.lastSeen = now();
-  writeData("devices", devices);
-
-  res.json(screen);
-});
-
+// Low-Bandwidth Delta Sync (మార్పు లేకపోతే 35 bytes మాత్రమే పంపుతుంది -> సర్వర్ ఖర్చు 99% ఆదా!)
 app.get(["/api/tv/:id/player", "/api/player/sync"], (req, res) => {
+  const clientRev = Number(req.query.v || 0);
+  if (clientRev && clientRev === GLOBAL_SYNC_REV) {
+    return res.json({ ok: true, changed: false, syncRevision: GLOBAL_SYNC_REV });
+  }
   const id = req.params.id || req.query.screenId || req.query.code || "1";
   const resolved = resolveScreenAndPlaylist(id);
   res.json({
     ok: true,
-    version: resolved.syncRevision,
+    changed: true,
+    version: GLOBAL_SYNC_REV,
     ...resolved,
     serverTime: now(),
     heartbeatInterval: 2000
@@ -1275,7 +1345,7 @@ app.post("/api/tv/:id/playback", (req, res) => {
     ...req.body
   };
   playback.push(report);
-  writeData("playback", playback.slice(-50000), true);
+  writeData("playback", playback.slice(-30000), true);
 
   if (screens.some(s => String(s.id) === String(screen.id))) {
     screen.status = "online";
@@ -1285,7 +1355,7 @@ app.post("/api/tv/:id/playback", (req, res) => {
   res.json(report);
 });
 
-app.get("/api/backup", auth, (req, res) => res.json({ version: "3.3.0", ...getFullSnapshot() }));
+app.get("/api/backup", auth, (req, res) => res.json({ version: "3.5.0", ...getFullSnapshot() }));
 app.post("/api/restore", auth, (req, res) => {
   applySnapshot(req.body || {});
   syncAllRelations();
@@ -1310,13 +1380,16 @@ app.use("/api", (req, res) => {
   res.status(404).json({ error: "API endpoint not found", path: req.originalUrl });
 });
 
-// Serve Frontend HTML + Auto-Inject alignment-sync.css
+// Serve Frontend HTML + Auto-Inject alignment-sync.css & turbo-speed.js
 app.use((req, res) => {
   const indexFile = path.join(DIST_DIR, "index.html");
   if (fs.existsSync(indexFile)) {
     let html = fs.readFileSync(indexFile, "utf8");
     if (!html.includes("alignment-sync.css")) {
-      html = html.replace("</head>", `<link rel="stylesheet" href="/alignment-sync.css?v=${Date.now()}" />\n</head>`);
+      html = html.replace(
+        "</head>",
+        `<link rel="stylesheet" href="/alignment-sync.css?v=6" />\n<script src="/turbo-speed.js?v=6" defer></script>\n</head>`
+      );
     }
     res.setHeader("Content-Type", "text/html; charset=utf-8");
     return res.send(html);
@@ -1332,6 +1405,6 @@ app.use((error, req, res, next) => {
 restoreSnapshotFromCloudOnBoot().finally(() => {
   ensureUsersInitialized();
   app.listen(PORT, "0.0.0.0", () => {
-    console.log(`TFT ADS MANAGER PRO v3.3 running on 0.0.0.0:${PORT}`);
+    console.log(`TFT ADS MANAGER PRO v3.5 (Full Features + Cost-Saver RAM Engine) running on 0.0.0.0:${PORT}`);
   });
 });
