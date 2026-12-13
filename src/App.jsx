@@ -6,8 +6,8 @@ const TFT_LOGO =
   "data:image/svg+xml;utf8," +
   encodeURIComponent(
     `<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" viewBox="0 0 80 80">
-      <rect width="80" height="80" rx="18" fill="#1d4ed8"/>
-      <polygon points="31,23 57,40 31,57" fill="#ffffff"/>
+      <circle cx="40" cy="40" r="38" fill="#1d4ed8"/>
+      <polygon points="31,24 57,40 31,56" fill="#ffffff"/>
     </svg>`
   );
 
@@ -270,10 +270,18 @@ export default function App() {
   });
 
   return (
-    <div style={styles.shell}>
+    <div className="tft-app-root" style={styles.shell}>
       <style>{`
-        * { box-sizing: border-box; }
-        body { margin: 0; font-family: 'Segoe UI', Roboto, 'Noto Sans Telugu', sans-serif; background: #eef4fb; color: #0f172a; }
+        *, *::before, *::after { box-sizing: border-box; }
+        html, body {
+          margin: 0;
+          padding: 0;
+          font-family: 'Inter', 'Segoe UI', Roboto, 'Noto Sans Telugu', sans-serif;
+          font-size: 14px;
+          background: #eef4fb;
+          color: #0f172a;
+          -webkit-font-smoothing: antialiased;
+        }
         .tft-unified-theme input,
         .tft-unified-theme select,
         .tft-unified-theme textarea {
@@ -281,11 +289,16 @@ export default function App() {
           color: #0f172a !important;
           border: 1px solid #cbd5e1 !important;
           border-radius: 7px !important;
+          font-size: 12px !important;
+        }
+        .tft-unified-theme input[type="checkbox"],
+        .tft-unified-theme input[type="range"] {
+          width: auto !important;
         }
         @media (max-width: 960px) {
           .tft-sidebar {
             position: fixed;
-            left: ${mobileMenuOpen ? "0" : "-250px"};
+            left: ${mobileMenuOpen ? "0" : "-240px"};
             top: 0;
             bottom: 0;
             z-index: 60;
@@ -322,7 +335,7 @@ export default function App() {
                 }}
               >
                 <span style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                  <span style={{ width: 18, textAlign: "center", fontSize: 13 }}>{item.icon}</span>
+                  <span style={{ width: 16, textAlign: "center", fontSize: 13 }}>{item.icon}</span>
                   <span>{item.label}</span>
                 </span>
                 {item.badge && <span style={styles.newBadge}>{item.badge}</span>}
@@ -500,7 +513,7 @@ function DashboardView({ data, stats, setPage, reload }) {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
       <div style={styles.kpiGrid5}>
-        <div style={{ ...styles.kpiCard, background: "linear-gradient(135deg, #1d4ed8 0%, #2563eb 100%)" }}>
+        <div style={{ ...styles.kpiCard, background: "linear-gradient(135deg, #1d4ed8 0%, #3b82f6 100%)" }}>
           <div style={styles.kpiIconBox}>📺</div>
           <div>
             <div style={styles.kpiLabel}>Total TV Screens</div>
@@ -522,7 +535,7 @@ function DashboardView({ data, stats, setPage, reload }) {
           </div>
         </div>
 
-        <div style={{ ...styles.kpiCard, background: "linear-gradient(135deg, #d97706 0%, #f59e0b 100%)" }}>
+        <div style={{ ...styles.kpiCard, background: "linear-gradient(135deg, #ea580c 0%, #f59e0b 100%)" }}>
           <div style={styles.kpiIconBox}>☰</div>
           <div>
             <div style={styles.kpiLabel}>Total Playlists</div>
@@ -531,7 +544,7 @@ function DashboardView({ data, stats, setPage, reload }) {
           </div>
         </div>
 
-        <div style={{ ...styles.kpiCard, background: "linear-gradient(135deg, #7c3aed 0%, #8b5cf6 100%)" }}>
+        <div style={{ ...styles.kpiCard, background: "linear-gradient(135deg, #6d28d9 0%, #8b5cf6 100%)" }}>
           <div style={styles.kpiIconBox}>⊞</div>
           <div>
             <div style={styles.kpiLabel}>Total Categories</div>
@@ -540,7 +553,7 @@ function DashboardView({ data, stats, setPage, reload }) {
           </div>
         </div>
 
-        <div style={{ ...styles.kpiCard, background: "linear-gradient(135deg, #db2777 0%, #f43f5e 100%)" }}>
+        <div style={{ ...styles.kpiCard, background: "linear-gradient(135deg, #be185d 0%, #ec4899 100%)" }}>
           <div style={styles.kpiIconBox}>👥</div>
           <div>
             <div style={styles.kpiLabel}>Total Clients</div>
@@ -2144,14 +2157,15 @@ function LoginScreen({ onSuccess }) {
 const styles = {
   shell: { display: "flex", minHeight: "100vh", background: "#eef4fb" },
   sidebar: {
-    width: 238,
+    width: 226,
     flexShrink: 0,
-    background: "linear-gradient(180deg, #0b57d0 0%, #172554 100%)",
+    background: "linear-gradient(180deg, #0952c8 0%, #172554 100%)",
     color: "#ffffff",
     display: "flex",
     flexDirection: "column",
     justifyContent: "space-between",
     padding: "14px 10px",
+    boxShadow: "2px 0 12px rgba(9, 82, 200, 0.16)",
   },
   brandBox: {
     display: "flex",
@@ -2160,10 +2174,10 @@ const styles = {
     padding: "6px 8px 14px",
     borderBottom: "1px solid rgba(255,255,255,0.16)",
   },
-  brandLogo: { width: 42, height: 42, borderRadius: 10, background: "#fff", padding: 2 },
-  brandTitle: { fontSize: 16, fontWeight: 900, letterSpacing: 0.4, color: "#fff" },
-  brandSub: { fontSize: 11, fontWeight: 700, color: "#fde047", letterSpacing: 1 },
-  navList: { display: "flex", flexDirection: "column", gap: 4, marginTop: 10, overflowY: "auto" },
+  brandLogo: { width: 40, height: 40, borderRadius: "50%", background: "#fff", padding: 2 },
+  brandTitle: { fontSize: 15, fontWeight: 900, letterSpacing: 0.4, color: "#fff" },
+  brandSub: { fontSize: 10, fontWeight: 800, color: "#fde047", letterSpacing: 1 },
+  navList: { display: "flex", flexDirection: "column", gap: 3, marginTop: 10, overflowY: "auto" },
   navItem: {
     display: "flex",
     alignItems: "center",
@@ -2183,7 +2197,7 @@ const styles = {
     background: "#ffffff",
     color: "#0b57d0",
     fontWeight: 800,
-    boxShadow: "0 4px 12px rgba(0,0,0,0.15)",
+    boxShadow: "0 4px 12px rgba(0,0,0,0.14)",
   },
   newBadge: {
     background: "#ef4444",
@@ -2207,7 +2221,7 @@ const styles = {
   },
   mainArea: { flex: 1, minWidth: 0, display: "flex", flexDirection: "column" },
   topHeader: {
-    background: "linear-gradient(90deg, #1d4ed8 0%, #2563eb 65%, #3b82f6 100%)",
+    background: "linear-gradient(90deg, #1649c9 0%, #2563eb 65%, #3b82f6 100%)",
     color: "#ffffff",
     padding: "12px 20px",
     display: "flex",
@@ -2227,7 +2241,7 @@ const styles = {
     fontSize: 16,
     cursor: "pointer",
   },
-  headerTitle: { margin: 0, fontSize: 20, fontWeight: 800, color: "#ffffff" },
+  headerTitle: { margin: 0, fontSize: 19, fontWeight: 800, color: "#ffffff" },
   headerSub: { fontSize: 12, color: "#dbeafe", marginTop: 2 },
   headerRight: { display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" },
   infoPill: {
@@ -2257,35 +2271,35 @@ const styles = {
     justifyContent: "center",
     fontSize: 13,
   },
-  contentWrap: { padding: 18, maxWidth: 1600, width: "100%", margin: "0 auto" },
+  contentWrap: { padding: 16, maxWidth: 1600, width: "100%", margin: "0 auto" },
   kpiGrid5: {
     display: "grid",
-    gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))",
+    gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
     gap: 14,
   },
   kpiCard: {
     borderRadius: 14,
-    padding: "16px 18px",
+    padding: "15px 16px",
     color: "#ffffff",
     display: "flex",
     alignItems: "center",
-    gap: 14,
+    gap: 12,
     boxShadow: "0 8px 18px rgba(15, 23, 42, 0.12)",
   },
   kpiIconBox: {
-    width: 46,
-    height: 46,
+    width: 44,
+    height: 44,
     borderRadius: 12,
     background: "rgba(255,255,255,0.22)",
     display: "flex",
     alignItems: "center",
     justifyContent: "center",
-    fontSize: 22,
+    fontSize: 20,
     flexShrink: 0,
   },
-  kpiLabel: { fontSize: 12, fontWeight: 700, opacity: 0.95 },
-  kpiValue: { fontSize: 28, fontWeight: 900, lineHeight: 1.15, marginTop: 2 },
-  kpiSub: { fontSize: 11, opacity: 0.9, marginTop: 2 },
+  kpiLabel: { fontSize: 12, fontWeight: 700, opacity: 0.96 },
+  kpiValue: { fontSize: 26, fontWeight: 900, lineHeight: 1.15, marginTop: 2 },
+  kpiSub: { fontSize: 11, opacity: 0.92, marginTop: 2 },
   twoColRow: {
     display: "grid",
     gridTemplateColumns: "repeat(auto-fit, minmax(340px, 1fr))",
@@ -2294,7 +2308,7 @@ const styles = {
   card: {
     background: "#ffffff",
     borderRadius: 14,
-    padding: 16,
+    padding: 15,
     border: "1px solid #dbeafe",
     boxShadow: "0 4px 14px rgba(15, 23, 42, 0.05)",
   },
@@ -2322,12 +2336,12 @@ const styles = {
     padding: "2px 8px",
     borderRadius: 999,
   },
-  serverInfoList: { display: "flex", flexDirection: "column", gap: 8, flex: 1 },
+  serverInfoList: { display: "flex", flexDirection: "column", gap: 7, flex: 1 },
   infoRow: { display: "flex", justifyContent: "space-between", fontSize: 13, gap: 8 },
   infoKey: { color: "#64748b", fontWeight: 600 },
   infoVal: { color: "#0f172a" },
   serverRackGraphic: {
-    width: 72,
+    width: 70,
     background: "#e0f2fe",
     borderRadius: 12,
     padding: 10,
@@ -2370,15 +2384,15 @@ const styles = {
     marginTop: 10,
   },
   cloudBox: {
-    width: 58,
-    height: 58,
+    width: 56,
+    height: 56,
     borderRadius: 14,
     background: "#eff6ff",
     border: "1px solid #bfdbfe",
     display: "flex",
     alignItems: "center",
     justifyContent: "center",
-    fontSize: 28,
+    fontSize: 26,
     flexShrink: 0,
   },
   quickActionsBar: {
@@ -2404,7 +2418,7 @@ const styles = {
   },
   bottomGrid: {
     display: "grid",
-    gridTemplateColumns: "2fr 1fr",
+    gridTemplateColumns: "minmax(0, 2fr) minmax(270px, 1fr)",
     gap: 16,
   },
   linkBtn: {
@@ -2452,15 +2466,15 @@ const styles = {
   },
   kpiSmall: {
     borderRadius: 12,
-    padding: "12px 14px",
+    padding: "11px 14px",
     color: "#ffffff",
     boxShadow: "0 4px 12px rgba(15,23,42,0.1)",
   },
-  smallKpiLabel: { fontSize: 11, fontWeight: 700, opacity: 0.95 },
-  smallKpiVal: { fontSize: 20, fontWeight: 900, marginTop: 2 },
+  smallKpiLabel: { fontSize: 11, fontWeight: 700, opacity: 0.96 },
+  smallKpiVal: { fontSize: 19, fontWeight: 900, marginTop: 2 },
   areaSplitLayout: {
     display: "grid",
-    gridTemplateColumns: "minmax(0, 1fr) 330px",
+    gridTemplateColumns: "minmax(0, 1fr) 315px",
     gap: 16,
     alignItems: "start",
   },
@@ -2469,7 +2483,7 @@ const styles = {
     borderRadius: 8,
     border: "1px solid #cbd5e1",
     fontSize: 12,
-    minWidth: 190,
+    minWidth: 185,
   },
   btnSlate: {
     padding: "7px 12px",
@@ -2522,8 +2536,8 @@ const styles = {
     cursor: "pointer",
   },
   thumbBox: {
-    width: 66,
-    height: 38,
+    width: 64,
+    height: 36,
     borderRadius: 6,
     background: "#1e293b",
     color: "#fff",
@@ -2580,10 +2594,10 @@ const styles = {
     border: "1px solid #dbeafe",
     boxShadow: "0 4px 14px rgba(15,23,42,0.06)",
     position: "sticky",
-    top: 16,
+    top: 14,
   },
   rightFormHeader: {
-    background: "linear-gradient(90deg, #1d4ed8 0%, #2563eb 100%)",
+    background: "linear-gradient(90deg, #1649c9 0%, #2563eb 100%)",
     color: "#ffffff",
     padding: "9px 12px",
     borderRadius: 10,
@@ -2595,7 +2609,7 @@ const styles = {
     border: "1.5px dashed #93c5fd",
     background: "#f8fafc",
     borderRadius: 10,
-    padding: 12,
+    padding: 11,
     textAlign: "center",
     marginBottom: 10,
   },
@@ -2654,7 +2668,7 @@ const styles = {
     cursor: "pointer",
   },
   hmsInput: {
-    width: 48,
+    width: 46,
     padding: "5px 6px",
     borderRadius: 6,
     border: "1px solid #cbd5e1",
