@@ -17,7 +17,7 @@
       font-family: 'Ramabhadra', 'Noto Sans Telugu', sans-serif;
     }
 
-    /* ప్రధాన లేఅవుట్: పైన యాడ్ స్టేజ్ + కింద స్క్రోలింగ్ బార్ (యాడ్ ఎప్పుడూ స్క్రోలింగ్ పైన ఫిట్ అవుతుంది) */
+    /* మొత్తం స్క్రీన్‌ను పైభాగం (Media Stage) + కింది భాగం (Scrolling Ticker) గా విభజించే లేఅవుట్ */
     #playerShell {
       position: fixed;
       inset: 0;
@@ -29,7 +29,7 @@
       overflow: hidden;
     }
 
-    /* వీడియో / ఫోటో ఏరియా — మిగిలిన 100% స్థలంలో కుడి/ఎడమ నల్ల అంచులు లేకుండా ఫిట్ అవుతుంది */
+    /* స్క్రోలింగ్ పైన యాడ్ కరెక్ట్‌గా ఫిట్ అయ్యేలా flex: 1 */
     #stage {
       position: relative;
       flex: 1 1 auto;
@@ -37,70 +37,80 @@
       height: 100%;
       min-height: 0;
       background: #000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
       overflow: hidden;
     }
 
+    /* 1280x720, 1920x1080, 4K ఏ వీడియో/ఫోటో అయినా రైట్ & లెఫ్ట్ బ్లాక్ బార్స్ లేకుండా పూర్తిగా ఫిట్ అవుతుంది */
     #stage video,
     #stage img,
     #stage iframe {
-      position: absolute;
-      inset: 0;
       width: 100% !important;
       height: 100% !important;
-      border: none;
-      object-fit: fill !important; /* 1280x720, 1920x1080, 4K ఏ సైజైనా నల్ల బార్స్ లేకుండా పూర్తిగా ఫిట్ అవుతుంది */
+      max-width: 100% !important;
+      max-height: 100% !important;
+      border: none !important;
+      object-fit: fill !important;
       background: #000;
       display: block;
     }
 
-    /* వాటర్‌మార్క్ లోగో — నల్లటి బ్యాక్‌గ్రౌండ్ లేకుండా స్వచ్ఛంగా */
+    /* క్రింద స్క్రోలింగ్ టిక్కర్ (యాడ్ కింద విడిగా అమరుతుంది — యాడ్‌ను కవర్ చేయదు) */
+    #tickerBar {
+      flex: 0 0 auto;
+      width: 100%;
+      background: #1e1b4b;
+      color: #fff;
+      font-size: 24px;
+      font-weight: 700;
+      padding: 8px 0;
+      z-index: 65;
+      display: none;
+      border-top: 2px solid rgba(255, 255, 255, 0.2);
+    }
+
+    /* Brand Watermark Logo (బ్యాక్‌గ్రౌండ్ బార్ లేకుండా క్లీన్ ఓవర్‌లే) */
     #watermark {
-      position: absolute;
-      top: 14px;
-      left: 16px;
+      position: fixed;
+      top: 16px;
+      right: 18px;
       z-index: 60;
       display: flex;
       align-items: center;
       gap: 8px;
       background: transparent !important;
-      padding: 0;
       pointer-events: none;
-      filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.85));
     }
     #watermark img {
       height: 54px;
       width: auto;
       max-width: 180px;
       object-fit: contain;
+      filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.85));
     }
 
-    /* డేట్ & టైమ్ — ఎలాంటి నల్లటి బార్/బ్యాక్‌గ్రౌండ్ లేకుండా కస్టమైజ్ మూలలో */
-    #customClock {
-      position: absolute;
+    /* Date & Time Overlay — లైట్ బ్లాక్ బ్యాక్‌గ్రౌండ్ బార్ పూర్తిగా తొలగించబడింది + కస్టమ్ ప్లేస్‌మెంట్ */
+    #customClockOverlay {
+      position: fixed;
       top: 14px;
-      right: 18px;
+      left: 18px;
       z-index: 70;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
       background: transparent !important;
       border: none !important;
       box-shadow: none !important;
       padding: 0 !important;
       font-size: 16px;
-      font-weight: 800;
+      font-weight: 700;
       color: #ffffff;
-      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95), 0 0 10px rgba(0, 0, 0, 0.85);
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.95), 0 0 3px #000;
+      line-height: 1.25;
       pointer-events: none;
-      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
     }
-
-    /* కస్టమైజ్ పొజిషన్ క్లాసులు */
-    #customClock.pos-top-right    { top: 14px; right: 18px; left: auto; bottom: auto; }
-    #customClock.pos-top-left     { top: 14px; left: 18px; right: auto; bottom: auto; }
-    #customClock.pos-bottom-right { bottom: 12px; right: 18px; top: auto; left: auto; }
-    #customClock.pos-bottom-left  { bottom: 12px; left: 18px; top: auto; right: auto; }
-
     #syncDot {
       display: inline-block;
       width: 8px;
@@ -108,20 +118,6 @@
       border-radius: 50%;
       background: #22c55e;
       box-shadow: 0 0 6px #22c55e;
-    }
-
-    /* కింద స్క్రోలింగ్ టిక్కర్ బార్ — యాడ్ కింద ప్రత్యేక స్థలంలో (యాడ్ దీని పైన ఫిట్ అవుతుంది) */
-    #tickerBar {
-      flex: 0 0 auto;
-      width: 100%;
-      background: #b91c1c;
-      color: #fff;
-      font-size: 24px;
-      font-weight: 700;
-      padding: 7px 0;
-      z-index: 65;
-      display: none;
-      border-top: 1px solid rgba(255, 255, 255, 0.25);
     }
 
     #emergencyOverlay {
@@ -181,25 +177,22 @@
 </head>
 <body>
   <div id="playerShell">
-    <!-- పైన వీడియో / ఫోటో యాడ్ స్టేజ్ -->
-    <div id="stage">
-      <div id="watermark">
-        <img id="brandLogo" src="" style="display:none;" />
-      </div>
+    <!-- పైభాగంలో యాడ్ స్టేజ్ (స్క్రోలింగ్ పైన పూర్తిగా ఫిట్ అవుతుంది) -->
+    <div id="stage"><h2 style="color:#94a3b8;">Connecting to TFT ADS MANAGER PRO...</h2></div>
 
-      <!-- నల్లటి బ్యాక్‌గ్రౌండ్ లేని కస్టమైజ్ డేట్ & టైమ్ -->
-      <div id="customClock" class="pos-top-right">
-        <span id="syncDot"></span>
-        <span id="liveClock"></span>
-      </div>
-
-      <div id="mediaMount" style="position:absolute;inset:0;width:100%;height:100%;display:flex;align-items:center;justify-content:center;">
-        <h2 style="color:#94a3b8;">Connecting to TFT ADS MANAGER PRO...</h2>
-      </div>
-    </div>
-
-    <!-- కింద స్క్రోలింగ్ బార్ (దీని పైన యాడ్ వీడియో/ఫోటో ఫిట్ అవుతుంది) -->
+    <!-- కింది భాగంలో స్క్రోలింగ్ న్యూస్/ఆఫర్ బార్ -->
     <div id="tickerBar"><marquee id="tickerMarquee" scrollamount="6"></marquee></div>
+  </div>
+
+  <!-- Brand Watermark -->
+  <div id="watermark">
+    <img id="brandLogo" src="" style="display:none;" />
+  </div>
+
+  <!-- Date & Time (లైట్ బ్లాక్ బార్ లేకుండా, కస్టమ్ ప్లేస్‌మెంట్‌తో) -->
+  <div id="customClockOverlay">
+    <span id="syncDot"></span>
+    <span id="liveClock"></span>
   </div>
 
   <div id="emergencyOverlay">
@@ -217,10 +210,9 @@
   </div>
 
   <script>
-    const urlParams = new URLSearchParams(window.location.search);
-
     function detectScreenCode() {
-      const qCode = urlParams.get("screenId") || urlParams.get("code") || urlParams.get("tv");
+      const params = new URLSearchParams(window.location.search);
+      const qCode = params.get("screenId") || params.get("code") || params.get("tv");
       if (qCode) {
         localStorage.setItem("tft_device_screen_code", qCode);
         return qCode;
@@ -251,24 +243,6 @@
       syncWithManager();
     }
 
-    function applyClockPosition(pos) {
-      const clockEl = document.getElementById("customClock");
-      const chosen = urlParams.get("clockPos") || pos || "top-right";
-      clockEl.classList.remove("pos-top-right", "pos-top-left", "pos-bottom-right", "pos-bottom-left");
-      clockEl.classList.add("pos-" + chosen);
-    }
-
-    function applyLogoPosition(pos, size) {
-      const wm = document.getElementById("watermark");
-      const img = document.getElementById("brandLogo");
-      const p = pos || "top-left";
-      wm.style.top = p.includes("top") ? "14px" : "auto";
-      wm.style.bottom = p.includes("bottom") ? "14px" : "auto";
-      wm.style.left = p.includes("left") ? "16px" : "auto";
-      wm.style.right = p.includes("right") ? "16px" : "auto";
-      if (size) img.style.height = `${Number(size)}px`;
-    }
-
     function updateClockText() {
       const now = new Date();
       const timeStr = now.toLocaleTimeString("en-GB", { hour12: false });
@@ -277,6 +251,62 @@
     }
     updateClockText();
     setInterval(updateClockText, 1000);
+
+    // Date & Time మరియు Logo ప్లేస్‌మెంట్ కస్టమ్‌గా మార్చే ఫంక్షన్
+    function applyCustomPlacements(sys, hasTicker) {
+      const clockEl = document.getElementById("customClockOverlay");
+      const wmEl = document.getElementById("watermark");
+      const pos = sys.clockPosition || localStorage.getItem("tft_clock_position") || "top-left";
+      const bottomOffset = hasTicker ? "52px" : "16px";
+
+      clockEl.style.top = "auto";
+      clockEl.style.bottom = "auto";
+      clockEl.style.left = "auto";
+      clockEl.style.right = "auto";
+      clockEl.style.transform = "none";
+
+      if (pos === "top-right") {
+        clockEl.style.top = "14px";
+        clockEl.style.right = "18px";
+      } else if (pos === "top-center") {
+        clockEl.style.top = "14px";
+        clockEl.style.left = "50%";
+        clockEl.style.transform = "translateX(-50%)";
+      } else if (pos === "bottom-left") {
+        clockEl.style.bottom = bottomOffset;
+        clockEl.style.left = "18px";
+      } else if (pos === "bottom-right") {
+        clockEl.style.bottom = bottomOffset;
+        clockEl.style.right = "18px";
+      } else {
+        // Default: top-left
+        clockEl.style.top = "14px";
+        clockEl.style.left = "18px";
+      }
+
+      if (sys.clockColor) clockEl.style.color = sys.clockColor;
+      if (sys.clockSize) clockEl.style.fontSize = `${sys.clockSize}px`;
+
+      // Logo Placement
+      const lPos = sys.logoPosition || "top-right";
+      wmEl.style.top = "auto";
+      wmEl.style.bottom = "auto";
+      wmEl.style.left = "auto";
+      wmEl.style.right = "auto";
+      if (lPos === "top-left") {
+        wmEl.style.top = "14px";
+        wmEl.style.left = "18px";
+      } else if (lPos === "bottom-left") {
+        wmEl.style.bottom = bottomOffset;
+        wmEl.style.left = "18px";
+      } else if (lPos === "bottom-right") {
+        wmEl.style.bottom = bottomOffset;
+        wmEl.style.right = "18px";
+      } else {
+        wmEl.style.top = "14px";
+        wmEl.style.right = "18px";
+      }
+    }
 
     async function syncWithManager() {
       if (!SCREEN_CODE) {
@@ -292,8 +322,6 @@
         document.getElementById("syncDot").style.background = "#22c55e";
         const scr = data.screen || {};
         const sys = data.systemSettings || {};
-        const brand = data.brandSettings || sys;
-
         currentVolume = Math.max(0, Math.min(1, Number(data.effectiveVolume ?? 5) / 100));
 
         if (scr.reloadToken && lastReloadToken && scr.reloadToken !== lastReloadToken) {
@@ -306,23 +334,21 @@
           lastCmdId = scr.lastCommand.id;
         }
 
-        // Logo & Custom Clock Placement
+        // Logo Visibility & Size
         const wm = document.getElementById("watermark");
         wm.style.display = sys.showWatermark === false ? "none" : "flex";
         if (sys.logoUrl) {
           const logoEl = document.getElementById("brandLogo");
           logoEl.src = sys.logoUrl;
+          logoEl.style.height = `${Number(sys.logoSize) || 54}px`;
           logoEl.style.display = "block";
         }
-        applyLogoPosition(brand.logoPosition || sys.logoPosition, brand.logoSize || sys.logoSize);
 
-        const clockEl = document.getElementById("customClock");
+        // Clock Visibility
+        const clockEl = document.getElementById("customClockOverlay");
         clockEl.style.display = sys.showClock === false ? "none" : "inline-flex";
-        applyClockPosition(brand.clockPosition || sys.clockPosition || "top-right");
-        if (brand.clockColor) clockEl.style.color = brand.clockColor;
-        if (brand.clockSize) clockEl.style.fontSize = `${Number(brand.clockSize)}px`;
 
-        // Emergency Broadcast
+        // Emergency Alert
         const emDiv = document.getElementById("emergencyOverlay");
         if (sys.emergencyActive) {
           emDiv.style.display = "flex";
@@ -333,11 +359,12 @@
           emDiv.style.display = "none";
         }
 
-        // Bottom Scrolling Ticker (దీని పైన యాడ్ వీడియో/ఫోటో ఆటోమేటిక్‌గా ఫిట్ అవుతుంది)
+        // Scrolling Ticker (యాడ్ కింది భాగంలో అమరి, యాడ్ పైన ప్లే అయ్యేలా చేస్తుంది)
         const tickerBar = document.getElementById("tickerBar");
-        if (data.tickers && data.tickers.length > 0) {
+        const hasTicker = Array.isArray(data.tickers) && data.tickers.length > 0;
+        if (hasTicker) {
           tickerBar.style.display = "block";
-          tickerBar.style.background = sys.tickerBg || "#b91c1c";
+          tickerBar.style.background = sys.tickerBg || "#1e1b4b";
           tickerBar.style.color = sys.tickerColor || "#ffffff";
           tickerBar.style.fontSize = `${sys.tickerFontSize || 24}px`;
           document.getElementById("tickerMarquee").textContent = data.tickers.map(t => t.text).join("   ★   ");
@@ -345,8 +372,10 @@
           tickerBar.style.display = "none";
         }
 
+        applyCustomPlacements(sys, hasTicker);
+
         const nextAds = data.ads || [];
-        const newSig = JSON.stringify(nextAds.map(a => `${a.id}|${a.fileUrl}|${a.duration}`));
+        const newSig = JSON.stringify(nextAds.map(a => `${a.id}|${a.fileUrl}|${a.duration}|${a.bgRemoval || ""}`));
         if (newSig !== lastPlaylistSig) {
           const wasEmpty = playlist.length === 0;
           lastPlaylistSig = newSig;
@@ -371,10 +400,10 @@
 
     function playNextAd() {
       clearTimeout(slideTimer);
-      const mount = document.getElementById("mediaMount");
+      const stage = document.getElementById("stage");
 
       if (!playlist.length) {
-        mount.innerHTML = `<h2 style="color:#94a3b8;">No Ads Assigned to TV [${SCREEN_CODE}]</h2>`;
+        stage.innerHTML = `<h2 style="color:#94a3b8;">No Ads Assigned to TV [${SCREEN_CODE}]</h2>`;
         return;
       }
 
@@ -388,13 +417,13 @@
       const isImage = (ad.fileType || "").startsWith("image/") || /\.(jpg|jpeg|png|webp|gif|bmp)$/i.test(url);
 
       if (ad.isSocial || url.includes("youtube.com/embed") || url.includes("vimeo.com")) {
-        mount.innerHTML = `<iframe src="${url}" allow="autoplay; fullscreen" allowfullscreen></iframe>`;
+        stage.innerHTML = `<iframe src="${url}" allow="autoplay; fullscreen" allowfullscreen></iframe>`;
         slideTimer = setTimeout(playNextAd, (Number(ad.duration) || 30) * 1000);
       } else if (isImage) {
-        mount.innerHTML = `<img src="${url}" alt="${ad.name}" />`;
+        stage.innerHTML = `<img src="${url}" alt="${ad.name}" />`;
         slideTimer = setTimeout(playNextAd, (Number(ad.duration) || 15) * 1000);
       } else {
-        mount.innerHTML = `<video id="activeVideo" src="${url}" autoplay muted playsinline preload="auto"></video>`;
+        stage.innerHTML = `<video id="activeVideo" src="${url}" autoplay muted playsinline preload="auto"></video>`;
         const vid = document.getElementById("activeVideo");
         vid.onended = playNextAd;
         vid.onerror = () => setTimeout(playNextAd, 800);
