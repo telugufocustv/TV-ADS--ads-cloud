@@ -156,16 +156,8 @@ export default function Ads({ data, reload, api, mediaUrl, Modal, Field }) {
   async function deleteAdvertisement(ad) {
     if (!confirm(`"${ad.name}" యాడ్‌ను డిలీట్ చేయాలా?`)) return;
     await api("/ads", { method: "PUT", body: JSON.stringify(ads.filter(item => item.id !== ad.id)) });
-    if (ad.fileKey && !ad.isSocial) {
-      try {
-        if (ad.storage === "cloudflare-r2") {
-          await api(`/upload?key=${encodeURIComponent(ad.fileKey)}`, { method: "DELETE" });
-        } else if (!ad.permanent) {
-          await api(`/upload/${encodeURIComponent(ad.fileKey)}`, { method: "DELETE" });
-        }
-      } catch (err) {
-        console.warn("Media object cleanup failed:", err);
-      }
+    if (ad.fileKey && !ad.permanent && !ad.isSocial) {
+      try { await api(`/upload?key=${encodeURIComponent(ad.fileKey)}`, { method: "DELETE" }); } catch {}
     }
     await reload();
   }
@@ -232,7 +224,18 @@ export default function Ads({ data, reload, api, mediaUrl, Modal, Field }) {
                     <div>{ad.platform || "Social Media"}</div>
                   </div>
                 ) : ad.fileType?.startsWith("video/") ? (
-                  <video src={mediaUrl(ad.fileUrl)} style={{ maxWidth: "100%", maxHeight: "100%" }} controls preload="metadata" />
+                  <video
+                    key={`${ad.id}-${ad.fileUrl}`}
+                    src={mediaUrl(ad.fileUrl)}
+                    style={{ maxWidth: "100%", maxHeight: "100%" }}
+                    controls
+                    preload="auto"
+                    playsInline
+                    onError={(event) => {
+                      const video = event.currentTarget;
+                      video.dataset.playbackError = "true";
+                    }}
+                  />
                 ) : (
                   <img src={mediaUrl(ad.fileUrl)} alt={ad.name} style={{ maxWidth: "100%", maxHeight: "100%", objectFit: "contain" }} />
                 )}
@@ -253,6 +256,15 @@ export default function Ads({ data, reload, api, mediaUrl, Modal, Field }) {
               </div>
 
               <div style={{ display: "flex", gap: "5px", marginTop: "10px", flexWrap: "wrap" }}>
+                {!ad.isSocial && ad.fileType?.startsWith("video/") && ad.fileUrl && (
+                  <button
+                    onClick={() => window.open(mediaUrl(ad.fileUrl), "_blank", "noopener,noreferrer")}
+                    style={{ padding: "6px 8px", background: "#0f766e", color: "#fff", border: "none", borderRadius: "4px", cursor: "pointer", fontSize: "11px", fontWeight: "bold" }}
+                    title="Open video directly to verify playback"
+                  >
+                    ▶ Watch & Play
+                  </button>
+                )}
                 <button onClick={() => openEditModal(ad)} style={{ flex: 1, padding: "6px 8px", background: "#2563eb", color: "#fff", border: "none", borderRadius: "4px", cursor: "pointer", fontSize: "11px", fontWeight: "bold" }}>
                   ✏️ Edit
                 </button>
