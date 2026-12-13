@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from 'react';
-import axios from 'axios';
 
 const API_BASE = '/api/area-client';
 
@@ -13,6 +12,19 @@ const formatDuration = (sec) => {
 
 const formatMB = (bytes) => `${((bytes || 0) / (1024 * 1024)).toFixed(2)} MB`;
 
+async function apiJson(url, options = {}) {
+  const token = localStorage.getItem('tam_token');
+  const res = await fetch(url, {
+    ...options,
+    headers: {
+      ...(options.body instanceof FormData ? {} : { 'Content-Type': 'application/json' }),
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(options.headers || {})
+    }
+  });
+  return res.json();
+}
+
 export default function AreaClientManager() {
   const [tvList, setTvList] = useState([]);
   const [selectedTv, setSelectedTv] = useState(null);
@@ -21,16 +33,13 @@ export default function AreaClientManager() {
   const [serverReport, setServerReport] = useState(null);
   const [activeTab, setActiveTab] = useState('ADS');
 
-  // Modals
   const [replaceModalAd, setReplaceModalAd] = useState(null);
   const [editModalAd, setEditModalAd] = useState(null);
   const [previewAd, setPreviewAd] = useState(null);
 
-  // Add New TV
   const [showAddTv, setShowAddTv] = useState(false);
   const [newTv, setNewTv] = useState({ tv_title: '', tv_device_id: '', area_name: '', city: '', state: '' });
 
-  // Multi-Ad Independent Upload Forms
   const createEmptyAdForm = () => ({
     id: Date.now() + Math.random(),
     file: null,
@@ -63,20 +72,24 @@ export default function AreaClientManager() {
   }, []);
 
   const fetchTvs = async () => {
-    const res = await axios.get(`${API_BASE}/tvs`);
-    if (res.data.success) setTvList(res.data.data);
+    try {
+      const data = await apiJson(`${API_BASE}/tvs`);
+      if (data.success) setTvList(data.data || []);
+    } catch {}
   };
 
   const handleSelectTv = async (tv) => {
     setSelectedTv(tv);
     setSelectedAdIds([]);
     setActiveTab('ADS');
-    const [adsRes, repRes] = await Promise.all([
-      axios.get(`${API_BASE}/tvs/${tv.id}/ads`),
-      axios.get(`${API_BASE}/tvs/${tv.id}/server-report`)
-    ]);
-    if (adsRes.data.success) setAds(adsRes.data.data);
-    if (repRes.data.success) setServerReport(repRes.data.report);
+    try {
+      const [adsData, repData] = await Promise.all([
+        apiJson(`${API_BASE}/tvs/${tv.id}/ads`),
+        apiJson(`${API_BASE}/tvs/${tv.id}/server-report`)
+      ]);
+      if (adsData.success) setAds(adsData.data || []);
+      if (repData.success) setServerReport(repData.report || null);
+    } catch {}
   };
 
   const handleFileChange = (index, file) => {
@@ -147,20 +160,19 @@ export default function AreaClientManager() {
     formData.append('specific_days', form.specific_days);
 
     try {
-      await axios.post(`${API_BASE}/ads/upload`, formData, {
-        onUploadProgress: (p) => {
-          const pct = Math.round((p.loaded * 100) / p.total);
-          const progCopy = [...uploadForms];
-          progCopy[index].progress = pct;
-          setUploadForms(progCopy);
-        }
-      });
-      const doneCopy = [...uploadForms];
-      doneCopy[index].status = 'SAVED';
-      setUploadForms(doneCopy);
-      handleSelectTv(selectedTv);
-      fetchTvs();
-    } catch (err) {
+      const res = await apiJson(`${API_BASE}/ads/upload`, { method: 'POST', body: formData });
+      const copy = [...uploadForms];
+      if (res.success) {
+        copy[index].status = 'SAVED';
+        copy[index].progress = 100;
+        setUploadForms(copy);
+        handleSelectTv(selectedTv);
+        fetchTvs();
+      } else {
+        copy[index].status = 'ERROR';
+        setUploadForms(copy);
+      }
+    } catch {
       const errCopy = [...uploadForms];
       errCopy[index].status = 'ERROR';
       setUploadForms(errCopy);
@@ -169,7 +181,10 @@ export default function AreaClientManager() {
 
   const handleTogglePlayback = async (ad) => {
     const action = ad.is_enabled ? 'DISABLE' : 'ENABLE';
-    await axios.post(`${API_BASE}/ads/bulk-action`, { ad_ids: [ad.id], action, tv_id: selectedTv.id });
+    await apiJson(`${API_BASE}/ads/bulk-action`, {
+      method: 'POST',
+      body: JSON.stringify({ ad_ids: [ad.id], action, tv_id: selectedTv.id })
+    });
     handleSelectTv(selectedTv);
     fetchTvs();
   };
@@ -177,7 +192,10 @@ export default function AreaClientManager() {
   const handleBulkAction = async (action) => {
     if (!selectedAdIds.length) return;
     if (action === 'DELETE' && !window.confirm(`Permanently delete ${selectedAdIds.length} advertisement(s)?`)) return;
-    await axios.post(`${API_BASE}/ads/bulk-action`, { ad_ids: selectedAdIds, action, tv_id: selectedTv.id });
+    await apiJson(`${API_BASE}/ads/bulk-action`, {
+      method: 'POST',
+      body: JSON.stringify({ ad_ids: selectedAdIds, action, tv_id: selectedTv.id })
+    });
     setSelectedAdIds([]);
     handleSelectTv(selectedTv);
     fetchTvs();
@@ -200,7 +218,6 @@ export default function AreaClientManager() {
 
   return (
     <div className="p-4 bg-slate-950 text-slate-100 min-h-screen font-sans">
-      {/* HEADER */}
       <div className="flex flex-wrap items-center justify-between gap-4 pb-4 mb-5 border-b border-slate-800">
         <div>
           <h1 className="text-xl font-bold text-white flex items-center gap-2">
@@ -213,7 +230,6 @@ export default function AreaClientManager() {
         </button>
       </div>
 
-      {/* ADD NEW TV SIDE-BY-SIDE FORM */}
       {showAddTv && (
         <div className="grid grid-cols-1 md:grid-cols-6 gap-3 p-4 mb-5 bg-slate-900 border border-slate-800 rounded-xl">
           <input placeholder="TV Title (e.g. Pandu TV)" className="bg-slate-800 px-3 py-2 rounded text-sm" value={newTv.tv_title} onChange={e => setNewTv({ ...newTv, tv_title: e.target.value })} />
@@ -224,7 +240,7 @@ export default function AreaClientManager() {
           <button
             onClick={async () => {
               if (!newTv.tv_title || !newTv.tv_device_id || !newTv.area_name) return alert('Fill TV Title, Device ID & Area');
-              await axios.post(`${API_BASE}/tvs`, newTv);
+              await apiJson(`${API_BASE}/tvs`, { method: 'POST', body: JSON.stringify(newTv) });
               setShowAddTv(false);
               setNewTv({ tv_title: '', tv_device_id: '', area_name: '', city: '', state: '' });
               fetchTvs();
@@ -236,7 +252,6 @@ export default function AreaClientManager() {
         </div>
       )}
 
-      {/* VIEW 1: SIDE-BY-SIDE AREA & TV LIST */}
       {!selectedTv ? (
         <div className="space-y-3">
           {tvList.length === 0 && (
@@ -277,7 +292,6 @@ export default function AreaClientManager() {
           ))}
         </div>
       ) : (
-        /* VIEW 2: SELECTED TV WORKSPACE */
         <div>
           <div className="flex flex-wrap items-center justify-between gap-3 p-3 mb-4 bg-slate-900 border border-slate-800 rounded-xl">
             <div className="flex items-center gap-3">
@@ -301,7 +315,6 @@ export default function AreaClientManager() {
             </div>
           </div>
 
-          {/* TAB A: SIDE-BY-SIDE ADVERTISEMENTS TABLE */}
           {activeTab === 'ADS' && (
             <div className="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
               <div className="flex flex-wrap items-center justify-between gap-2 p-3 bg-slate-950 border-b border-slate-800 text-xs">
@@ -384,7 +397,10 @@ export default function AreaClientManager() {
                           <button
                             onClick={async () => {
                               if (window.confirm('Delete this advertisement permanently?')) {
-                                await axios.post(`${API_BASE}/ads/bulk-action`, { ad_ids: [ad.id], action: 'DELETE', tv_id: selectedTv.id });
+                                await apiJson(`${API_BASE}/ads/bulk-action`, {
+                                  method: 'POST',
+                                  body: JSON.stringify({ ad_ids: [ad.id], action: 'DELETE', tv_id: selectedTv.id })
+                                });
                                 handleSelectTv(selectedTv);
                               }
                             }}
@@ -401,7 +417,6 @@ export default function AreaClientManager() {
             </div>
           )}
 
-          {/* TAB B: + UPLOAD MORE VIDEOS */}
           {activeTab === 'UPLOAD_MORE' && (
             <div className="space-y-4">
               {uploadForms.map((form, idx) => (
@@ -519,7 +534,6 @@ export default function AreaClientManager() {
             </div>
           )}
 
-          {/* TAB C: SERVER REPORT */}
           {activeTab === 'REPORT' && serverReport && (
             <div className="p-4 bg-slate-900 border border-slate-800 rounded-xl space-y-4">
               <div className="flex justify-between items-center">
@@ -543,14 +557,16 @@ export default function AreaClientManager() {
         </div>
       )}
 
-      {/* EDIT MODAL */}
       {editModalAd && (
         <div className="fixed inset-0 bg-black/75 flex items-center justify-center p-4 z-50">
           <form
             onSubmit={async (e) => {
               e.preventDefault();
               const fd = new FormData(e.target);
-              await axios.put(`${API_BASE}/ads/${editModalAd.id}`, Object.fromEntries(fd));
+              await apiJson(`${API_BASE}/ads/${editModalAd.id}`, {
+                method: 'PUT',
+                body: JSON.stringify(Object.fromEntries(fd))
+              });
               setEditModalAd(null);
               handleSelectTv(selectedTv);
               fetchTvs();
@@ -576,14 +592,13 @@ export default function AreaClientManager() {
         </div>
       )}
 
-      {/* REPLACE MODAL */}
       {replaceModalAd && (
         <div className="fixed inset-0 bg-black/75 flex items-center justify-center p-4 z-50">
           <form
             onSubmit={async (e) => {
               e.preventDefault();
               const fd = new FormData(e.target);
-              await axios.post(`${API_BASE}/ads/${replaceModalAd.id}/replace`, fd);
+              await apiJson(`${API_BASE}/ads/${replaceModalAd.id}/replace`, { method: 'POST', body: fd });
               setReplaceModalAd(null);
               handleSelectTv(selectedTv);
             }}
@@ -604,7 +619,6 @@ export default function AreaClientManager() {
         </div>
       )}
 
-      {/* PREVIEW MODAL */}
       {previewAd && (
         <div className="fixed inset-0 bg-black/80 flex items-center justify-center p-4 z-50">
           <div className="bg-slate-900 border border-slate-700 p-4 rounded-xl max-w-lg w-full space-y-3">
@@ -612,6 +626,12 @@ export default function AreaClientManager() {
               <h3 className="font-bold text-sm">{previewAd.ad_title} ({previewAd.client_name})</h3>
               <button onClick={() => setPreviewAd(null)} className="px-2 py-1 bg-rose-600 rounded text-xs">Close</button>
             </div>
+            {previewAd.ad_type === 'VIDEO' && (
+              <video src={previewAd.optimized_file_url || previewAd.original_file_url} controls autoPlay className="w-full rounded max-h-64 bg-black" />
+            )}
+            {previewAd.ad_type === 'IMAGE' && (
+              <img src={previewAd.optimized_file_url || previewAd.original_file_url} alt={previewAd.ad_title} className="w-full rounded max-h-64 object-contain bg-black" />
+            )}
             <div className="text-xs text-slate-300 space-y-1">
               <p><b>File:</b> {previewAd.original_file_name || previewAd.social_url}</p>
               <p><b>Volume:</b> {previewAd.audio_volume}% | <b>Duration:</b> {formatDuration(previewAd.duration_seconds)}</p>
