@@ -1,4 +1,4 @@
-app_jsx_code = '''import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import AreaClientManager from "./AreaClientManager";
 
 const DEFAULT_API = "/api";
@@ -12,9 +12,9 @@ const TFT_LOGO =
   );
 
 function normalizeApi(val) {
-  const raw = String(val || "").trim().replace(/\\/+$/, "");
+  const raw = String(val || "").trim().replace(/\/+$/, "");
   if (!raw) return DEFAULT_API;
-  return /\\/api$/i.test(raw) ? raw : `${raw}/api`;
+  return /\/api$/i.test(raw) ? raw : `${raw}/api`;
 }
 
 function getApiBase() {
@@ -25,13 +25,13 @@ function getApiBase() {
 function getOrigin() {
   const saved = localStorage.getItem("tam_server_url");
   if (!saved) return window.location.origin;
-  return String(saved).trim().replace(/\\/+$/, "").replace(/\\/api$/i, "");
+  return String(saved).trim().replace(/\/+$/, "").replace(/\/api$/i, "");
 }
 
 function resolveMediaUrl(u) {
   const raw = String(u || "").trim();
   if (!raw) return "";
-  if (/^(https?:\\/\\/|data:|blob:)/i.test(raw)) return raw;
+  if (/^(https?:\/\/|data:|blob:)/i.test(raw)) return raw;
   return raw.startsWith("/") ? `${getOrigin()}${raw}` : `${getOrigin()}/${raw}`;
 }
 
@@ -100,19 +100,19 @@ const DEFAULT_19_FEATURES = Object.fromEntries(
     [
       {
         id: `${c.key}_f1`,
-        title: `${c.label.replace(/^\\d+\\.\\s*/, "")} — Live Sync & Control`,
+        title: `${c.label.replace(/^\d+\.\s*/, "")} — Live Sync & Control`,
         value: "Active (4s Sync)",
         enabled: true,
       },
       {
         id: `${c.key}_f2`,
-        title: `${c.label.replace(/^\\d+\\.\\s*/, "")} — Default Volume 4% & Rule`,
+        title: `${c.label.replace(/^\d+\.\s*/, "")} — Default Volume 4% & Rule`,
         value: "4% Default",
         enabled: true,
       },
       {
         id: `${c.key}_f3`,
-        title: `${c.label.replace(/^\\d+\\.\\s*/, "")} — Schedule & Target Priority #${idx + 1}`,
+        title: `${c.label.replace(/^\d+\.\s*/, "")} — Schedule & Target Priority #${idx + 1}`,
         value: "All Screens",
         enabled: true,
       },
@@ -162,7 +162,7 @@ function formatDateShort(d) {
 }
 
 function isVideoUrlOrMime(url = "", mime = "") {
-  return mime.startsWith("video/") || /\\.(mp4|mov|mkv|avi|webm|3gp|m4v|wmv|flv)(\\?|$)/i.test(String(url || ""));
+  return mime.startsWith("video/") || /\.(mp4|mov|mkv|avi|webm|3gp|m4v|wmv|flv)(\?|$)/i.test(String(url || ""));
 }
 
 export default function App() {
@@ -1217,7 +1217,8 @@ function ScreensAndLedWallsWorkspace({ data, stats, reload }) {
         ];
       }),
     ];
-    const csv = rows.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
+    const csv = rows.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("
+");
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
@@ -2001,7 +2002,7 @@ function AreaClientWorkspace({ data, stats, reload }) {
   function handleChooseFile(file) {
     if (!file) return;
     const objUrl = URL.createObjectURL(file);
-    const isVid = file.type.startsWith("video/") || /\\.(mp4|mov|mkv|avi|webm|3gp|m4v|wmv|flv)(\\?|$)/i.test(file.name);
+    const isVid = file.type.startsWith("video/") || /\.(mp4|mov|mkv|avi|webm|3gp|m4v|wmv|flv)(\?|$)/i.test(file.name);
     setPreviewLocalUrl(objUrl);
     setPreviewIsVideo(isVid);
 
@@ -2014,7 +2015,7 @@ function AreaClientWorkspace({ data, stats, reload }) {
         setAdForm((p) => ({
           ...p,
           file,
-          adTitle: p.adTitle || file.name.replace(/\\.[^.]+$/, ""),
+          adTitle: p.adTitle || file.name.replace(/\.[^.]+$/, ""),
           hours: Math.floor(totalSec / 3600),
           minutes: Math.floor((totalSec % 3600) / 60),
           seconds: totalSec % 60,
@@ -2024,7 +2025,7 @@ function AreaClientWorkspace({ data, stats, reload }) {
       setAdForm((p) => ({
         ...p,
         file,
-        adTitle: p.adTitle || file.name.replace(/\\.[^.]+$/, ""),
+        adTitle: p.adTitle || file.name.replace(/\.[^.]+$/, ""),
         hours: 0,
         minutes: 0,
         seconds: 10,
@@ -2948,7 +2949,7 @@ function AreaClientWorkspace({ data, stats, reload }) {
                     const f = e.target.files?.[0];
                     if (!f) return;
                     const u = URL.createObjectURL(f);
-                    const vid = f.type.startsWith("video/") || /\\.(mp4|mov|mkv|avi|webm|3gp|m4v|wmv|flv)(\\?|$)/i.test(f.name);
+                    const vid = f.type.startsWith("video/") || /\.(mp4|mov|mkv|avi|webm|3gp|m4v|wmv|flv)(\?|$)/i.test(f.name);
                     setEditPreviewUrl(u);
                     setEditPreviewIsVideo(vid);
                     setEditingAd({ ...editingAd, newFile: f });
@@ -3220,7 +3221,7 @@ function LoginScreen({ onSuccess }) {
     e.preventDefault();
     setError("");
     setBusy(true);
-    localStorage.setItem("tam_server_url", serverUrl.trim().replace(/\\/+$/, ""));
+    localStorage.setItem("tam_server_url", serverUrl.trim().replace(/\/+$/, ""));
     try {
       const res = await api("/login", {
         method: "POST",
@@ -4051,9 +4052,3 @@ const styles = {
     maxWidth: 420,
   },
 };
-'''
-
-with open("App.jsx", "w", encoding="utf-8") as f:
-    f.write(app_jsx_code)
-
-print("App.jsx written successfully. Bytes:", len(app_jsx_code.encode("utf-8")))
