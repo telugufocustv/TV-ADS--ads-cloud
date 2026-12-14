@@ -60,7 +60,7 @@ const SIDEBAR_ITEMS = [
   { id: "dashboard", label: "Dashboard", icon: "🏠" },
   { id: "areaclient", label: "Area & Client Name", icon: "👥", badge: "NEW" },
   { id: "ads", label: "Ads Upload", icon: "⬆️" },
-  { id: "screens", label: "TV Screens", icon: "📺" },
+  { id: "screens", label: "TV Screens & LED Walls", icon: "📺", expandable: true },
   { id: "playlists", label: "Playlists", icon: "☰" },
   { id: "categories", label: "Categories (19)", icon: "⊞" },
   { id: "news", label: "Tickers", icon: "T" },
@@ -70,6 +70,27 @@ const SIDEBAR_ITEMS = [
   { id: "users", label: "Users", icon: "👤" },
   { id: "settings", label: "Settings", icon: "🔧" },
   { id: "backup", label: "Backup & Restore", icon: "💾" },
+];
+
+const SCREEN_SUB_ITEMS = [
+  { id: "all", label: "All Devices", dot: "#38bdf8" },
+  { id: "add_new", label: "Add New Device", dot: "#93c5fd" },
+  { id: "android_tv", label: "Android TV Screens", dot: "#38bdf8" },
+  { id: "led_walls", label: "LED Walls", dot: "#38bdf8" },
+  { id: "online", label: "Online Devices", dot: "#22c55e" },
+  { id: "offline", label: "Offline Devices", dot: "#ef4444" },
+  { id: "groups", label: "Device Groups", dot: "#93c5fd" },
+  { id: "area_wise", label: "Area-wise Devices", dot: "#93c5fd" },
+  { id: "client_wise", label: "Client-wise Devices", dot: "#93c5fd" },
+  { id: "live_mon", label: "Live Monitoring", dot: "#93c5fd" },
+  { id: "remote", label: "Remote Control", dot: "#93c5fd" },
+  { id: "playlist_assign", label: "Playlist Assignment", dot: "#93c5fd" },
+  { id: "updates", label: "Player Updates", dot: "#93c5fd" },
+  { id: "health", label: "Device Health", dot: "#93c5fd" },
+  { id: "errors", label: "Error Reports", dot: "#93c5fd" },
+  { id: "logs", label: "Activity Logs", dot: "#93c5fd" },
+  { id: "security", label: "Device Security", dot: "#93c5fd" },
+  { id: "dev_settings", label: "Device Settings", dot: "#93c5fd" },
 ];
 
 const CATEGORIES_19_LIST = [
@@ -140,7 +161,9 @@ function isVideoUrlOrMime(url = "", mime = "") {
 
 export default function App() {
   const [token, setToken] = useState(localStorage.getItem("tam_token"));
-  const [page, setPage] = useState("dashboard");
+  const [page, setPage] = useState("screens");
+  const [screenFilterTab, setScreenFilterTab] = useState("all");
+  const [screensExpanded, setScreensExpanded] = useState(true);
   const [data, setData] = useState(emptyState);
   const [loading, setLoading] = useState(true);
   const [nowTick, setNowTick] = useState(new Date());
@@ -185,6 +208,8 @@ export default function App() {
 
     const onlineCount = screens.filter((s) => s.status === "online").length;
     const offlineCount = Math.max(0, screens.length - onlineCount);
+    const ledWallsCount = screens.filter((s) => /led/i.test(String(s.screenType || s.type || s.name || ""))).length;
+    const activePlaylists = playlists.length;
     const activeAds = ads.filter((a) => a.is_enabled !== false && !a.is_expired).length;
     const inactiveAds = Math.max(0, ads.length - activeAds);
     const uniqueClients = new Set([
@@ -208,10 +233,11 @@ export default function App() {
       totalScreens: screens.length,
       onlineCount,
       offlineCount,
+      ledWallsCount,
+      activePlaylists,
       totalAds: ads.length,
       activeAds,
       inactiveAds,
-      totalPlaylists: playlists.length,
       totalClients: uniqueClients,
       usedGB,
       capGB,
@@ -252,6 +278,8 @@ export default function App() {
       ? { title: "Dashboard", sub: "TFT Ads Manager Pro - TV Advertisement Management System" }
       : page === "areaclient"
       ? { title: "Area & Client Name Management", sub: "Area-wise, TV-wise, Client-wise Advertisement Management" }
+      : page === "screens"
+      ? { title: "TV Screens & LED Walls Management", sub: "All TV Screens, Android TVs, Smart TVs, LED Walls & Digital Signage Control" }
       : {
           title: SIDEBAR_ITEMS.find((i) => i.id === page)?.label || "TFT Ads Manager Pro",
           sub: "TFT Ads Manager Pro - Unified Theme & Real-Time Sync",
@@ -270,7 +298,7 @@ export default function App() {
   });
 
   return (
-    <div className="tft-app-root" style={styles.shell}>
+    <div style={styles.shell}>
       <style>{`
         *, *::before, *::after { box-sizing: border-box; }
         html, body {
@@ -298,7 +326,7 @@ export default function App() {
         @media (max-width: 960px) {
           .tft-sidebar {
             position: fixed;
-            left: ${mobileMenuOpen ? "0" : "-240px"};
+            left: ${mobileMenuOpen ? "0" : "-245px"};
             top: 0;
             bottom: 0;
             z-index: 60;
@@ -321,25 +349,67 @@ export default function App() {
         <nav style={styles.navList}>
           {SIDEBAR_ITEMS.map((item) => {
             const active = page === item.id;
+            const isScreens = item.id === "screens";
             return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => {
-                  setPage(item.id);
-                  setMobileMenuOpen(false);
-                }}
-                style={{
-                  ...styles.navItem,
-                  ...(active ? styles.navItemActive : {}),
-                }}
-              >
-                <span style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                  <span style={{ width: 16, textAlign: "center", fontSize: 13 }}>{item.icon}</span>
-                  <span>{item.label}</span>
-                </span>
-                {item.badge && <span style={styles.newBadge}>{item.badge}</span>}
-              </button>
+              <div key={item.id}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPage(item.id);
+                    if (isScreens) setScreensExpanded((v) => !v);
+                    setMobileMenuOpen(false);
+                  }}
+                  style={{
+                    ...styles.navItem,
+                    ...(active ? styles.navItemActive : {}),
+                  }}
+                >
+                  <span style={{ display: "flex", alignItems: "center", gap: 9 }}>
+                    <span style={{ width: 16, textAlign: "center", fontSize: 13 }}>{item.icon}</span>
+                    <span>{item.label}</span>
+                  </span>
+                  {item.badge && <span style={styles.newBadge}>{item.badge}</span>}
+                </button>
+
+                {isScreens && screensExpanded && (
+                  <div style={styles.subNavBox}>
+                    {SCREEN_SUB_ITEMS.map((sub) => {
+                      const subActive = page === "screens" && screenFilterTab === sub.id;
+                      const countTag =
+                        sub.id === "all"
+                          ? ` (${stats.totalScreens})`
+                          : sub.id === "online"
+                          ? ` (${stats.onlineCount})`
+                          : sub.id === "offline"
+                          ? ` (${stats.offlineCount})`
+                          : "";
+                      return (
+                        <button
+                          key={sub.id}
+                          type="button"
+                          onClick={() => {
+                            setPage("screens");
+                            setScreenFilterTab(sub.id);
+                            setMobileMenuOpen(false);
+                          }}
+                          style={{
+                            ...styles.subNavItem,
+                            ...(subActive ? styles.subNavItemActive : {}),
+                          }}
+                        >
+                          <span style={{ display: "flex", alignItems: "center", gap: 7 }}>
+                            <span style={{ color: sub.dot, fontSize: 9 }}>●</span>
+                            <span>
+                              {sub.label}
+                              {countTag}
+                            </span>
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
             );
           })}
         </nav>
@@ -391,6 +461,16 @@ export default function App() {
         </header>
 
         <div style={styles.contentWrap}>
+          {page === "screens" && (
+            <ScreensAndLedWallsWorkspace
+              data={data}
+              stats={stats}
+              filterTab={screenFilterTab}
+              setFilterTab={setScreenFilterTab}
+              reload={() => loadState(true)}
+            />
+          )}
+
           {page === "dashboard" && (
             <DashboardView
               data={data}
@@ -408,7 +488,7 @@ export default function App() {
             />
           )}
 
-          {page !== "dashboard" && page !== "areaclient" && (
+          {page !== "dashboard" && page !== "areaclient" && page !== "screens" && (
             <UnifiedModuleView
               page={page}
               title={pageMeta.title}
@@ -419,6 +499,827 @@ export default function App() {
           )}
         </div>
       </div>
+    </div>
+  );
+}
+
+function ScreensAndLedWallsWorkspace({ data, stats, filterTab, setFilterTab, reload }) {
+  const screens = data.screens || [];
+  const areas = data.areas || [];
+  const ads = data.ads || [];
+  const playlists = data.playlists || [];
+  const areaById = new Map(areas.map((a) => [String(a.id), a]));
+  const playlistById = new Map(playlists.map((p) => [String(p.id), p]));
+
+  const [search, setSearch] = useState("");
+  const [areaFilter, setAreaFilter] = useState("ALL");
+  const [clientFilter, setClientFilter] = useState("ALL");
+  const [typeFilter, setTypeFilter] = useState("ALL");
+  const [statusFilter, setStatusFilter] = useState("ALL");
+
+  const [selectedIds, setSelectedIds] = useState([]);
+  const [activeDeviceId, setActiveDeviceId] = useState(screens[0]?.id || "");
+  const [inspectorTab, setInspectorTab] = useState("Overview");
+  const [showAddModal, setShowAddModal] = useState(false);
+  const [addForm, setAddForm] = useState({
+    name: "",
+    shortCode: "",
+    type: "Android TV",
+    areaName: "",
+    clientName: "",
+    resolution: "55\" (1920 x 1080)",
+    playlistId: playlists[0]?.id || "",
+    volume: 4,
+  });
+
+  useEffect(() => {
+    if (!activeDeviceId && screens[0]?.id) {
+      setActiveDeviceId(screens[0].id);
+    }
+  }, [screens, activeDeviceId]);
+
+  const filteredDevices = useMemo(() => {
+    return screens.filter((sc) => {
+      const ar = areaById.get(String(sc.areaId)) || {};
+      const areaLabel = ar.name || sc.area_name || sc.group || "";
+      const devType = sc.screenType || sc.type || (/led/i.test(sc.name || "") ? "LED Wall" : "Android TV");
+      const isOnline = sc.status === "online";
+
+      if (filterTab === "online" && !isOnline) return false;
+      if (filterTab === "offline" && isOnline) return false;
+      if (filterTab === "led_walls" && !/led/i.test(devType)) return false;
+      if (filterTab === "android_tv" && !/android/i.test(devType)) return false;
+
+      if (areaFilter !== "ALL" && areaLabel !== areaFilter) return false;
+      if (clientFilter !== "ALL" && String(sc.clientName || "") !== clientFilter) return false;
+      if (typeFilter !== "ALL" && devType !== typeFilter) return false;
+      if (statusFilter !== "ALL" && String(sc.status || "offline").toLowerCase() !== statusFilter.toLowerCase()) return false;
+
+      if (search.trim()) {
+        const q = search.trim().toLowerCase();
+        const hay = `${sc.name || ""} ${sc.shortCode || ""} ${areaLabel} ${sc.clientName || ""} ${devType}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [screens, filterTab, areaFilter, clientFilter, typeFilter, statusFilter, search, areaById]);
+
+  const selectedDevice =
+    filteredDevices.find((d) => String(d.id) === String(activeDeviceId)) ||
+    screens.find((d) => String(d.id) === String(activeDeviceId)) ||
+    filteredDevices[0] ||
+    screens[0] ||
+    null;
+
+  const selectedDeviceArea = selectedDevice ? areaById.get(String(selectedDevice.areaId)) || {} : {};
+  const selectedDevicePlaylist = selectedDevice ? playlistById.get(String(selectedDevice.playlistId)) : null;
+
+  const onlinePct = stats.totalScreens > 0 ? Math.round((stats.onlineCount / stats.totalScreens) * 100) : 0;
+  const offlinePct = stats.totalScreens > 0 ? Math.max(0, 100 - onlinePct) : 0;
+
+  async function sendDeviceCommand(command, payload = {}, targetScreenId = null) {
+    const idToUse = targetScreenId || selectedDevice?.id || "ALL";
+    await api(`/screens/${encodeURIComponent(idToUse)}/command`, {
+      method: "POST",
+      body: JSON.stringify({ command, payload }),
+    });
+    await reload();
+  }
+
+  async function handleAddDevice(e) {
+    e.preventDefault();
+    if (!addForm.name.trim()) return alert("Device Name ఇవ్వండి.");
+
+    let areaId = "";
+    let nextAreas = areas;
+    if (addForm.areaName.trim()) {
+      const found = areas.find((a) => String(a.name).toLowerCase() === addForm.areaName.trim().toLowerCase());
+      if (found) areaId = found.id;
+      else {
+        areaId = `area_${Date.now()}`;
+        nextAreas = [...areas, { id: areaId, name: addForm.areaName.trim(), active: true }];
+        await api("/areas", { method: "PUT", body: JSON.stringify(nextAreas) });
+      }
+    }
+
+    const newDev = {
+      id: `tv_${Date.now()}`,
+      shortCode: addForm.shortCode.trim() || `TFT${1001 + screens.length}`,
+      name: addForm.name.trim(),
+      screenType: addForm.type,
+      areaId,
+      area_name: addForm.areaName.trim(),
+      clientName: addForm.clientName.trim(),
+      resolution: addForm.resolution,
+      playlistId: addForm.playlistId || null,
+      volume: Number(addForm.volume ?? 4),
+      orientation: "landscape",
+      fitMode: "fill",
+      status: "online",
+      lastSeen: new Date().toISOString(),
+      createdAt: new Date().toISOString(),
+    };
+
+    await api("/screens", { method: "PUT", body: JSON.stringify([...screens, newDev]) });
+    setActiveDeviceId(newDev.id);
+    setShowAddModal(false);
+    setAddForm({
+      name: "",
+      shortCode: "",
+      type: "Android TV",
+      areaName: "",
+      clientName: "",
+      resolution: "55\" (1920 x 1080)",
+      playlistId: playlists[0]?.id || "",
+      volume: 4,
+    });
+    await reload();
+  }
+
+  async function bulkAssignPlaylist() {
+    if (!selectedIds.length) return alert("ముందుగా Devices సెలెక్ట్ చేయండి.");
+    if (!playlists.length) return alert("ముందుగా Playlist క్రియేట్ చేయండి.");
+    const plId = playlists[0].id;
+    const setIds = new Set(selectedIds.map(String));
+    const next = screens.map((s) => (setIds.has(String(s.id)) ? { ...s, playlistId: plId } : s));
+    await api("/screens", { method: "PUT", body: JSON.stringify(next) });
+    await reload();
+    alert(`✅ ${selectedIds.length} Devices కు "${playlists[0].name}" Assign అయింది!`);
+  }
+
+  async function bulkDeleteDevices() {
+    if (!selectedIds.length) return alert("ముందుగా Devices సెలెక్ట్ చేయండి.");
+    if (!window.confirm(`${selectedIds.length} Devices డిలీట్ చేయాలా?`)) return;
+    const setIds = new Set(selectedIds.map(String));
+    const next = screens.filter((s) => !setIds.has(String(s.id)));
+    await api("/screens", { method: "PUT", body: JSON.stringify(next) });
+    setSelectedIds([]);
+    await reload();
+  }
+
+  function exportDevicesCsv() {
+    const rows = [
+      ["Device Name", "Device Code", "Type", "Area", "Client", "Status", "Playlist", "Volume"],
+      ...filteredDevices.map((d) => {
+        const ar = areaById.get(String(d.areaId)) || {};
+        const pl = playlistById.get(String(d.playlistId));
+        return [
+          d.name || "",
+          d.shortCode || "",
+          d.screenType || d.type || "Android TV",
+          ar.name || d.area_name || "",
+          d.clientName || "",
+          d.status || "offline",
+          pl?.name || "",
+          `${d.volume ?? 4}%`,
+        ];
+      }),
+    ];
+    const csv = rows.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "TFT_TV_Screens_LED_Walls.csv";
+    a.click();
+  }
+
+  const uniqueAreaNames = Array.from(
+    new Set(screens.map((s) => areaById.get(String(s.areaId))?.name || s.area_name).filter(Boolean))
+  );
+  const uniqueClientNames = Array.from(new Set(screens.map((s) => s.clientName).filter(Boolean)));
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+      {/* TOP 6 KPI CARDS */}
+      <div style={styles.kpiGrid6}>
+        <div style={{ ...styles.kpiSmall, background: "linear-gradient(135deg, #1d4ed8 0%, #2563eb 100%)" }}>
+          <div style={styles.smallKpiLabel}>Total Devices</div>
+          <div style={styles.smallKpiVal}>{stats.totalScreens}</div>
+          <div style={styles.kpiSub}>(TVs + LED Walls)</div>
+        </div>
+
+        <div style={{ ...styles.kpiSmall, background: "linear-gradient(135deg, #059669 0%, #10b981 100%)" }}>
+          <div style={styles.smallKpiLabel}>Online Devices</div>
+          <div style={styles.smallKpiVal}>{stats.onlineCount}</div>
+          <div style={styles.kpiSub}>({onlinePct}.00%)</div>
+        </div>
+
+        <div style={{ ...styles.kpiSmall, background: "linear-gradient(135deg, #e11d48 0%, #f43f5e 100%)" }}>
+          <div style={styles.smallKpiLabel}>Offline Devices</div>
+          <div style={styles.smallKpiVal}>{stats.offlineCount}</div>
+          <div style={styles.kpiSub}>({offlinePct}.00%)</div>
+        </div>
+
+        <div style={{ ...styles.kpiSmall, background: "linear-gradient(135deg, #6d28d9 0%, #8b5cf6 100%)" }}>
+          <div style={styles.smallKpiLabel}>LED Walls</div>
+          <div style={styles.smallKpiVal}>{stats.ledWallsCount}</div>
+          <div style={styles.kpiSub}>(Large Displays)</div>
+        </div>
+
+        <div style={{ ...styles.kpiSmall, background: "linear-gradient(135deg, #d97706 0%, #f59e0b 100%)" }}>
+          <div style={styles.smallKpiLabel}>Active Playlists</div>
+          <div style={styles.smallKpiVal}>{stats.activePlaylists}</div>
+          <div style={styles.kpiSub}>Synced Loops</div>
+        </div>
+
+        <div style={{ ...styles.kpiSmall, background: "linear-gradient(135deg, #4f46e5 0%, #6366f1 100%)" }}>
+          <div style={styles.smallKpiLabel}>Total Ads</div>
+          <div style={styles.smallKpiVal}>{stats.totalAds}</div>
+          <div style={styles.kpiSub}>Media Library</div>
+        </div>
+      </div>
+
+      {/* MIDDLE ROW: DEVICE STATUS DONUT + QUICK ACTIONS & ADVANCED FEATURES */}
+      <div style={styles.screensMidRow}>
+        <div style={styles.card}>
+          <div style={styles.cardHead}>
+            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+              <span style={styles.headBadgeBlue}>📺</span>
+              <span style={styles.cardTitle}>Device Status Overview</span>
+            </div>
+          </div>
+
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+            <div
+              style={{
+                width: 112,
+                height: 112,
+                borderRadius: "50%",
+                background: `conic-gradient(#10b981 0% ${onlinePct}%, #ef4444 ${onlinePct}% 100%)`,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                flexShrink: 0,
+              }}
+            >
+              <div
+                style={{
+                  width: 78,
+                  height: 78,
+                  borderRadius: "50%",
+                  background: "#ffffff",
+                  display: "flex",
+                  flexDirection: "column",
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+              >
+                <span style={{ fontSize: 18, fontWeight: 900, color: "#0f172a" }}>{stats.totalScreens}</span>
+                <span style={{ fontSize: 10, color: "#64748b", fontWeight: 700 }}>Devices</span>
+              </div>
+            </div>
+
+            <div style={{ display: "flex", flexDirection: "column", gap: 7, fontSize: 12, flex: 1 }}>
+              <div style={{ display: "flex", justifyContent: "space-between" }}>
+                <span><b style={{ color: "#10b981" }}>●</b> Online</span>
+                <strong>: {stats.onlineCount} ({onlinePct}%)</strong>
+              </div>
+              <div style={{ display: "flex", justifyContent: "space-between" }}>
+                <span><b style={{ color: "#ef4444" }}>●</b> Offline</span>
+                <strong>: {stats.offlineCount} ({offlinePct}%)</strong>
+              </div>
+              <div style={{ display: "flex", justifyContent: "space-between" }}>
+                <span><b style={{ color: "#3b82f6" }}>●</b> Sync</span>
+                <strong>: Live (4s)</strong>
+              </div>
+              <div style={{ display: "flex", justifyContent: "space-between" }}>
+                <span><b style={{ color: "#f59e0b" }}>●</b> Default Vol</span>
+                <strong>: {data.brandSettings?.masterVolume ?? 4}%</strong>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div style={styles.card}>
+          <div style={styles.cardHead}>
+            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+              <span style={styles.headBadgeBlue}>⚡</span>
+              <span style={styles.cardTitle}>Quick Actions</span>
+            </div>
+          </div>
+
+          <div style={styles.quickGrid8}>
+            <button type="button" onClick={() => setShowAddModal(true)} style={styles.tileBtn}>
+              <span style={{ color: "#2563eb", fontSize: 16 }}>+</span>
+              <span>Add Device</span>
+            </button>
+            <button type="button" onClick={() => reload()} style={styles.tileBtn}>
+              <span style={{ color: "#059669", fontSize: 15 }}>↻</span>
+              <span>Sync All</span>
+            </button>
+            <button type="button" onClick={bulkAssignPlaylist} style={styles.tileBtn}>
+              <span style={{ color: "#2563eb", fontSize: 15 }}>▶</span>
+              <span>Assign Playlist</span>
+            </button>
+            <button type="button" onClick={() => sendDeviceCommand("RELOAD_APP")} style={styles.tileBtn}>
+              <span style={{ color: "#0284c7", fontSize: 15 }}>↻</span>
+              <span>Restart Player</span>
+            </button>
+            <button type="button" onClick={() => sendDeviceCommand("RELOAD_APP")} style={styles.tileBtn}>
+              <span style={{ color: "#10b981", fontSize: 15 }}>⬆️</span>
+              <span>Update Player</span>
+            </button>
+            <button
+              type="button"
+              onClick={async () => {
+                await api("/set-volume", { method: "POST", body: JSON.stringify({ target: "ALL", volume: 4 }) });
+                await reload();
+                alert("🔊 Volume 4% Set!");
+              }}
+              style={styles.tileBtn}
+            >
+              <span style={{ color: "#f59e0b", fontSize: 15 }}>🔊</span>
+              <span>Set Volume 4%</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                if (selectedDevice) {
+                  window.open(`${getOrigin()}/tv/${selectedDevice.shortCode || 1}`, "_blank", "noopener,noreferrer");
+                }
+              }}
+              style={styles.tileBtn}
+            >
+              <span style={{ color: "#2563eb", fontSize: 15 }}>📷</span>
+              <span>Open TV</span>
+            </button>
+            <button type="button" onClick={() => sendDeviceCommand("CLEAR_CACHE")} style={styles.tileBtn}>
+              <span style={{ color: "#ef4444", fontSize: 15 }}>🗑️</span>
+              <span>Clear Cache</span>
+            </button>
+          </div>
+
+          <div style={{ fontSize: 12, fontWeight: 800, color: "#1e293b", margin: "12px 0 8px" }}>
+            ◎ Advanced Features
+          </div>
+          <div style={styles.quickGrid6}>
+            <button type="button" onClick={() => setFilterTab("area_wise")} style={styles.advTileBtn}>
+              📍 Device Map
+            </button>
+            <button type="button" onClick={() => setFilterTab("live_mon")} style={styles.advTileBtn}>
+              🖥️ Live Monitor
+            </button>
+            <button type="button" onClick={() => setFilterTab("errors")} style={styles.advTileBtn}>
+              🔔 Auto Alerts
+            </button>
+            <button type="button" onClick={() => setFilterTab("logs")} style={styles.advTileBtn}>
+              ☑️ Playback Proof
+            </button>
+            <button type="button" onClick={() => setFilterTab("groups")} style={styles.advTileBtn}>
+              ⊞ Multi-Screen
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                const off = !(data.brandSettings?.emergencyActive);
+                api("/system-settings", {
+                  method: "PUT",
+                  body: JSON.stringify({ emergencyActive: off, emergencyTitle: off ? "🚨 Urgent Broadcast Alert" : "" }),
+                }).then(() => reload());
+              }}
+              style={styles.advTileBtn}
+            >
+              📢 Emergency
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* MAIN SPLIT: LEFT DEVICES TABLE + RIGHT SELECTED DEVICE INSPECTOR */}
+      <div style={styles.screensBottomSplit}>
+        <div style={{ display: "flex", flexDirection: "column", gap: 14, minWidth: 0 }}>
+          <div style={styles.card}>
+            {/* SEARCH & FILTER BAR */}
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center", justifyContent: "space-between", marginBottom: 12 }}>
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="🔍 Search by TV Name, Device Code or Client..."
+                style={{ ...styles.searchInput, flex: 1, minWidth: 200 }}
+              />
+              <select value={areaFilter} onChange={(e) => setAreaFilter(e.target.value)} style={styles.filterSel}>
+                <option value="ALL">All Areas</option>
+                {uniqueAreaNames.map((a) => (
+                  <option key={a} value={a}>{a}</option>
+                ))}
+              </select>
+              <select value={clientFilter} onChange={(e) => setClientFilter(e.target.value)} style={styles.filterSel}>
+                <option value="ALL">All Clients</option>
+                {uniqueClientNames.map((c) => (
+                  <option key={c} value={c}>{c}</option>
+                ))}
+              </select>
+              <select value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)} style={styles.filterSel}>
+                <option value="ALL">All Types</option>
+                <option value="Android TV">Android TV</option>
+                <option value="Smart TV">Smart TV</option>
+                <option value="LED Wall">LED Wall</option>
+              </select>
+              <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} style={styles.filterSel}>
+                <option value="ALL">All Status</option>
+                <option value="online">Online</option>
+                <option value="offline">Offline</option>
+              </select>
+              <button type="button" onClick={exportDevicesCsv} style={styles.btnBlue}>
+                ⬇️ Export
+              </button>
+            </div>
+
+            {/* DEVICES TABLE */}
+            <div style={{ overflowX: "auto" }}>
+              <table style={styles.table}>
+                <thead>
+                  <tr style={styles.thRow}>
+                    <th style={styles.th}>Sel</th>
+                    <th style={styles.th}>#</th>
+                    <th style={styles.th}>Device Name</th>
+                    <th style={styles.th}>Device Code</th>
+                    <th style={styles.th}>Type</th>
+                    <th style={styles.th}>Area / Location</th>
+                    <th style={styles.th}>Status</th>
+                    <th style={styles.th}>Current Playing</th>
+                    <th style={styles.th}>Last Sync</th>
+                    <th style={styles.th}>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredDevices.length === 0 ? (
+                    <tr>
+                      <td colSpan={10} style={{ padding: 20, textAlign: "center", color: "#64748b", fontSize: 13 }}>
+                        Devices లేవు. <b>+ Add Device</b> క్లిక్ చేసి TV లేదా LED Wall యాడ్ చేయండి.
+                      </td>
+                    </tr>
+                  ) : (
+                    filteredDevices.map((dev, idx) => {
+                      const ar = areaById.get(String(dev.areaId)) || {};
+                      const pl = playlistById.get(String(dev.playlistId));
+                      const firstAd = pl?.adIds?.[0] ? ads.find((a) => String(a.id) === String(pl.adIds[0])) : ads[0];
+                      const devType = dev.screenType || dev.type || (/led/i.test(dev.name || "") ? "LED Wall" : "Android TV");
+                      const isOnline = dev.status === "online";
+                      const isChecked = selectedIds.includes(String(dev.id));
+                      const isRowActive = selectedDevice && String(selectedDevice.id) === String(dev.id);
+
+                      return (
+                        <tr
+                          key={dev.id}
+                          onClick={() => setActiveDeviceId(dev.id)}
+                          style={{
+                            ...styles.tr,
+                            cursor: "pointer",
+                            background: isRowActive ? "#eff6ff" : "#ffffff",
+                          }}
+                        >
+                          <td style={styles.td} onClick={(e) => e.stopPropagation()}>
+                            <input
+                              type="checkbox"
+                              checked={isChecked}
+                              onChange={(e) => {
+                                if (e.target.checked) setSelectedIds([...selectedIds, String(dev.id)]);
+                                else setSelectedIds(selectedIds.filter((x) => x !== String(dev.id)));
+                              }}
+                            />
+                          </td>
+                          <td style={styles.td}>{idx + 1}</td>
+                          <td style={{ ...styles.td, fontWeight: 700, color: "#0f172a" }}>📺 {dev.name}</td>
+                          <td style={styles.td}>
+                            <span style={styles.codePill}>{dev.shortCode || `TFT${1001 + idx}`}</span>
+                          </td>
+                          <td style={styles.td}>{devType}</td>
+                          <td style={styles.td}>{ar.name || dev.area_name || ""}</td>
+                          <td style={styles.td}>
+                            <span
+                              style={{
+                                ...styles.statusDotPill,
+                                background: isOnline ? "#dcfce7" : "#ffe4e6",
+                                color: isOnline ? "#15803d" : "#be123c",
+                              }}
+                            >
+                              ● {isOnline ? "Online" : "Offline"}
+                            </span>
+                          </td>
+                          <td style={styles.td}>
+                            {firstAd ? (
+                              <span style={styles.playingChip}>▶ {firstAd.name || firstAd.ad_title}</span>
+                            ) : (
+                              <span style={{ color: "#94a3b8" }}>--</span>
+                            )}
+                          </td>
+                          <td style={styles.td}>{dev.lastSeen ? "Synced" : "--"}</td>
+                          <td style={styles.td} onClick={(e) => e.stopPropagation()}>
+                            <div style={{ display: "flex", gap: 4 }}>
+                              <button
+                                type="button"
+                                onClick={() => setActiveDeviceId(dev.id)}
+                                style={{ ...styles.miniActBtn, background: "#2563eb" }}
+                                title="Inspect"
+                              >
+                                👁️
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => window.open(`${getOrigin()}/tv/${dev.shortCode || idx + 1}`, "_blank", "noopener,noreferrer")}
+                                style={{ ...styles.miniActBtn, background: "#10b981" }}
+                                title="Play"
+                              >
+                                ▶
+                              </button>
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  if (!window.confirm(`"${dev.name}" డిలీట్ చేయాలా?`)) return;
+                                  const next = screens.filter((s) => String(s.id) !== String(dev.id));
+                                  await api("/screens", { method: "PUT", body: JSON.stringify(next) });
+                                  await reload();
+                                }}
+                                style={{ ...styles.miniActBtn, background: "#ef4444" }}
+                                title="Delete"
+                              >
+                                🗑️
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
+                </tbody>
+              </table>
+            </div>
+
+            {/* BULK ACTION BAR */}
+            <div style={styles.bulkBar}>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
+                <button
+                  type="button"
+                  onClick={() => setSelectedIds(filteredDevices.map((d) => String(d.id)))}
+                  style={styles.btnLight}
+                >
+                  ☐ Select All
+                </button>
+                <span style={{ fontSize: 12, fontWeight: 700, color: "#475569" }}>Bulk Actions:</span>
+                <button type="button" onClick={bulkAssignPlaylist} style={{ ...styles.qaBtn, background: "#10b981", padding: "6px 12px" }}>
+                  ▶ Assign Playlist
+                </button>
+                <button type="button" onClick={() => sendDeviceCommand("RELOAD_APP")} style={{ ...styles.qaBtn, background: "#2563eb", padding: "6px 12px" }}>
+                  ↻ Restart
+                </button>
+                <button type="button" onClick={() => sendDeviceCommand("RELOAD_APP")} style={{ ...styles.qaBtn, background: "#7c3aed", padding: "6px 12px" }}>
+                  ⬆️ Update Player
+                </button>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    await api("/set-volume", { method: "POST", body: JSON.stringify({ target: "ALL", volume: 4 }) });
+                    await reload();
+                  }}
+                  style={{ ...styles.qaBtn, background: "#d97706", padding: "6px 12px" }}
+                >
+                  🔊 Set Volume (4%)
+                </button>
+                <button type="button" onClick={bulkDeleteDevices} style={{ ...styles.qaBtn, background: "#ef4444", padding: "6px 12px" }}>
+                  🗑️ Delete
+                </button>
+              </div>
+
+              <div style={{ fontSize: 12, fontWeight: 700, color: "#334155" }}>
+                Selected: <b>{selectedIds.length}</b>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* RIGHT INSPECTOR PANEL */}
+        <div style={styles.rightFormCard}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
+            <strong style={{ fontSize: 15, color: "#0f172a" }}>
+              {selectedDevice ? `${selectedDevice.name} (${selectedDevice.shortCode || "TFT1001"})` : "Device Inspector"}
+            </strong>
+            <span style={styles.onlineChip}>
+              {selectedDevice?.status === "online" ? "Online" : "Ready"}
+            </span>
+          </div>
+
+          <div style={styles.inspectorTopBox}>
+            <div style={styles.playerPreviewScreen}>
+              <div style={{ fontSize: 11, fontWeight: 900, color: "#fde047" }}>▶ TFT ADS PLAYER</div>
+              <div style={{ fontSize: 10, color: "#e2e8f0", marginTop: 4 }}>
+                Vol: {selectedDevice?.volume ?? 4}%
+              </div>
+            </div>
+
+            <div style={{ fontSize: 11, lineHeight: 1.55, color: "#334155", flex: 1 }}>
+              <div><b>Type</b> : {selectedDevice?.screenType || selectedDevice?.type || "Android TV"}</div>
+              <div><b>Area</b> : {selectedDeviceArea.name || selectedDevice?.area_name || "--"}</div>
+              <div><b>Client</b> : {selectedDevice?.clientName || "--"}</div>
+              <div><b>Screen</b> : {selectedDevice?.resolution || "55\" (1920 x 1080)"}</div>
+            </div>
+          </div>
+
+          {/* 4 TABS */}
+          <div style={styles.inspectorTabs}>
+            {["Overview", "Playback", "Storage", "Remote"].map((t) => (
+              <button
+                key={t}
+                type="button"
+                onClick={() => setInspectorTab(t)}
+                style={{
+                  ...styles.inspTabBtn,
+                  ...(inspectorTab === t ? styles.inspTabBtnActive : {}),
+                }}
+              >
+                {t}
+              </button>
+            ))}
+          </div>
+
+          {inspectorTab === "Overview" && (
+            <div style={{ fontSize: 12, display: "flex", flexDirection: "column", gap: 6, marginBottom: 12 }}>
+              <div style={styles.inspMetaRow}>
+                <span>Total Ads</span>
+                <strong>: {ads.length}</strong>
+              </div>
+              <div style={styles.inspMetaRow}>
+                <span>Current Playlist</span>
+                <strong>: {selectedDevicePlaylist?.name || "Main Playlist"}</strong>
+              </div>
+              <div style={styles.inspMetaRow}>
+                <span>Audio Volume</span>
+                <strong>: {selectedDevice?.volume ?? 4}%</strong>
+              </div>
+              <div style={styles.inspMetaRow}>
+                <span>Last Sync</span>
+                <strong>: Live Sync Active</strong>
+              </div>
+            </div>
+          )}
+
+          {inspectorTab === "Playback" && (
+            <div style={{ fontSize: 12, marginBottom: 12, color: "#334155" }}>
+              <div>• Assigned Playlist: <b>{selectedDevicePlaylist?.name || "Default Loop"}</b></div>
+              <div>• Total Plays Logged: <b>{(data.playback || []).length}</b></div>
+            </div>
+          )}
+
+          {inspectorTab === "Storage" && (
+            <div style={{ fontSize: 12, marginBottom: 12, color: "#334155" }}>
+              <div>• Media Used: <b>{stats.usedGB} GB / {stats.capGB}.00 GB</b></div>
+              <div>• Offline Cache: <b>Enabled</b></div>
+            </div>
+          )}
+
+          {inspectorTab === "Remote" && (
+            <div style={{ fontSize: 12, marginBottom: 12, color: "#334155" }}>
+              <div>• Screen Power: <b>{selectedDevice?.screenPower === "off" ? "OFF" : "ON"}</b></div>
+              <div>• Player URL: <b>{`${getOrigin()}/tv/${selectedDevice?.shortCode || 1}`}</b></div>
+            </div>
+          )}
+
+          {/* REMOTE CONTROL 3x3 GRID */}
+          <div style={{ fontSize: 12, fontWeight: 800, color: "#1e293b", marginBottom: 8 }}>
+            ◎ Remote Control
+          </div>
+          <div style={styles.remoteGrid3}>
+            <button
+              type="button"
+              onClick={() => sendDeviceCommand("RELOAD_APP")}
+              style={{ ...styles.remBtn, background: "#059669" }}
+            >
+              ↻ Restart Player
+            </button>
+            <button
+              type="button"
+              onClick={() => reload()}
+              style={{ ...styles.remBtn, background: "#2563eb" }}
+            >
+              ↻ Sync Now
+            </button>
+            <button
+              type="button"
+              onClick={async () => {
+                if (!selectedDevice || !playlists.length) return;
+                const next = screens.map((s) =>
+                  String(s.id) === String(selectedDevice.id) ? { ...s, playlistId: playlists[0].id } : s
+                );
+                await api("/screens", { method: "PUT", body: JSON.stringify(next) });
+                await reload();
+              }}
+              style={{ ...styles.remBtn, background: "#d97706" }}
+            >
+              ☰ Change Playlist
+            </button>
+            <button
+              type="button"
+              onClick={async () => {
+                if (!selectedDevice) return;
+                await api("/set-volume", {
+                  method: "POST",
+                  body: JSON.stringify({ target: "SCREEN", screenId: selectedDevice.id, volume: 4 }),
+                });
+                await reload();
+              }}
+              style={{ ...styles.remBtn, background: "#0284c7" }}
+            >
+              🔊 Set Volume 4%
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                if (selectedDevice) {
+                  window.open(`${getOrigin()}/tv/${selectedDevice.shortCode || 1}`, "_blank", "noopener,noreferrer");
+                }
+              }}
+              style={{ ...styles.remBtn, background: "#f59e0b" }}
+            >
+              📷 Open Player
+            </button>
+            <button
+              type="button"
+              onClick={() => sendDeviceCommand("CLEAR_CACHE")}
+              style={{ ...styles.remBtn, background: "#e11d48" }}
+            >
+              🗑️ Clear Cache
+            </button>
+            <button
+              type="button"
+              onClick={() => sendDeviceCommand("RELOAD_APP")}
+              style={{ ...styles.remBtn, background: "#4f46e5" }}
+            >
+              ⬆️ Update Player
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                const nextCmd = selectedDevice?.screenPower === "off" ? "SCREEN_ON" : "SCREEN_OFF";
+                sendDeviceCommand(nextCmd);
+              }}
+              style={{ ...styles.remBtn, background: "#dc2626" }}
+            >
+              ⏻ Screen On/Off
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowAddModal(true)}
+              style={{ ...styles.remBtn, background: "#475569" }}
+            >
+              ••• More...
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* ADD NEW DEVICE MODAL */}
+      {showAddModal && (
+        <div style={styles.modalBackdrop}>
+          <form onSubmit={handleAddDevice} style={styles.modalCard}>
+            <h3 style={{ margin: "0 0 12px" }}>+ Add New TV Screen / LED Wall</h3>
+            <div style={{ display: "flex", flexDirection: "column", gap: 9 }}>
+              <input
+                placeholder="Device Name (e.g. Pandu TV)"
+                value={addForm.name}
+                onChange={(e) => setAddForm({ ...addForm, name: e.target.value })}
+                style={styles.formInput}
+                required
+              />
+              <input
+                placeholder="Device Code (e.g. TFT1001)"
+                value={addForm.shortCode}
+                onChange={(e) => setAddForm({ ...addForm, shortCode: e.target.value })}
+                style={styles.formInput}
+              />
+              <select
+                value={addForm.type}
+                onChange={(e) => setAddForm({ ...addForm, type: e.target.value })}
+                style={styles.formInput}
+              >
+                <option value="Android TV">Android TV</option>
+                <option value="Smart TV">Smart TV</option>
+                <option value="LED Wall">LED Wall</option>
+              </select>
+              <input
+                placeholder="Area / Location"
+                value={addForm.areaName}
+                onChange={(e) => setAddForm({ ...addForm, areaName: e.target.value })}
+                style={styles.formInput}
+              />
+              <input
+                placeholder="Client Name"
+                value={addForm.clientName}
+                onChange={(e) => setAddForm({ ...addForm, clientName: e.target.value })}
+                style={styles.formInput}
+              />
+            </div>
+            <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, marginTop: 14 }}>
+              <button type="button" onClick={() => setShowAddModal(false)} style={styles.btnLight}>
+                Cancel
+              </button>
+              <button type="submit" style={styles.btnGreen}>
+                Save Device
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
     </div>
   );
 }
@@ -1784,7 +2685,7 @@ function AreaClientWorkspace({ data, stats, reload }) {
         </form>
       </div>
 
-      {/* EDIT ADVERTISEMENT MODAL WITH ALL UPLOAD FIELDS + PREVIEW + SAVE */}
+      {/* EDIT ADVERTISEMENT MODAL */}
       {editingAd && (
         <div style={styles.modalBackdrop}>
           <form onSubmit={saveEditedAd} style={{ ...styles.modalCard, maxWidth: 520, maxHeight: "90vh", overflowY: "auto" }}>
@@ -2157,47 +3058,72 @@ function LoginScreen({ onSuccess }) {
 const styles = {
   shell: { display: "flex", minHeight: "100vh", background: "#eef4fb" },
   sidebar: {
-    width: 226,
+    width: 228,
     flexShrink: 0,
     background: "linear-gradient(180deg, #0952c8 0%, #172554 100%)",
     color: "#ffffff",
     display: "flex",
     flexDirection: "column",
     justifyContent: "space-between",
-    padding: "14px 10px",
+    padding: "12px 10px",
     boxShadow: "2px 0 12px rgba(9, 82, 200, 0.16)",
   },
   brandBox: {
     display: "flex",
     alignItems: "center",
     gap: 10,
-    padding: "6px 8px 14px",
+    padding: "4px 6px 12px",
     borderBottom: "1px solid rgba(255,255,255,0.16)",
   },
-  brandLogo: { width: 40, height: 40, borderRadius: "50%", background: "#fff", padding: 2 },
+  brandLogo: { width: 38, height: 38, borderRadius: "50%", background: "#fff", padding: 2 },
   brandTitle: { fontSize: 15, fontWeight: 900, letterSpacing: 0.4, color: "#fff" },
   brandSub: { fontSize: 10, fontWeight: 800, color: "#fde047", letterSpacing: 1 },
-  navList: { display: "flex", flexDirection: "column", gap: 3, marginTop: 10, overflowY: "auto" },
+  navList: { display: "flex", flexDirection: "column", gap: 2, marginTop: 8, overflowY: "auto" },
   navItem: {
     display: "flex",
     alignItems: "center",
     justifyContent: "space-between",
     width: "100%",
-    padding: "9px 12px",
-    borderRadius: 10,
+    padding: "8px 10px",
+    borderRadius: 9,
     border: "none",
     background: "transparent",
     color: "#e2e8f0",
-    fontSize: 13,
+    fontSize: 12.5,
     fontWeight: 600,
     cursor: "pointer",
     textAlign: "left",
   },
   navItemActive: {
+    background: "rgba(255,255,255,0.18)",
+    color: "#ffffff",
+    fontWeight: 800,
+  },
+  subNavBox: {
+    marginLeft: 10,
+    paddingLeft: 8,
+    borderLeft: "1px solid rgba(255,255,255,0.2)",
+    display: "flex",
+    flexDirection: "column",
+    gap: 1,
+    marginBottom: 6,
+  },
+  subNavItem: {
+    width: "100%",
+    padding: "4px 8px",
+    borderRadius: 6,
+    border: "none",
+    background: "transparent",
+    color: "#cbd5e1",
+    fontSize: 11,
+    fontWeight: 600,
+    cursor: "pointer",
+    textAlign: "left",
+  },
+  subNavItemActive: {
     background: "#ffffff",
     color: "#0b57d0",
     fontWeight: 800,
-    boxShadow: "0 4px 12px rgba(0,0,0,0.14)",
   },
   newBadge: {
     background: "#ef4444",
@@ -2207,7 +3133,7 @@ const styles = {
     padding: "2px 6px",
     borderRadius: 6,
   },
-  sidebarFooter: { paddingTop: 10, borderTop: "1px solid rgba(255,255,255,0.15)" },
+  sidebarFooter: { paddingTop: 8, borderTop: "1px solid rgba(255,255,255,0.15)" },
   logoutBtn: {
     width: "100%",
     padding: "8px 10px",
@@ -2272,6 +3198,145 @@ const styles = {
     fontSize: 13,
   },
   contentWrap: { padding: 16, maxWidth: 1600, width: "100%", margin: "0 auto" },
+  screensMidRow: {
+    display: "grid",
+    gridTemplateColumns: "minmax(280px, 340px) minmax(0, 1fr)",
+    gap: 14,
+  },
+  quickGrid8: {
+    display: "grid",
+    gridTemplateColumns: "repeat(auto-fit, minmax(92px, 1fr))",
+    gap: 8,
+  },
+  quickGrid6: {
+    display: "grid",
+    gridTemplateColumns: "repeat(auto-fit, minmax(105px, 1fr))",
+    gap: 8,
+  },
+  tileBtn: {
+    background: "#f8fafc",
+    border: "1px solid #e2e8f0",
+    borderRadius: 9,
+    padding: "8px 6px",
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "center",
+    gap: 3,
+    fontSize: 11,
+    fontWeight: 700,
+    color: "#1e293b",
+    cursor: "pointer",
+  },
+  advTileBtn: {
+    background: "#ffffff",
+    border: "1px solid #cbd5e1",
+    borderRadius: 8,
+    padding: "7px 8px",
+    fontSize: 11,
+    fontWeight: 700,
+    color: "#1e293b",
+    cursor: "pointer",
+  },
+  screensBottomSplit: {
+    display: "grid",
+    gridTemplateColumns: "minmax(0, 1fr) 310px",
+    gap: 14,
+    alignItems: "start",
+  },
+  filterSel: {
+    padding: "6px 10px",
+    borderRadius: 8,
+    border: "1px solid #cbd5e1",
+    fontSize: 12,
+    fontWeight: 600,
+  },
+  codePill: {
+    background: "#eff6ff",
+    color: "#1d4ed8",
+    padding: "2px 7px",
+    borderRadius: 6,
+    fontSize: 11,
+    fontWeight: 800,
+  },
+  statusDotPill: {
+    padding: "2px 8px",
+    borderRadius: 999,
+    fontSize: 11,
+    fontWeight: 800,
+  },
+  playingChip: {
+    background: "#fff7ed",
+    color: "#c2410c",
+    padding: "2px 8px",
+    borderRadius: 6,
+    fontSize: 11,
+    fontWeight: 700,
+  },
+  inspectorTopBox: {
+    display: "flex",
+    gap: 10,
+    alignItems: "center",
+    background: "#f8fafc",
+    border: "1px solid #e2e8f0",
+    borderRadius: 10,
+    padding: 8,
+    marginBottom: 10,
+  },
+  playerPreviewScreen: {
+    width: 98,
+    height: 64,
+    borderRadius: 8,
+    background: "linear-gradient(135deg, #1e1b4b 0%, #312e81 100%)",
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "center",
+    justifyContent: "center",
+    padding: 6,
+    flexShrink: 0,
+  },
+  inspectorTabs: {
+    display: "grid",
+    gridTemplateColumns: "repeat(4, 1fr)",
+    gap: 4,
+    background: "#f1f5f9",
+    padding: 4,
+    borderRadius: 8,
+    marginBottom: 10,
+  },
+  inspTabBtn: {
+    border: "none",
+    background: "transparent",
+    padding: "5px 4px",
+    borderRadius: 6,
+    fontSize: 11,
+    fontWeight: 700,
+    color: "#475569",
+    cursor: "pointer",
+  },
+  inspTabBtnActive: {
+    background: "#2563eb",
+    color: "#ffffff",
+  },
+  inspMetaRow: {
+    display: "flex",
+    justifyContent: "space-between",
+    padding: "4px 2px",
+    borderBottom: "1px dashed #e2e8f0",
+  },
+  remoteGrid3: {
+    display: "grid",
+    gridTemplateColumns: "repeat(3, 1fr)",
+    gap: 6,
+  },
+  remBtn: {
+    border: "none",
+    color: "#ffffff",
+    borderRadius: 8,
+    padding: "8px 5px",
+    fontSize: 10.5,
+    fontWeight: 700,
+    cursor: "pointer",
+  },
   kpiGrid5: {
     display: "grid",
     gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
