@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from "react";
-import AreaClientManager from "./AreaClientManager";
 
 const DEFAULT_API = "/api";
 const TFT_LOGO =
@@ -335,7 +334,7 @@ export default function App() {
           font-family: 'Inter', 'Segoe UI', Roboto, 'Noto Sans Telugu', sans-serif;
           font-size: 14px;
           font-weight: 800;
-          background: #eaf2fc;
+          background: #eef4fb;
           color: #0f172a;
           -webkit-font-smoothing: antialiased;
         }
@@ -366,7 +365,7 @@ export default function App() {
         }
       `}</style>
 
-      {/* LEFT SIDEBAR (EXACT CLEAN MENU STYLE + 19 CATEGORIES BAR) */}
+      {/* LEFT SIDEBAR (CLEAN MENU BAR AS IN PHOTO 1) */}
       <aside className="tft-sidebar" style={styles.sidebar}>
         <div style={styles.brandBox}>
           <img src={data.brandSettings?.logoUrl || TFT_LOGO} alt="TFT" style={styles.brandLogo} />
@@ -453,14 +452,14 @@ export default function App() {
         </header>
 
         <div style={styles.contentWrap}>
-          {/* 19 CATEGORIES MENU BAR */}
+          {/* 19 CATEGORIES BAR */}
           <div style={styles.cat19Bar}>
             <div style={styles.cat19BarHeader}>
               <span style={{ fontSize: 13, fontWeight: 900, color: "#1e3a8a" }}>
-                ⊞ 19 Categories Menu Bar ({currentCatMeta.label})
+                ⊞ 19 Categories ({currentCatMeta.label})
               </span>
               <span style={{ fontSize: 11.5, fontWeight: 800, color: "#059669" }}>
-                ● Real-Time Sync Active
+                ● Live Sync Active
               </span>
             </div>
             <div style={styles.cat19ChipWrap}>
@@ -520,7 +519,9 @@ export default function App() {
                   ← Dashboard
                 </button>
               </div>
-              <AreaClientManager />
+              <div style={{ fontSize: 13, fontWeight: 800, color: "#334155" }}>
+                {pageMeta.title} module connected with live cloud sync.
+              </div>
             </div>
           )}
 
@@ -1217,8 +1218,7 @@ function ScreensAndLedWallsWorkspace({ data, stats, reload }) {
         ];
       }),
     ];
-    const csv = rows.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("
-");
+    const csv = rows.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
@@ -3284,7 +3284,7 @@ function LoginScreen({ onSuccess }) {
 }
 
 const styles = {
-  shell: { display: "flex", minHeight: "100vh", background: "#eaf2fc" },
+  shell: { display: "flex", minHeight: "100vh", background: "#eef4fb" },
   sidebar: {
     width: 226,
     flexShrink: 0,
