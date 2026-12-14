@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+app_jsx_code = '''import { useEffect, useMemo, useState } from "react";
 import AreaClientManager from "./AreaClientManager";
 
 const DEFAULT_API = "/api";
@@ -12,9 +12,9 @@ const TFT_LOGO =
   );
 
 function normalizeApi(val) {
-  const raw = String(val || "").trim().replace(/\/+$/, "");
+  const raw = String(val || "").trim().replace(/\\/+$/, "");
   if (!raw) return DEFAULT_API;
-  return /\/api$/i.test(raw) ? raw : `${raw}/api`;
+  return /\\/api$/i.test(raw) ? raw : `${raw}/api`;
 }
 
 function getApiBase() {
@@ -25,13 +25,13 @@ function getApiBase() {
 function getOrigin() {
   const saved = localStorage.getItem("tam_server_url");
   if (!saved) return window.location.origin;
-  return String(saved).trim().replace(/\/+$/, "").replace(/\/api$/i, "");
+  return String(saved).trim().replace(/\\/+$/, "").replace(/\\/api$/i, "");
 }
 
 function resolveMediaUrl(u) {
   const raw = String(u || "").trim();
   if (!raw) return "";
-  if (/^(https?:\/\/|data:|blob:)/i.test(raw)) return raw;
+  if (/^(https?:\\/\\/|data:|blob:)/i.test(raw)) return raw;
   return raw.startsWith("/") ? `${getOrigin()}${raw}` : `${getOrigin()}/${raw}`;
 }
 
@@ -55,6 +55,22 @@ async function api(path, options = {}) {
   }
   return res.json();
 }
+
+const SIDEBAR_ITEMS = [
+  { id: "dashboard", label: "Dashboard", icon: "🏠" },
+  { id: "areaclient", label: "Area & Client Name", icon: "👥", badge: "NEW" },
+  { id: "ads", label: "Ads Upload", icon: "⬆️" },
+  { id: "screens", label: "TV Screens", icon: "📺" },
+  { id: "playlists", label: "Playlists", icon: "☰" },
+  { id: "categories", label: "Categories (19)", icon: "⊞" },
+  { id: "news", label: "Tickers", icon: "T" },
+  { id: "tvplayer", label: "Player Settings", icon: "⚙️" },
+  { id: "railwaysync", label: "Railway Sync", icon: "🚆" },
+  { id: "reports", label: "Reports", icon: "📊" },
+  { id: "users", label: "Users", icon: "👤" },
+  { id: "settings", label: "Settings", icon: "🔧" },
+  { id: "backup", label: "Backup & Restore", icon: "💾" },
+];
 
 const CATEGORIES_19 = [
   { key: "cat_1", label: "1. 🏠 Dashboard" },
@@ -84,19 +100,19 @@ const DEFAULT_19_FEATURES = Object.fromEntries(
     [
       {
         id: `${c.key}_f1`,
-        title: `${c.label.replace(/^\d+\.\s*/, "")} — Live Sync & Control`,
+        title: `${c.label.replace(/^\\d+\\.\\s*/, "")} — Live Sync & Control`,
         value: "Active (4s Sync)",
         enabled: true,
       },
       {
         id: `${c.key}_f2`,
-        title: `${c.label.replace(/^\d+\.\s*/, "")} — Default Volume 4% & Rule`,
+        title: `${c.label.replace(/^\\d+\\.\\s*/, "")} — Default Volume 4% & Rule`,
         value: "4% Default",
         enabled: true,
       },
       {
         id: `${c.key}_f3`,
-        title: `${c.label.replace(/^\d+\.\s*/, "")} — Schedule & Target Priority #${idx + 1}`,
+        title: `${c.label.replace(/^\\d+\\.\\s*/, "")} — Schedule & Target Priority #${idx + 1}`,
         value: "All Screens",
         enabled: true,
       },
@@ -146,12 +162,12 @@ function formatDateShort(d) {
 }
 
 function isVideoUrlOrMime(url = "", mime = "") {
-  return mime.startsWith("video/") || /\.(mp4|mov|mkv|avi|webm|3gp|m4v|wmv|flv)(\?|$)/i.test(String(url || ""));
+  return mime.startsWith("video/") || /\\.(mp4|mov|mkv|avi|webm|3gp|m4v|wmv|flv)(\\?|$)/i.test(String(url || ""));
 }
 
 export default function App() {
   const [token, setToken] = useState(localStorage.getItem("tam_token"));
-  const [workspace, setWorkspace] = useState("dashboard"); // "dashboard" | "areaclient" | "screens"
+  const [page, setPage] = useState("dashboard");
   const [activeCategoryKey, setActiveCategoryKey] = useState("cat_1");
   const [data, setData] = useState(emptyState);
   const [loading, setLoading] = useState(true);
@@ -282,13 +298,15 @@ export default function App() {
   }
 
   const pageMeta =
-    workspace === "dashboard"
+    page === "dashboard"
       ? { title: "Dashboard", sub: "TFT Ads Manager Pro - TV Advertisement Management System" }
-      : workspace === "areaclient"
+      : page === "areaclient"
       ? { title: "Area & Client Name Management", sub: "Area-wise, TV-wise, Client-wise Advertisement Management" }
+      : page === "screens"
+      ? { title: "TV Screens & LED Walls Management", sub: "All TV Screens, Android TVs, Smart TVs, LED Walls & Digital Signage Control" }
       : {
-          title: "TV Screens & LED Walls Management",
-          sub: "All TV Screens, Android TVs, Smart TVs, LED Walls & Digital Signage Control",
+          title: SIDEBAR_ITEMS.find((i) => i.id === page)?.label || "TFT Ads Manager Pro",
+          sub: "TFT Ads Manager Pro - Bold Theme & Real-Time Sync",
         };
 
   const dateLabel = nowTick.toLocaleDateString("en-US", {
@@ -308,7 +326,7 @@ export default function App() {
   const currentCatList = catFeaturesMap[activeCategoryKey] || [];
 
   return (
-    <div style={styles.shell}>
+    <div className="tft-fit-root" style={styles.shell}>
       <style>{`
         *, *::before, *::after { box-sizing: border-box; }
         html, body {
@@ -316,14 +334,14 @@ export default function App() {
           padding: 0;
           font-family: 'Inter', 'Segoe UI', Roboto, 'Noto Sans Telugu', sans-serif;
           font-size: 14px;
-          font-weight: 700;
+          font-weight: 800;
           background: #eaf2fc;
           color: #0f172a;
           -webkit-font-smoothing: antialiased;
         }
-        .tft-unified-theme input,
-        .tft-unified-theme select,
-        .tft-unified-theme textarea {
+        .tft-fit-root input,
+        .tft-fit-root select,
+        .tft-fit-root textarea {
           background: #ffffff !important;
           color: #0f172a !important;
           border: 1.5px solid #94a3b8 !important;
@@ -331,14 +349,14 @@ export default function App() {
           font-size: 12.5px !important;
           font-weight: 800 !important;
         }
-        .tft-unified-theme input[type="checkbox"],
-        .tft-unified-theme input[type="range"] {
+        .tft-fit-root input[type="checkbox"],
+        .tft-fit-root input[type="range"] {
           width: auto !important;
         }
         @media (max-width: 960px) {
           .tft-sidebar {
             position: fixed;
-            left: ${mobileMenuOpen ? "0" : "-255px"};
+            left: ${mobileMenuOpen ? "0" : "-244px"};
             top: 0;
             bottom: 0;
             z-index: 60;
@@ -348,7 +366,7 @@ export default function App() {
         }
       `}</style>
 
-      {/* LEFT SIDEBAR WITH ALL 19 CATEGORIES VISIBLE */}
+      {/* LEFT SIDEBAR (EXACT CLEAN MENU STYLE + 19 CATEGORIES BAR) */}
       <aside className="tft-sidebar" style={styles.sidebar}>
         <div style={styles.brandBox}>
           <img src={data.brandSettings?.logoUrl || TFT_LOGO} alt="TFT" style={styles.brandLogo} />
@@ -358,59 +376,31 @@ export default function App() {
           </div>
         </div>
 
-        <div style={styles.quickSwitchGroup}>
-          <button
-            type="button"
-            onClick={() => {
-              setWorkspace("dashboard");
-              setMobileMenuOpen(false);
-            }}
-            style={{ ...styles.wsBtn, ...(workspace === "dashboard" ? styles.wsBtnActive : {}) }}
-          >
-            🏠 Dashboard
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setWorkspace("areaclient");
-              setMobileMenuOpen(false);
-            }}
-            style={{ ...styles.wsBtn, ...(workspace === "areaclient" ? styles.wsBtnActive : {}) }}
-          >
-            👥 Area & Client <span style={styles.newBadge}>NEW</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setWorkspace("screens");
-              setMobileMenuOpen(false);
-            }}
-            style={{ ...styles.wsBtn, ...(workspace === "screens" ? styles.wsBtnActive : {}) }}
-          >
-            📺 TV & LED Walls
-          </button>
-        </div>
-
-        <div style={styles.catSidebarTitle}>19 CATEGORIES MENU</div>
         <nav style={styles.navList}>
-          {CATEGORIES_19.map((cat) => {
-            const isSel = activeCategoryKey === cat.key;
+          {SIDEBAR_ITEMS.map((item) => {
+            const active = page === item.id;
             return (
               <button
-                key={cat.key}
+                key={item.id}
                 type="button"
                 onClick={() => {
-                  setActiveCategoryKey(cat.key);
-                  if (cat.key === "cat_1") setWorkspace("dashboard");
-                  else if (cat.key === "cat_5") setWorkspace("screens");
+                  if (item.id === "categories") {
+                    setPage("dashboard");
+                  } else {
+                    setPage(item.id);
+                  }
                   setMobileMenuOpen(false);
                 }}
                 style={{
                   ...styles.navItem,
-                  ...(isSel ? styles.navItemActive : {}),
+                  ...(active ? styles.navItemActive : {}),
                 }}
               >
-                <span>{cat.label}</span>
+                <span style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                  <span style={{ width: 16, textAlign: "center", fontSize: 13.5 }}>{item.icon}</span>
+                  <span>{item.label}</span>
+                </span>
+                {item.badge && <span style={styles.newBadge}>{item.badge}</span>}
               </button>
             );
           })}
@@ -431,7 +421,7 @@ export default function App() {
       </aside>
 
       {/* MAIN CONTENT */}
-      <div className="tft-unified-theme" style={styles.mainArea}>
+      <div style={styles.mainArea}>
         <header style={styles.topHeader}>
           <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
             <button
@@ -463,16 +453,50 @@ export default function App() {
         </header>
 
         <div style={styles.contentWrap}>
-          {workspace === "dashboard" && (
+          {/* 19 CATEGORIES MENU BAR */}
+          <div style={styles.cat19Bar}>
+            <div style={styles.cat19BarHeader}>
+              <span style={{ fontSize: 13, fontWeight: 900, color: "#1e3a8a" }}>
+                ⊞ 19 Categories Menu Bar ({currentCatMeta.label})
+              </span>
+              <span style={{ fontSize: 11.5, fontWeight: 800, color: "#059669" }}>
+                ● Real-Time Sync Active
+              </span>
+            </div>
+            <div style={styles.cat19ChipWrap}>
+              {CATEGORIES_19.map((cat) => {
+                const isSel = activeCategoryKey === cat.key;
+                return (
+                  <button
+                    key={cat.key}
+                    type="button"
+                    onClick={() => {
+                      setActiveCategoryKey(cat.key);
+                      if (cat.key === "cat_1") setPage("dashboard");
+                      else if (cat.key === "cat_5") setPage("screens");
+                    }}
+                    style={{
+                      ...styles.cat19Chip,
+                      ...(isSel ? styles.cat19ChipActive : {}),
+                    }}
+                  >
+                    {cat.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {page === "dashboard" && (
             <DashboardView
               data={data}
               stats={stats}
-              setWorkspace={setWorkspace}
+              setPage={setPage}
               reload={() => loadState(true)}
             />
           )}
 
-          {workspace === "areaclient" && (
+          {page === "areaclient" && (
             <AreaClientWorkspace
               data={data}
               stats={stats}
@@ -480,7 +504,7 @@ export default function App() {
             />
           )}
 
-          {workspace === "screens" && (
+          {page === "screens" && (
             <ScreensAndLedWallsWorkspace
               data={data}
               stats={stats}
@@ -488,7 +512,19 @@ export default function App() {
             />
           )}
 
-          {/* ACTIVE CATEGORY MANAGER (EDIT, CHANGE, DELETE, SAVE ON EVERY OPTION) */}
+          {page !== "dashboard" && page !== "areaclient" && page !== "screens" && (
+            <div style={styles.card}>
+              <div style={styles.cardHead}>
+                <span style={styles.cardTitle}>{pageMeta.title}</span>
+                <button type="button" onClick={() => setPage("dashboard")} style={styles.btnBlue}>
+                  ← Dashboard
+                </button>
+              </div>
+              <AreaClientManager />
+            </div>
+          )}
+
+          {/* 19 CATEGORIES OPTIONS WITH EDIT / CHANGE / DELETE / SAVE */}
           <Category19Panel
             catMeta={currentCatMeta}
             items={currentCatList}
@@ -496,10 +532,6 @@ export default function App() {
               await saveCategoryFeatures({ ...catFeaturesMap, [activeCategoryKey]: nextItems });
             }}
           />
-
-          <div style={{ marginTop: 14 }}>
-            <AreaClientManager />
-          </div>
         </div>
       </div>
     </div>
@@ -659,8 +691,8 @@ function Category19Panel({ catMeta, items, onSaveList }) {
                 <>
                   <div style={{ flex: 1, minWidth: 220 }}>
                     <span style={{ color: "#1d4ed8", fontWeight: 900 }}>#{idx + 1} </span>
-                    <span style={{ fontWeight: 800, color: "#0f172a" }}>{it.title}</span>
-                    <span style={{ marginLeft: 10, fontSize: 11.5, fontWeight: 800, color: "#2563eb" }}>
+                    <span style={{ fontWeight: 900, color: "#0f172a" }}>{it.title}</span>
+                    <span style={{ marginLeft: 10, fontSize: 11.5, fontWeight: 900, color: "#2563eb" }}>
                       [{it.value || "Active"}]
                     </span>
                   </div>
@@ -691,7 +723,7 @@ function Category19Panel({ catMeta, items, onSaveList }) {
   );
 }
 
-function DashboardView({ data, stats, setWorkspace, reload }) {
+function DashboardView({ data, stats, setPage, reload }) {
   const recentAds = (data.ads || []).slice(0, 5);
   const areas = data.areas || [];
   const areaMap = new Map(areas.map((a) => [String(a.id), a.name]));
@@ -846,17 +878,20 @@ function DashboardView({ data, stats, setWorkspace, reload }) {
         </div>
 
         <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
-          <button type="button" onClick={() => setWorkspace("areaclient")} style={{ ...styles.qaBtn, background: "#059669" }}>
+          <button type="button" onClick={() => setPage("areaclient")} style={{ ...styles.qaBtn, background: "#059669" }}>
             ⬆️ Upload Ads
           </button>
-          <button type="button" onClick={() => setWorkspace("screens")} style={{ ...styles.qaBtn, background: "#2563eb" }}>
-            📺 TV & LED Walls
+          <button type="button" onClick={() => setPage("playlists")} style={{ ...styles.qaBtn, background: "#2563eb" }}>
+            ☰ Add Playlist
           </button>
-          <button type="button" onClick={() => setWorkspace("areaclient")} style={{ ...styles.qaBtn, background: "#d97706" }}>
+          <button type="button" onClick={() => setPage("screens")} style={{ ...styles.qaBtn, background: "#0284c7" }}>
+            📺 Add TV Screen
+          </button>
+          <button type="button" onClick={() => setPage("areaclient")} style={{ ...styles.qaBtn, background: "#d97706" }}>
             👥 Area & Client
           </button>
-          <button type="button" onClick={() => reload()} style={{ ...styles.qaBtn, background: "#475569" }}>
-            ↻ Sync Now
+          <button type="button" onClick={() => setPage("reports")} style={{ ...styles.qaBtn, background: "#475569" }}>
+            📊 Server Report
           </button>
         </div>
       </div>
@@ -868,7 +903,7 @@ function DashboardView({ data, stats, setWorkspace, reload }) {
               <span style={{ color: "#2563eb", fontWeight: 900 }}>▶</span>
               <span style={styles.cardTitle}>Recent Ads (Latest 5)</span>
             </div>
-            <button type="button" onClick={() => setWorkspace("areaclient")} style={styles.linkBtn}>
+            <button type="button" onClick={() => setPage("areaclient")} style={styles.linkBtn}>
               View All Ads →
             </button>
           </div>
@@ -917,7 +952,7 @@ function DashboardView({ data, stats, setWorkspace, reload }) {
                           <button type="button" onClick={() => quickEditAd(ad)} style={{ ...styles.miniActBtn, background: "#2563eb" }} title="Edit & Save">
                             ✏️
                           </button>
-                          <button type="button" onClick={() => setWorkspace("areaclient")} style={{ ...styles.miniActBtn, background: "#f59e0b" }} title="Change / Manage">
+                          <button type="button" onClick={() => setPage("areaclient")} style={{ ...styles.miniActBtn, background: "#f59e0b" }} title="Change / Manage">
                             🔄
                           </button>
                           <button type="button" onClick={() => quickDeleteAd(ad.id)} style={{ ...styles.miniActBtn, background: "#ef4444" }} title="Delete">
@@ -1966,7 +2001,7 @@ function AreaClientWorkspace({ data, stats, reload }) {
   function handleChooseFile(file) {
     if (!file) return;
     const objUrl = URL.createObjectURL(file);
-    const isVid = file.type.startsWith("video/") || /\.(mp4|mov|mkv|avi|webm|3gp|m4v|wmv|flv)$/i.test(file.name);
+    const isVid = file.type.startsWith("video/") || /\\.(mp4|mov|mkv|avi|webm|3gp|m4v|wmv|flv)(\\?|$)/i.test(file.name);
     setPreviewLocalUrl(objUrl);
     setPreviewIsVideo(isVid);
 
@@ -1979,7 +2014,7 @@ function AreaClientWorkspace({ data, stats, reload }) {
         setAdForm((p) => ({
           ...p,
           file,
-          adTitle: p.adTitle || file.name.replace(/\.[^.]+$/, ""),
+          adTitle: p.adTitle || file.name.replace(/\\.[^.]+$/, ""),
           hours: Math.floor(totalSec / 3600),
           minutes: Math.floor((totalSec % 3600) / 60),
           seconds: totalSec % 60,
@@ -1989,7 +2024,7 @@ function AreaClientWorkspace({ data, stats, reload }) {
       setAdForm((p) => ({
         ...p,
         file,
-        adTitle: p.adTitle || file.name.replace(/\.[^.]+$/, ""),
+        adTitle: p.adTitle || file.name.replace(/\\.[^.]+$/, ""),
         hours: 0,
         minutes: 0,
         seconds: 10,
@@ -2913,7 +2948,7 @@ function AreaClientWorkspace({ data, stats, reload }) {
                     const f = e.target.files?.[0];
                     if (!f) return;
                     const u = URL.createObjectURL(f);
-                    const vid = f.type.startsWith("video/") || /\.(mp4|mov|mkv|avi|webm|3gp|m4v|wmv|flv)$/i.test(f.name);
+                    const vid = f.type.startsWith("video/") || /\\.(mp4|mov|mkv|avi|webm|3gp|m4v|wmv|flv)(\\?|$)/i.test(f.name);
                     setEditPreviewUrl(u);
                     setEditPreviewIsVideo(vid);
                     setEditingAd({ ...editingAd, newFile: f });
@@ -3185,7 +3220,7 @@ function LoginScreen({ onSuccess }) {
     e.preventDefault();
     setError("");
     setBusy(true);
-    localStorage.setItem("tam_server_url", serverUrl.trim().replace(/\/+$/, ""));
+    localStorage.setItem("tam_server_url", serverUrl.trim().replace(/\\/+$/, ""));
     try {
       const res = await api("/login", {
         method: "POST",
@@ -3250,97 +3285,63 @@ function LoginScreen({ onSuccess }) {
 const styles = {
   shell: { display: "flex", minHeight: "100vh", background: "#eaf2fc" },
   sidebar: {
-    width: 244,
+    width: 226,
     flexShrink: 0,
     background: "linear-gradient(180deg, #0952c8 0%, #172554 100%)",
     color: "#ffffff",
     display: "flex",
     flexDirection: "column",
     justifyContent: "space-between",
-    padding: "12px 10px",
+    padding: "14px 10px",
     boxShadow: "2px 0 12px rgba(9, 82, 200, 0.16)",
   },
   brandBox: {
     display: "flex",
     alignItems: "center",
     gap: 10,
-    padding: "4px 6px 10px",
+    padding: "6px 8px 14px",
     borderBottom: "1px solid rgba(255,255,255,0.16)",
   },
-  brandLogo: { width: 38, height: 38, borderRadius: "50%", background: "#fff", padding: 2 },
-  brandTitle: { fontSize: 15, fontWeight: 900, letterSpacing: 0.4, color: "#fff" },
-  brandSub: { fontSize: 10, fontWeight: 900, color: "#fde047", letterSpacing: 1 },
-  quickSwitchGroup: {
-    display: "flex",
-    flexDirection: "column",
-    gap: 4,
-    marginTop: 8,
-    paddingBottom: 8,
-    borderBottom: "1px solid rgba(255,255,255,0.16)",
-  },
-  wsBtn: {
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "space-between",
-    width: "100%",
-    padding: "7px 10px",
-    borderRadius: 8,
-    border: "none",
-    background: "rgba(255,255,255,0.08)",
-    color: "#ffffff",
-    fontSize: 12,
-    fontWeight: 800,
-    cursor: "pointer",
-    textAlign: "left",
-  },
-  wsBtnActive: {
-    background: "#ffffff",
-    color: "#0b57d0",
-    fontWeight: 900,
-  },
-  catSidebarTitle: {
-    fontSize: 10,
-    fontWeight: 900,
-    color: "#fde047",
-    letterSpacing: 0.8,
-    padding: "8px 8px 4px",
-  },
-  navList: { display: "flex", flexDirection: "column", gap: 2, overflowY: "auto", flex: 1 },
+  brandLogo: { width: 40, height: 40, borderRadius: "50%", background: "#fff", padding: 2 },
+  brandTitle: { fontSize: 15.5, fontWeight: 900, letterSpacing: 0.4, color: "#fff" },
+  brandSub: { fontSize: 10.5, fontWeight: 900, color: "#fde047", letterSpacing: 1 },
+  navList: { display: "flex", flexDirection: "column", gap: 4, marginTop: 10, overflowY: "auto" },
   navItem: {
     display: "flex",
     alignItems: "center",
     justifyContent: "space-between",
     width: "100%",
-    padding: "6.5px 9px",
-    borderRadius: 8,
+    padding: "9px 12px",
+    borderRadius: 10,
     border: "none",
     background: "transparent",
-    color: "#f1f5f9",
-    fontSize: 12,
+    color: "#e2e8f0",
+    fontSize: 13,
     fontWeight: 800,
     cursor: "pointer",
     textAlign: "left",
   },
   navItemActive: {
-    background: "rgba(255,255,255,0.22)",
-    color: "#fde047",
+    background: "#ffffff",
+    color: "#0b57d0",
     fontWeight: 900,
+    boxShadow: "0 4px 12px rgba(0,0,0,0.14)",
   },
   newBadge: {
     background: "#ef4444",
     color: "#fff",
-    fontSize: 9,
+    fontSize: 9.5,
     fontWeight: 900,
     padding: "2px 6px",
     borderRadius: 6,
   },
-  sidebarFooter: { paddingTop: 8, borderTop: "1px solid rgba(255,255,255,0.15)" },
+  sidebarFooter: { paddingTop: 10, borderTop: "1px solid rgba(255,255,255,0.15)" },
   logoutBtn: {
     width: "100%",
     padding: "8px 10px",
     borderRadius: 8,
     border: "none",
-    background: "rgba(255,255,255,0.14)",
+    background: "rgba(255,255,255,0.12)",
     color: "#fff",
     fontWeight: 900,
     fontSize: 12.5,
@@ -3370,7 +3371,7 @@ const styles = {
     cursor: "pointer",
   },
   headerTitle: { margin: 0, fontSize: 20, fontWeight: 900, color: "#ffffff" },
-  headerSub: { fontSize: 12.5, fontWeight: 700, color: "#dbeafe", marginTop: 2 },
+  headerSub: { fontSize: 12.5, fontWeight: 800, color: "#dbeafe", marginTop: 2 },
   headerRight: { display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" },
   infoPill: {
     background: "rgba(255,255,255,0.18)",
@@ -3400,6 +3401,43 @@ const styles = {
     fontSize: 13,
   },
   contentWrap: { padding: 16, maxWidth: 1600, width: "100%", margin: "0 auto" },
+  cat19Bar: {
+    background: "#ffffff",
+    borderRadius: 14,
+    padding: "12px 14px",
+    border: "1.5px solid #cbd5e1",
+    boxShadow: "0 4px 14px rgba(15, 23, 42, 0.05)",
+    marginBottom: 14,
+  },
+  cat19BarHeader: {
+    display: "flex",
+    justifyContent: "space-between",
+    alignItems: "center",
+    flexWrap: "wrap",
+    gap: 8,
+    marginBottom: 10,
+  },
+  cat19ChipWrap: {
+    display: "flex",
+    flexWrap: "wrap",
+    gap: 6,
+  },
+  cat19Chip: {
+    padding: "6px 10px",
+    borderRadius: 8,
+    border: "1.5px solid #cbd5e1",
+    background: "#f8fafc",
+    color: "#0f172a",
+    fontSize: 11.5,
+    fontWeight: 800,
+    cursor: "pointer",
+  },
+  cat19ChipActive: {
+    background: "#1d4ed8",
+    borderColor: "#1d4ed8",
+    color: "#ffffff",
+    fontWeight: 900,
+  },
   screensMidRow: {
     display: "grid",
     gridTemplateColumns: "minmax(280px, 345px) minmax(0, 1fr)",
@@ -4013,3 +4051,9 @@ const styles = {
     maxWidth: 420,
   },
 };
+'''
+
+with open("App.jsx", "w", encoding="utf-8") as f:
+    f.write(app_jsx_code)
+
+print("App.jsx written successfully. Bytes:", len(app_jsx_code.encode("utf-8")))
