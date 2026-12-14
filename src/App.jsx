@@ -56,64 +56,53 @@ async function api(path, options = {}) {
   return res.json();
 }
 
-const SIDEBAR_ITEMS = [
-  { id: "dashboard", label: "Dashboard", icon: "🏠" },
-  { id: "areaclient", label: "Area & Client Name", icon: "👥", badge: "NEW" },
-  { id: "ads", label: "Ads Upload", icon: "⬆️" },
-  { id: "screens", label: "TV Screens & LED Walls", icon: "📺", expandable: true },
-  { id: "playlists", label: "Playlists", icon: "☰" },
-  { id: "categories", label: "Categories (19)", icon: "⊞" },
-  { id: "news", label: "Tickers", icon: "T" },
-  { id: "tvplayer", label: "Player Settings", icon: "⚙️" },
-  { id: "railwaysync", label: "Railway Sync", icon: "🚆" },
-  { id: "reports", label: "Reports", icon: "📊" },
-  { id: "users", label: "Users", icon: "👤" },
-  { id: "settings", label: "Settings", icon: "🔧" },
-  { id: "backup", label: "Backup & Restore", icon: "💾" },
+const CATEGORIES_19 = [
+  { key: "cat_1", label: "1. 🏠 Dashboard" },
+  { key: "cat_2", label: "2. 🔴 Live Center & Emergency" },
+  { key: "cat_3", label: "3. 🏟 Outdoor LED & DTH/JioTV" },
+  { key: "cat_4", label: "4. 📍 Areas & Zones" },
+  { key: "cat_5", label: "5. 📺 TV Screens & LED Walls" },
+  { key: "cat_6", label: "6. 🎞 Advertisements & Media" },
+  { key: "cat_7", label: "7. ▶ Playlists" },
+  { key: "cat_8", label: "8. 🕒 Time Schedules" },
+  { key: "cat_9", label: "9. 📰 Flash News & Tickers" },
+  { key: "cat_10", label: "10. 📱 Social Media Syndicate" },
+  { key: "cat_11", label: "11. 🎨 Brand & Layout" },
+  { key: "cat_12", label: "12. 🏢 Franchise & Owners" },
+  { key: "cat_13", label: "13. 👥 Clients (CRM)" },
+  { key: "cat_14", label: "14. 💰 Billing & Invoices" },
+  { key: "cat_15", label: "15. 📢 Marketing Leads" },
+  { key: "cat_16", label: "16. 🤖 AI Ad & Script Tools" },
+  { key: "cat_17", label: "17. 📊 Playback Reports" },
+  { key: "cat_18", label: "18. 🚨 System Alerts & Logs" },
+  { key: "cat_19", label: "19. 🖥 Telugu Focus TV Ads Player" },
 ];
 
-const SCREEN_SUB_ITEMS = [
-  { id: "all", label: "All Devices", dot: "#38bdf8" },
-  { id: "add_new", label: "Add New Device", dot: "#93c5fd" },
-  { id: "android_tv", label: "Android TV Screens", dot: "#38bdf8" },
-  { id: "led_walls", label: "LED Walls", dot: "#38bdf8" },
-  { id: "online", label: "Online Devices", dot: "#22c55e" },
-  { id: "offline", label: "Offline Devices", dot: "#ef4444" },
-  { id: "groups", label: "Device Groups", dot: "#93c5fd" },
-  { id: "area_wise", label: "Area-wise Devices", dot: "#93c5fd" },
-  { id: "client_wise", label: "Client-wise Devices", dot: "#93c5fd" },
-  { id: "live_mon", label: "Live Monitoring", dot: "#93c5fd" },
-  { id: "remote", label: "Remote Control", dot: "#93c5fd" },
-  { id: "playlist_assign", label: "Playlist Assignment", dot: "#93c5fd" },
-  { id: "updates", label: "Player Updates", dot: "#93c5fd" },
-  { id: "health", label: "Device Health", dot: "#93c5fd" },
-  { id: "errors", label: "Error Reports", dot: "#93c5fd" },
-  { id: "logs", label: "Activity Logs", dot: "#93c5fd" },
-  { id: "security", label: "Device Security", dot: "#93c5fd" },
-  { id: "dev_settings", label: "Device Settings", dot: "#93c5fd" },
-];
-
-const CATEGORIES_19_LIST = [
-  "1. 🏠 Dashboard",
-  "2. 🔴 Live Center & Emergency",
-  "3. 🏟 Outdoor LED & DTH/JioTV",
-  "4. 📍 Areas & Zones",
-  "5. 📺 TV Screens & LED Walls",
-  "6. 🎞 Advertisements & Media",
-  "7. ▶ Playlists",
-  "8. 🕒 Time Schedules",
-  "9. 📰 Flash News & Tickers",
-  "10. 📱 Social Media Syndicate",
-  "11. 🎨 Brand & Layout",
-  "12. 🏢 Franchise & Owners",
-  "13. 👥 Clients (CRM)",
-  "14. 💰 Billing & Invoices",
-  "15. 📢 Marketing Leads",
-  "16. 🤖 AI Ad & Script Tools",
-  "17. 📊 Playback Reports",
-  "18. 🚨 System Alerts & Logs",
-  "19. 🖥 Telugu Focus TV Ads Player",
-];
+const DEFAULT_19_FEATURES = Object.fromEntries(
+  CATEGORIES_19.map((c, idx) => [
+    c.key,
+    [
+      {
+        id: `${c.key}_f1`,
+        title: `${c.label.replace(/^\d+\.\s*/, "")} — Live Sync & Control`,
+        value: "Active (4s Sync)",
+        enabled: true,
+      },
+      {
+        id: `${c.key}_f2`,
+        title: `${c.label.replace(/^\d+\.\s*/, "")} — Default Volume 4% & Rule`,
+        value: "4% Default",
+        enabled: true,
+      },
+      {
+        id: `${c.key}_f3`,
+        title: `${c.label.replace(/^\d+\.\s*/, "")} — Schedule & Target Priority #${idx + 1}`,
+        value: "All Screens",
+        enabled: true,
+      },
+    ],
+  ])
+);
 
 const emptyState = {
   areas: [],
@@ -135,6 +124,7 @@ const emptyState = {
     showWatermark: true,
     emergencyActive: false,
     emergencyTitle: "",
+    categoryFeatures: DEFAULT_19_FEATURES,
   },
   cloudEnabled: false,
   dbPersistent: false,
@@ -161,9 +151,8 @@ function isVideoUrlOrMime(url = "", mime = "") {
 
 export default function App() {
   const [token, setToken] = useState(localStorage.getItem("tam_token"));
-  const [page, setPage] = useState("dashboard");
-  const [screenFilterTab, setScreenFilterTab] = useState("all");
-  const [screensExpanded, setScreensExpanded] = useState(true);
+  const [workspace, setWorkspace] = useState("dashboard"); // "dashboard" | "areaclient" | "screens"
+  const [activeCategoryKey, setActiveCategoryKey] = useState("cat_1");
   const [data, setData] = useState(emptyState);
   const [loading, setLoading] = useState(true);
   const [nowTick, setNowTick] = useState(new Date());
@@ -178,7 +167,18 @@ export default function App() {
     if (!silent) setLoading(true);
     try {
       const res = await api("/state");
-      setData({ ...emptyState, ...res });
+      setData({
+        ...emptyState,
+        ...res,
+        brandSettings: {
+          ...emptyState.brandSettings,
+          ...(res.brandSettings || {}),
+          categoryFeatures: {
+            ...DEFAULT_19_FEATURES,
+            ...((res.brandSettings && res.brandSettings.categoryFeatures) || {}),
+          },
+        },
+      });
     } catch (e) {
       if (/login|session/i.test(e.message)) {
         localStorage.removeItem("tam_token");
@@ -195,17 +195,15 @@ export default function App() {
       return;
     }
     loadState(false);
-    const iv = setInterval(() => loadState(true), 3000);
+    const iv = setInterval(() => loadState(true), 4000);
     return () => clearInterval(iv);
   }, [token]);
 
-  async function pushLiveSync(category = "ui_sync") {
-    try {
-      await api("/sync/publish", {
-        method: "POST",
-        body: JSON.stringify({ category, scope: "ALL" }),
-      });
-    } catch {}
+  async function saveCategoryFeatures(nextCatMap) {
+    await api("/system-settings", {
+      method: "PUT",
+      body: JSON.stringify({ categoryFeatures: nextCatMap, updatedAt: new Date().toISOString() }),
+    });
     await loadState(true);
   }
 
@@ -277,22 +275,20 @@ export default function App() {
         <div style={styles.loaderCard}>
           <img src={data.brandSettings?.logoUrl || TFT_LOGO} alt="Logo" style={{ width: 56, height: 56, borderRadius: 12 }} />
           <div style={{ fontWeight: 900, fontSize: 19, color: "#0f172a" }}>TFT ADS MANAGER PRO</div>
-          <div style={{ fontSize: 13, fontWeight: 700, color: "#475569" }}>Loading TV Advertisement Management System...</div>
+          <div style={{ fontSize: 13, fontWeight: 800, color: "#475569" }}>Loading TV Advertisement Management System...</div>
         </div>
       </div>
     );
   }
 
   const pageMeta =
-    page === "dashboard"
+    workspace === "dashboard"
       ? { title: "Dashboard", sub: "TFT Ads Manager Pro - TV Advertisement Management System" }
-      : page === "areaclient"
+      : workspace === "areaclient"
       ? { title: "Area & Client Name Management", sub: "Area-wise, TV-wise, Client-wise Advertisement Management" }
-      : page === "screens"
-      ? { title: "TV Screens & LED Walls Management", sub: "All TV Screens, Android TVs, Smart TVs, LED Walls & Digital Signage Control" }
       : {
-          title: SIDEBAR_ITEMS.find((i) => i.id === page)?.label || "TFT Ads Manager Pro",
-          sub: "TFT Ads Manager Pro - Unified Bold Theme & Real-Time Sync",
+          title: "TV Screens & LED Walls Management",
+          sub: "All TV Screens, Android TVs, Smart TVs, LED Walls & Digital Signage Control",
         };
 
   const dateLabel = nowTick.toLocaleDateString("en-US", {
@@ -307,6 +303,10 @@ export default function App() {
     second: "2-digit",
   });
 
+  const catFeaturesMap = data.brandSettings?.categoryFeatures || DEFAULT_19_FEATURES;
+  const currentCatMeta = CATEGORIES_19.find((c) => c.key === activeCategoryKey) || CATEGORIES_19[0];
+  const currentCatList = catFeaturesMap[activeCategoryKey] || [];
+
   return (
     <div style={styles.shell}>
       <style>{`
@@ -315,7 +315,7 @@ export default function App() {
           margin: 0;
           padding: 0;
           font-family: 'Inter', 'Segoe UI', Roboto, 'Noto Sans Telugu', sans-serif;
-          font-size: 14.5px;
+          font-size: 14px;
           font-weight: 700;
           background: #eaf2fc;
           color: #0f172a;
@@ -329,7 +329,7 @@ export default function App() {
           border: 1.5px solid #94a3b8 !important;
           border-radius: 7px !important;
           font-size: 12.5px !important;
-          font-weight: 700 !important;
+          font-weight: 800 !important;
         }
         .tft-unified-theme input[type="checkbox"],
         .tft-unified-theme input[type="range"] {
@@ -338,7 +338,7 @@ export default function App() {
         @media (max-width: 960px) {
           .tft-sidebar {
             position: fixed;
-            left: ${mobileMenuOpen ? "0" : "-250px"};
+            left: ${mobileMenuOpen ? "0" : "-255px"};
             top: 0;
             bottom: 0;
             z-index: 60;
@@ -348,7 +348,7 @@ export default function App() {
         }
       `}</style>
 
-      {/* LEFT SIDEBAR */}
+      {/* LEFT SIDEBAR WITH ALL 19 CATEGORIES VISIBLE */}
       <aside className="tft-sidebar" style={styles.sidebar}>
         <div style={styles.brandBox}>
           <img src={data.brandSettings?.logoUrl || TFT_LOGO} alt="TFT" style={styles.brandLogo} />
@@ -358,70 +358,60 @@ export default function App() {
           </div>
         </div>
 
-        <nav style={styles.navList}>
-          {SIDEBAR_ITEMS.map((item) => {
-            const active = page === item.id;
-            const isScreens = item.id === "screens";
-            return (
-              <div key={item.id}>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setPage(item.id);
-                    if (isScreens) setScreensExpanded((v) => !v);
-                    setMobileMenuOpen(false);
-                  }}
-                  style={{
-                    ...styles.navItem,
-                    ...(active ? styles.navItemActive : {}),
-                  }}
-                >
-                  <span style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                    <span style={{ width: 16, textAlign: "center", fontSize: 14 }}>{item.icon}</span>
-                    <span>{item.label}</span>
-                  </span>
-                  {item.badge && <span style={styles.newBadge}>{item.badge}</span>}
-                </button>
+        <div style={styles.quickSwitchGroup}>
+          <button
+            type="button"
+            onClick={() => {
+              setWorkspace("dashboard");
+              setMobileMenuOpen(false);
+            }}
+            style={{ ...styles.wsBtn, ...(workspace === "dashboard" ? styles.wsBtnActive : {}) }}
+          >
+            🏠 Dashboard
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setWorkspace("areaclient");
+              setMobileMenuOpen(false);
+            }}
+            style={{ ...styles.wsBtn, ...(workspace === "areaclient" ? styles.wsBtnActive : {}) }}
+          >
+            👥 Area & Client <span style={styles.newBadge}>NEW</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setWorkspace("screens");
+              setMobileMenuOpen(false);
+            }}
+            style={{ ...styles.wsBtn, ...(workspace === "screens" ? styles.wsBtnActive : {}) }}
+          >
+            📺 TV & LED Walls
+          </button>
+        </div>
 
-                {isScreens && screensExpanded && (
-                  <div style={styles.subNavBox}>
-                    {SCREEN_SUB_ITEMS.map((sub) => {
-                      const subActive = page === "screens" && screenFilterTab === sub.id;
-                      const countTag =
-                        sub.id === "all"
-                          ? ` (${stats.totalScreens})`
-                          : sub.id === "online"
-                          ? ` (${stats.onlineCount})`
-                          : sub.id === "offline"
-                          ? ` (${stats.offlineCount})`
-                          : "";
-                      return (
-                        <button
-                          key={sub.id}
-                          type="button"
-                          onClick={() => {
-                            setPage("screens");
-                            setScreenFilterTab(sub.id);
-                            setMobileMenuOpen(false);
-                          }}
-                          style={{
-                            ...styles.subNavItem,
-                            ...(subActive ? styles.subNavItemActive : {}),
-                          }}
-                        >
-                          <span style={{ display: "flex", alignItems: "center", gap: 7 }}>
-                            <span style={{ color: sub.dot, fontSize: 9 }}>●</span>
-                            <span>
-                              {sub.label}
-                              {countTag}
-                            </span>
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
+        <div style={styles.catSidebarTitle}>19 CATEGORIES MENU</div>
+        <nav style={styles.navList}>
+          {CATEGORIES_19.map((cat) => {
+            const isSel = activeCategoryKey === cat.key;
+            return (
+              <button
+                key={cat.key}
+                type="button"
+                onClick={() => {
+                  setActiveCategoryKey(cat.key);
+                  if (cat.key === "cat_1") setWorkspace("dashboard");
+                  else if (cat.key === "cat_5") setWorkspace("screens");
+                  setMobileMenuOpen(false);
+                }}
+                style={{
+                  ...styles.navItem,
+                  ...(isSel ? styles.navItemActive : {}),
+                }}
+              >
+                <span>{cat.label}</span>
+              </button>
             );
           })}
         </nav>
@@ -465,7 +455,7 @@ export default function App() {
               <span style={styles.adminAvatar}>👤</span>
               <div style={{ textAlign: "left", lineHeight: 1.15 }}>
                 <div style={{ fontSize: 12.5, fontWeight: 900, color: "#0f172a" }}>Admin</div>
-                <div style={{ fontSize: 10.5, fontWeight: 700, color: "#475569" }}>Super Admin</div>
+                <div style={{ fontSize: 10.5, fontWeight: 800, color: "#475569" }}>Super Admin</div>
               </div>
               <span style={{ fontSize: 11, color: "#64748b", fontWeight: 900 }}>⌄</span>
             </div>
@@ -473,27 +463,16 @@ export default function App() {
         </header>
 
         <div style={styles.contentWrap}>
-          {page === "screens" && (
-            <ScreensAndLedWallsWorkspace
-              data={data}
-              stats={stats}
-              filterTab={screenFilterTab}
-              setFilterTab={setScreenFilterTab}
-              reload={() => loadState(true)}
-              pushSync={() => pushLiveSync("screens_sync")}
-            />
-          )}
-
-          {page === "dashboard" && (
+          {workspace === "dashboard" && (
             <DashboardView
               data={data}
               stats={stats}
-              setPage={setPage}
+              setWorkspace={setWorkspace}
               reload={() => loadState(true)}
             />
           )}
 
-          {page === "areaclient" && (
+          {workspace === "areaclient" && (
             <AreaClientWorkspace
               data={data}
               stats={stats}
@@ -501,95 +480,218 @@ export default function App() {
             />
           )}
 
-          {page !== "dashboard" && page !== "areaclient" && page !== "screens" && (
-            <UnifiedModuleView
-              page={page}
-              title={pageMeta.title}
+          {workspace === "screens" && (
+            <ScreensAndLedWallsWorkspace
               data={data}
-              setPage={setPage}
+              stats={stats}
               reload={() => loadState(true)}
-              pushSync={() => pushLiveSync(page)}
             />
           )}
+
+          {/* ACTIVE CATEGORY MANAGER (EDIT, CHANGE, DELETE, SAVE ON EVERY OPTION) */}
+          <Category19Panel
+            catMeta={currentCatMeta}
+            items={currentCatList}
+            onSaveList={async (nextItems) => {
+              await saveCategoryFeatures({ ...catFeaturesMap, [activeCategoryKey]: nextItems });
+            }}
+          />
+
+          <div style={{ marginTop: 14 }}>
+            <AreaClientManager />
+          </div>
         </div>
       </div>
     </div>
   );
 }
 
-function UnifiedModuleView({ page, title, data, setPage, reload, pushSync }) {
-  const [selectedCat, setSelectedCat] = useState(CATEGORIES_19_LIST[0]);
+function Category19Panel({ catMeta, items, onSaveList }) {
+  const [newTitle, setNewTitle] = useState("");
+  const [newValue, setNewValue] = useState("Active");
+  const [editingId, setEditingId] = useState(null);
+  const [draftTitle, setDraftTitle] = useState("");
+  const [draftValue, setDraftValue] = useState("");
+  const [busy, setBusy] = useState(false);
 
-  if (page === "categories") {
-    return (
-      <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-        <div style={styles.card}>
-          <div style={styles.cardHead}>
-            <span style={styles.cardTitle}>⊞ All 19 Categories (Unified Bold Theme & Live Sync)</span>
-            <div style={{ display: "flex", gap: 8 }}>
-              <button type="button" onClick={pushSync} style={styles.btnGreen}>
-                ⚡ Sync All 19
-              </button>
-              <button type="button" onClick={() => setPage("dashboard")} style={styles.btnBlue}>
-                ← Dashboard
-              </button>
-            </div>
-          </div>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-            {CATEGORIES_19_LIST.map((c) => (
-              <button
-                key={c}
-                type="button"
-                onClick={() => setSelectedCat(c)}
-                style={{
-                  padding: "8px 13px",
-                  borderRadius: 8,
-                  border: "1.5px solid #cbd5e1",
-                  background: selectedCat === c ? "#1d4ed8" : "#f8fafc",
-                  color: selectedCat === c ? "#ffffff" : "#0f172a",
-                  fontSize: 12.5,
-                  fontWeight: 800,
-                  cursor: "pointer",
-                }}
-              >
-                {c}
-              </button>
-            ))}
-          </div>
-        </div>
+  async function addOption(e) {
+    e.preventDefault();
+    if (!newTitle.trim()) return;
+    setBusy(true);
+    try {
+      const next = [
+        ...items,
+        {
+          id: `${catMeta.key}_${Date.now()}`,
+          title: newTitle.trim(),
+          value: newValue.trim() || "Active",
+          enabled: true,
+        },
+      ];
+      await onSaveList(next);
+      setNewTitle("");
+      setNewValue("Active");
+      alert("✅ కొత్త ఆప్షన్ సేవ్ అయింది!");
+    } finally {
+      setBusy(false);
+    }
+  }
 
-        <div style={styles.card}>
-          <div style={{ fontSize: 15, fontWeight: 900, color: "#1e3a8a", marginBottom: 10 }}>
-            Active Category: {selectedCat}
-          </div>
-          <AreaClientManager />
-        </div>
-      </div>
-    );
+  function startEdit(it) {
+    setEditingId(it.id);
+    setDraftTitle(it.title);
+    setDraftValue(it.value || "");
+  }
+
+  async function commitEdit(id) {
+    if (!draftTitle.trim()) return;
+    setBusy(true);
+    try {
+      const next = items.map((it) =>
+        it.id === id ? { ...it, title: draftTitle.trim(), value: draftValue.trim() } : it
+      );
+      await onSaveList(next);
+      setEditingId(null);
+      alert("✅ మార్పులు సేవ్ అయ్యాయి!");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function changeToggle(id) {
+    setBusy(true);
+    try {
+      const next = items.map((it) => (it.id === id ? { ...it, enabled: !it.enabled } : it));
+      await onSaveList(next);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function deleteOption(id) {
+    if (!window.confirm("ఈ ఆప్షన్‌ను డిలీట్ చేయాలా?")) return;
+    setBusy(true);
+    try {
+      await onSaveList(items.filter((it) => it.id !== id));
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
-    <div style={styles.card}>
+    <div style={{ ...styles.card, marginTop: 16 }}>
       <div style={styles.cardHead}>
-        <span style={styles.cardTitle}>{title}</span>
-        <div style={{ display: "flex", gap: 8 }}>
-          <button type="button" onClick={pushSync} style={styles.btnGreen}>
-            ⚡ Sync Now
-          </button>
-          <button type="button" onClick={() => reload()} style={styles.btnSlate}>
-            ↻ Refresh
-          </button>
-          <button type="button" onClick={() => setPage("dashboard")} style={styles.btnBlue}>
-            ← Dashboard
-          </button>
-        </div>
+        <span style={styles.cardTitle}>{catMeta.label} — Options & Features (Edit / Change / Delete / Save)</span>
+        <button
+          type="button"
+          disabled={busy}
+          onClick={async () => {
+            setBusy(true);
+            try {
+              await onSaveList(items);
+              alert("✅ కేటగిరీ సెట్టింగ్స్ సేవ్ & సింక్ అయ్యాయి!");
+            } finally {
+              setBusy(false);
+            }
+          }}
+          style={styles.btnGreen}
+        >
+          💾 Save Category
+        </button>
       </div>
-      <AreaClientManager />
+
+      <form onSubmit={addOption} style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 12 }}>
+        <input
+          value={newTitle}
+          onChange={(e) => setNewTitle(e.target.value)}
+          placeholder="New Option / Feature Name"
+          style={{ ...styles.searchInput, flex: 1, minWidth: 200 }}
+        />
+        <input
+          value={newValue}
+          onChange={(e) => setNewValue(e.target.value)}
+          placeholder="Value (e.g. 4% Vol, Auto)"
+          style={{ ...styles.searchInput, width: 170 }}
+        />
+        <button type="submit" disabled={busy} style={styles.btnBlue}>
+          + Add & Save
+        </button>
+      </form>
+
+      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+        {items.map((it, idx) => {
+          const isEditing = editingId === it.id;
+          return (
+            <div
+              key={it.id}
+              style={{
+                display: "flex",
+                flexWrap: "wrap",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: 10,
+                padding: "10px 12px",
+                borderRadius: 10,
+                border: "1.5px solid #cbd5e1",
+                background: it.enabled !== false ? "#f8fafc" : "#f1f5f9",
+              }}
+            >
+              {isEditing ? (
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 8, flex: 1 }}>
+                  <input
+                    value={draftTitle}
+                    onChange={(e) => setDraftTitle(e.target.value)}
+                    style={{ ...styles.searchInput, flex: 1, minWidth: 200 }}
+                  />
+                  <input
+                    value={draftValue}
+                    onChange={(e) => setDraftValue(e.target.value)}
+                    style={{ ...styles.searchInput, width: 150 }}
+                  />
+                  <button type="button" disabled={busy} onClick={() => commitEdit(it.id)} style={styles.btnGreen}>
+                    💾 Save
+                  </button>
+                  <button type="button" onClick={() => setEditingId(null)} style={styles.btnLight}>
+                    Cancel
+                  </button>
+                </div>
+              ) : (
+                <>
+                  <div style={{ flex: 1, minWidth: 220 }}>
+                    <span style={{ color: "#1d4ed8", fontWeight: 900 }}>#{idx + 1} </span>
+                    <span style={{ fontWeight: 800, color: "#0f172a" }}>{it.title}</span>
+                    <span style={{ marginLeft: 10, fontSize: 11.5, fontWeight: 800, color: "#2563eb" }}>
+                      [{it.value || "Active"}]
+                    </span>
+                  </div>
+
+                  <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                    <button type="button" disabled={busy} onClick={() => startEdit(it)} style={styles.btnBlue}>
+                      ✏️ Edit
+                    </button>
+                    <button type="button" disabled={busy} onClick={() => changeToggle(it.id)} style={styles.btnSlate}>
+                      🔄 Change ({it.enabled !== false ? "ON" : "OFF"})
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => deleteOption(it.id)}
+                      style={{ ...styles.btnBlue, background: "#dc2626" }}
+                    >
+                      🗑️ Delete
+                    </button>
+                  </div>
+                </>
+              )}
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 }
 
-function DashboardView({ data, stats, setPage, reload }) {
+function DashboardView({ data, stats, setWorkspace, reload }) {
   const recentAds = (data.ads || []).slice(0, 5);
   const areas = data.areas || [];
   const areaMap = new Map(areas.map((a) => [String(a.id), a.name]));
@@ -610,6 +712,7 @@ function DashboardView({ data, stats, setPage, reload }) {
     );
     await api("/ads", { method: "PUT", body: JSON.stringify(next) });
     await reload();
+    alert("✅ Ad Title సేవ్ అయింది!");
   }
 
   return (
@@ -720,11 +823,11 @@ function DashboardView({ data, stats, setPage, reload }) {
               </div>
 
               <div style={styles.storageLegendRow}>
-                <span style={{ fontSize: 12.5, fontWeight: 700, color: "#334155" }}>
+                <span style={{ fontSize: 12.5, fontWeight: 800, color: "#334155" }}>
                   <span style={{ color: "#10b981", fontWeight: 900 }}>●</span> Used :{" "}
                   <strong>{stats.usedGB} GB ({stats.usedPct}%)</strong>
                 </span>
-                <span style={{ fontSize: 12.5, fontWeight: 700, color: "#334155" }}>
+                <span style={{ fontSize: 12.5, fontWeight: 800, color: "#334155" }}>
                   <span style={{ color: "#ef4444", fontWeight: 900 }}>●</span> Remaining :{" "}
                   <strong>{stats.pendingGB} GB ({stats.pendingPct}%)</strong>
                 </span>
@@ -743,20 +846,17 @@ function DashboardView({ data, stats, setPage, reload }) {
         </div>
 
         <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
-          <button type="button" onClick={() => setPage("ads")} style={{ ...styles.qaBtn, background: "#059669" }}>
+          <button type="button" onClick={() => setWorkspace("areaclient")} style={{ ...styles.qaBtn, background: "#059669" }}>
             ⬆️ Upload Ads
           </button>
-          <button type="button" onClick={() => setPage("playlists")} style={{ ...styles.qaBtn, background: "#2563eb" }}>
-            ☰ Add Playlist
+          <button type="button" onClick={() => setWorkspace("screens")} style={{ ...styles.qaBtn, background: "#2563eb" }}>
+            📺 TV & LED Walls
           </button>
-          <button type="button" onClick={() => setPage("screens")} style={{ ...styles.qaBtn, background: "#0284c7" }}>
-            📺 Add TV Screen
-          </button>
-          <button type="button" onClick={() => setPage("areaclient")} style={{ ...styles.qaBtn, background: "#d97706" }}>
+          <button type="button" onClick={() => setWorkspace("areaclient")} style={{ ...styles.qaBtn, background: "#d97706" }}>
             👥 Area & Client
           </button>
-          <button type="button" onClick={() => setPage("reports")} style={{ ...styles.qaBtn, background: "#475569" }}>
-            📊 Server Report
+          <button type="button" onClick={() => reload()} style={{ ...styles.qaBtn, background: "#475569" }}>
+            ↻ Sync Now
           </button>
         </div>
       </div>
@@ -768,7 +868,7 @@ function DashboardView({ data, stats, setPage, reload }) {
               <span style={{ color: "#2563eb", fontWeight: 900 }}>▶</span>
               <span style={styles.cardTitle}>Recent Ads (Latest 5)</span>
             </div>
-            <button type="button" onClick={() => setPage("areaclient")} style={styles.linkBtn}>
+            <button type="button" onClick={() => setWorkspace("areaclient")} style={styles.linkBtn}>
               View All Ads →
             </button>
           </div>
@@ -798,12 +898,12 @@ function DashboardView({ data, stats, setPage, reload }) {
                   recentAds.map((ad, i) => (
                     <tr key={ad.id || i} style={styles.tr}>
                       <td style={styles.td}>{i + 1}</td>
-                      <td style={{ ...styles.td, fontWeight: 800, color: "#0f172a" }}>
+                      <td style={{ ...styles.td, fontWeight: 900, color: "#0f172a" }}>
                         {ad.name || ad.ad_title || ""}
                       </td>
                       <td style={styles.td}>{ad.clientName || ad.client_name || ad.client || ""}</td>
                       <td style={styles.td}>{ad.area_name || areaMap.get(String(ad.areaId)) || ""}</td>
-                      <td style={{ ...styles.td, fontFamily: "monospace", fontWeight: 800 }}>
+                      <td style={{ ...styles.td, fontFamily: "monospace", fontWeight: 900 }}>
                         {formatHMS(ad.duration || ad.duration_seconds || 0)}
                       </td>
                       <td style={styles.td}>
@@ -814,13 +914,13 @@ function DashboardView({ data, stats, setPage, reload }) {
                       <td style={styles.td}>{formatDateShort(ad.createdAt || ad.upload_date)}</td>
                       <td style={styles.td}>
                         <div style={{ display: "flex", gap: 4 }}>
-                          <button type="button" onClick={() => quickEditAd(ad)} style={{ ...styles.miniActBtn, background: "#2563eb" }}>
+                          <button type="button" onClick={() => quickEditAd(ad)} style={{ ...styles.miniActBtn, background: "#2563eb" }} title="Edit & Save">
                             ✏️
                           </button>
-                          <button type="button" onClick={() => setPage("areaclient")} style={{ ...styles.miniActBtn, background: "#f59e0b" }}>
+                          <button type="button" onClick={() => setWorkspace("areaclient")} style={{ ...styles.miniActBtn, background: "#f59e0b" }} title="Change / Manage">
                             🔄
                           </button>
-                          <button type="button" onClick={() => quickDeleteAd(ad.id)} style={{ ...styles.miniActBtn, background: "#ef4444" }}>
+                          <button type="button" onClick={() => quickDeleteAd(ad.id)} style={{ ...styles.miniActBtn, background: "#ef4444" }} title="Delete">
                             🗑️
                           </button>
                         </div>
@@ -871,7 +971,7 @@ function DashboardView({ data, stats, setPage, reload }) {
               </div>
             </div>
 
-            <div style={{ display: "flex", flexDirection: "column", gap: 8, fontSize: 13, flex: 1 }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: 8, fontSize: 13, fontWeight: 800, flex: 1 }}>
               <div style={{ display: "flex", justifyContent: "space-between" }}>
                 <span><b style={{ color: "#10b981" }}>●</b> Online TVs</span>
                 <strong>: {stats.onlineCount}</strong>
@@ -894,7 +994,7 @@ function DashboardView({ data, stats, setPage, reload }) {
   );
 }
 
-function ScreensAndLedWallsWorkspace({ data, stats, filterTab, setFilterTab, reload, pushSync }) {
+function ScreensAndLedWallsWorkspace({ data, stats, reload }) {
   const screens = data.screens || [];
   const areas = data.areas || [];
   const ads = data.ads || [];
@@ -912,6 +1012,7 @@ function ScreensAndLedWallsWorkspace({ data, stats, filterTab, setFilterTab, rel
   const [activeDeviceId, setActiveDeviceId] = useState(screens[0]?.id || "");
   const [inspectorTab, setInspectorTab] = useState("Overview");
   const [showAddModal, setShowAddModal] = useState(false);
+  const [editingDevice, setEditingDevice] = useState(null);
   const [addForm, setAddForm] = useState({
     name: "",
     shortCode: "",
@@ -934,12 +1035,6 @@ function ScreensAndLedWallsWorkspace({ data, stats, filterTab, setFilterTab, rel
       const ar = areaById.get(String(sc.areaId)) || {};
       const areaLabel = ar.name || sc.area_name || sc.group || "";
       const devType = sc.screenType || sc.type || (/led/i.test(sc.name || "") ? "LED Wall" : "Android TV");
-      const isOnline = sc.status === "online";
-
-      if (filterTab === "online" && !isOnline) return false;
-      if (filterTab === "offline" && isOnline) return false;
-      if (filterTab === "led_walls" && !/led/i.test(devType)) return false;
-      if (filterTab === "android_tv" && !/android/i.test(devType)) return false;
 
       if (areaFilter !== "ALL" && areaLabel !== areaFilter) return false;
       if (clientFilter !== "ALL" && String(sc.clientName || "") !== clientFilter) return false;
@@ -953,7 +1048,7 @@ function ScreensAndLedWallsWorkspace({ data, stats, filterTab, setFilterTab, rel
       }
       return true;
     });
-  }, [screens, filterTab, areaFilter, clientFilter, typeFilter, statusFilter, search, areaById]);
+  }, [screens, areaFilter, clientFilter, typeFilter, statusFilter, search, areaById]);
 
   const selectedDevice =
     filteredDevices.find((d) => String(d.id) === String(activeDeviceId)) ||
@@ -1023,6 +1118,29 @@ function ScreensAndLedWallsWorkspace({ data, stats, filterTab, setFilterTab, rel
       volume: 4,
     });
     await reload();
+    alert("✅ Device సేవ్ అయింది!");
+  }
+
+  async function saveEditedDevice(e) {
+    e.preventDefault();
+    if (!editingDevice) return;
+    const next = screens.map((s) =>
+      String(s.id) === String(editingDevice.id)
+        ? {
+            ...s,
+            name: editingDevice.name.trim(),
+            shortCode: editingDevice.shortCode.trim(),
+            screenType: editingDevice.screenType,
+            area_name: editingDevice.areaName.trim(),
+            clientName: editingDevice.clientName.trim(),
+            volume: Math.max(0, Math.min(100, Number(editingDevice.volume ?? 4))),
+          }
+        : s
+    );
+    await api("/screens", { method: "PUT", body: JSON.stringify(next) });
+    setEditingDevice(null);
+    await reload();
+    alert("✅ Device మార్పులు సేవ్ అయ్యాయి!");
   }
 
   async function bulkAssignPlaylist() {
@@ -1156,7 +1274,7 @@ function ScreensAndLedWallsWorkspace({ data, stats, filterTab, setFilterTab, rel
               </div>
             </div>
 
-            <div style={{ display: "flex", flexDirection: "column", gap: 7, fontSize: 12.5, fontWeight: 700, flex: 1 }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: 7, fontSize: 12.5, fontWeight: 800, flex: 1 }}>
               <div style={{ display: "flex", justifyContent: "space-between" }}>
                 <span><b style={{ color: "#10b981" }}>●</b> Online</span>
                 <strong>: {stats.onlineCount} ({onlinePct}%)</strong>
@@ -1167,7 +1285,7 @@ function ScreensAndLedWallsWorkspace({ data, stats, filterTab, setFilterTab, rel
               </div>
               <div style={{ display: "flex", justifyContent: "space-between" }}>
                 <span><b style={{ color: "#3b82f6" }}>●</b> Sync</span>
-                <strong>: Live (3s)</strong>
+                <strong>: Live (4s)</strong>
               </div>
               <div style={{ display: "flex", justifyContent: "space-between" }}>
                 <span><b style={{ color: "#f59e0b" }}>●</b> Default Vol</span>
@@ -1190,7 +1308,7 @@ function ScreensAndLedWallsWorkspace({ data, stats, filterTab, setFilterTab, rel
               <span style={{ color: "#2563eb", fontSize: 17, fontWeight: 900 }}>+</span>
               <span>Add Device</span>
             </button>
-            <button type="button" onClick={pushSync} style={styles.tileBtn}>
+            <button type="button" onClick={() => reload()} style={styles.tileBtn}>
               <span style={{ color: "#059669", fontSize: 15, fontWeight: 900 }}>↻</span>
               <span>Sync All</span>
             </button>
@@ -1240,19 +1358,19 @@ function ScreensAndLedWallsWorkspace({ data, stats, filterTab, setFilterTab, rel
             ◎ Advanced Features
           </div>
           <div style={styles.quickGrid6}>
-            <button type="button" onClick={() => setFilterTab("area_wise")} style={styles.advTileBtn}>
+            <button type="button" onClick={() => setStatusFilter("ALL")} style={styles.advTileBtn}>
               📍 Device Map
             </button>
-            <button type="button" onClick={() => setFilterTab("live_mon")} style={styles.advTileBtn}>
+            <button type="button" onClick={() => setStatusFilter("online")} style={styles.advTileBtn}>
               🖥️ Live Monitor
             </button>
-            <button type="button" onClick={() => setFilterTab("errors")} style={styles.advTileBtn}>
+            <button type="button" onClick={() => setStatusFilter("offline")} style={styles.advTileBtn}>
               🔔 Auto Alerts
             </button>
-            <button type="button" onClick={() => setFilterTab("logs")} style={styles.advTileBtn}>
+            <button type="button" onClick={exportDevicesCsv} style={styles.advTileBtn}>
               ☑️ Playback Proof
             </button>
-            <button type="button" onClick={() => setFilterTab("groups")} style={styles.advTileBtn}>
+            <button type="button" onClick={bulkAssignPlaylist} style={styles.advTileBtn}>
               ⊞ Multi-Screen
             </button>
             <button
@@ -1365,7 +1483,7 @@ function ScreensAndLedWallsWorkspace({ data, stats, filterTab, setFilterTab, rel
                             />
                           </td>
                           <td style={styles.td}>{idx + 1}</td>
-                          <td style={{ ...styles.td, fontWeight: 800, color: "#0f172a" }}>📺 {dev.name}</td>
+                          <td style={{ ...styles.td, fontWeight: 900, color: "#0f172a" }}>📺 {dev.name}</td>
                           <td style={styles.td}>
                             <span style={styles.codePill}>{dev.shortCode || `TFT${1001 + idx}`}</span>
                           </td>
@@ -1394,11 +1512,21 @@ function ScreensAndLedWallsWorkspace({ data, stats, filterTab, setFilterTab, rel
                             <div style={{ display: "flex", gap: 4 }}>
                               <button
                                 type="button"
-                                onClick={() => setActiveDeviceId(dev.id)}
+                                onClick={() =>
+                                  setEditingDevice({
+                                    id: dev.id,
+                                    name: dev.name || "",
+                                    shortCode: dev.shortCode || "",
+                                    screenType: devType,
+                                    areaName: ar.name || dev.area_name || "",
+                                    clientName: dev.clientName || "",
+                                    volume: dev.volume ?? 4,
+                                  })
+                                }
                                 style={{ ...styles.miniActBtn, background: "#2563eb" }}
-                                title="Inspect"
+                                title="Edit & Save"
                               >
-                                👁️
+                                ✏️
                               </button>
                               <button
                                 type="button"
@@ -1440,7 +1568,7 @@ function ScreensAndLedWallsWorkspace({ data, stats, filterTab, setFilterTab, rel
                 >
                   ☐ Select All
                 </button>
-                <span style={{ fontSize: 12.5, fontWeight: 800, color: "#475569" }}>Bulk Actions:</span>
+                <span style={{ fontSize: 12.5, fontWeight: 900, color: "#475569" }}>Bulk Actions:</span>
                 <button type="button" onClick={bulkAssignPlaylist} style={{ ...styles.qaBtn, background: "#10b981", padding: "6px 12px" }}>
                   ▶ Assign Playlist
                 </button>
@@ -1465,7 +1593,7 @@ function ScreensAndLedWallsWorkspace({ data, stats, filterTab, setFilterTab, rel
                 </button>
               </div>
 
-              <div style={{ fontSize: 12.5, fontWeight: 800, color: "#334155" }}>
+              <div style={{ fontSize: 12.5, fontWeight: 900, color: "#334155" }}>
                 Selected: <b>{selectedIds.length}</b>
               </div>
             </div>
@@ -1485,12 +1613,12 @@ function ScreensAndLedWallsWorkspace({ data, stats, filterTab, setFilterTab, rel
           <div style={styles.inspectorTopBox}>
             <div style={styles.playerPreviewScreen}>
               <div style={{ fontSize: 11, fontWeight: 900, color: "#fde047" }}>▶ TFT ADS PLAYER</div>
-              <div style={{ fontSize: 10.5, fontWeight: 800, color: "#e2e8f0", marginTop: 4 }}>
+              <div style={{ fontSize: 10.5, fontWeight: 900, color: "#e2e8f0", marginTop: 4 }}>
                 Vol: {selectedDevice?.volume ?? 4}%
               </div>
             </div>
 
-            <div style={{ fontSize: 11.5, fontWeight: 700, lineHeight: 1.55, color: "#334155", flex: 1 }}>
+            <div style={{ fontSize: 11.5, fontWeight: 800, lineHeight: 1.55, color: "#334155", flex: 1 }}>
               <div><b>Type</b> : {selectedDevice?.screenType || selectedDevice?.type || "Android TV"}</div>
               <div><b>Area</b> : {selectedDeviceArea.name || selectedDevice?.area_name || "--"}</div>
               <div><b>Client</b> : {selectedDevice?.clientName || "--"}</div>
@@ -1515,7 +1643,7 @@ function ScreensAndLedWallsWorkspace({ data, stats, filterTab, setFilterTab, rel
           </div>
 
           {inspectorTab === "Overview" && (
-            <div style={{ fontSize: 12, fontWeight: 700, display: "flex", flexDirection: "column", gap: 6, marginBottom: 12 }}>
+            <div style={{ fontSize: 12, fontWeight: 800, display: "flex", flexDirection: "column", gap: 6, marginBottom: 12 }}>
               <div style={styles.inspMetaRow}>
                 <span>Total Ads</span>
                 <strong>: {ads.length}</strong>
@@ -1536,21 +1664,21 @@ function ScreensAndLedWallsWorkspace({ data, stats, filterTab, setFilterTab, rel
           )}
 
           {inspectorTab === "Playback" && (
-            <div style={{ fontSize: 12, fontWeight: 700, marginBottom: 12, color: "#334155" }}>
+            <div style={{ fontSize: 12, fontWeight: 800, marginBottom: 12, color: "#334155" }}>
               <div>• Assigned Playlist: <b>{selectedDevicePlaylist?.name || "Default Loop"}</b></div>
               <div>• Total Plays Logged: <b>{(data.playback || []).length}</b></div>
             </div>
           )}
 
           {inspectorTab === "Storage" && (
-            <div style={{ fontSize: 12, fontWeight: 700, marginBottom: 12, color: "#334155" }}>
+            <div style={{ fontSize: 12, fontWeight: 800, marginBottom: 12, color: "#334155" }}>
               <div>• Media Used: <b>{stats.usedGB} GB / {stats.capGB}.00 GB</b></div>
               <div>• Offline Cache: <b>Enabled</b></div>
             </div>
           )}
 
           {inspectorTab === "Remote" && (
-            <div style={{ fontSize: 12, fontWeight: 700, marginBottom: 12, color: "#334155" }}>
+            <div style={{ fontSize: 12, fontWeight: 800, marginBottom: 12, color: "#334155" }}>
               <div>• Screen Power: <b>{selectedDevice?.screenPower === "off" ? "OFF" : "ON"}</b></div>
               <div>• Player URL: <b>{`${getOrigin()}/tv/${selectedDevice?.shortCode || 1}`}</b></div>
             </div>
@@ -1569,7 +1697,7 @@ function ScreensAndLedWallsWorkspace({ data, stats, filterTab, setFilterTab, rel
             </button>
             <button
               type="button"
-              onClick={pushSync}
+              onClick={() => reload()}
               style={{ ...styles.remBtn, background: "#2563eb" }}
             >
               ↻ Sync Now
@@ -1647,6 +1775,67 @@ function ScreensAndLedWallsWorkspace({ data, stats, filterTab, setFilterTab, rel
           </div>
         </div>
       </div>
+
+      {editingDevice && (
+        <div style={styles.modalBackdrop}>
+          <form onSubmit={saveEditedDevice} style={styles.modalCard}>
+            <h3 style={{ margin: "0 0 12px", fontWeight: 900 }}>✏️ Edit Device & Save</h3>
+            <div style={{ display: "flex", flexDirection: "column", gap: 9 }}>
+              <input
+                placeholder="Device Name"
+                value={editingDevice.name}
+                onChange={(e) => setEditingDevice({ ...editingDevice, name: e.target.value })}
+                style={styles.formInput}
+                required
+              />
+              <input
+                placeholder="Device Code"
+                value={editingDevice.shortCode}
+                onChange={(e) => setEditingDevice({ ...editingDevice, shortCode: e.target.value })}
+                style={styles.formInput}
+              />
+              <select
+                value={editingDevice.screenType}
+                onChange={(e) => setEditingDevice({ ...editingDevice, screenType: e.target.value })}
+                style={styles.formInput}
+              >
+                <option value="Android TV">Android TV</option>
+                <option value="Smart TV">Smart TV</option>
+                <option value="LED Wall">LED Wall</option>
+              </select>
+              <input
+                placeholder="Area Name"
+                value={editingDevice.areaName}
+                onChange={(e) => setEditingDevice({ ...editingDevice, areaName: e.target.value })}
+                style={styles.formInput}
+              />
+              <input
+                placeholder="Client Name"
+                value={editingDevice.clientName}
+                onChange={(e) => setEditingDevice({ ...editingDevice, clientName: e.target.value })}
+                style={styles.formInput}
+              />
+              <input
+                type="number"
+                min="0"
+                max="100"
+                placeholder="Volume %"
+                value={editingDevice.volume}
+                onChange={(e) => setEditingDevice({ ...editingDevice, volume: e.target.value })}
+                style={styles.formInput}
+              />
+            </div>
+            <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, marginTop: 14 }}>
+              <button type="button" onClick={() => setEditingDevice(null)} style={styles.btnLight}>
+                Cancel
+              </button>
+              <button type="submit" style={styles.btnGreen}>
+                💾 Save Changes
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
 
       {showAddModal && (
         <div style={styles.modalBackdrop}>
@@ -2170,16 +2359,16 @@ function AreaClientWorkspace({ data, stats, reload }) {
                           }}
                         >
                           <td style={styles.td}>{idx + 1}</td>
-                          <td style={{ ...styles.td, fontWeight: 800, color: "#0f172a" }}>▶ {sc.name}</td>
+                          <td style={{ ...styles.td, fontWeight: 900, color: "#0f172a" }}>▶ {sc.name}</td>
                           <td style={styles.td}>{ar.name || sc.area_name || ""}</td>
                           <td style={styles.td}>{ar.city || sc.city || ""}</td>
                           <td style={styles.td}>{ar.state || sc.state || ""}</td>
-                          <td style={{ ...styles.td, fontWeight: 800 }}>{scAds.length}</td>
-                          <td style={{ ...styles.td, color: "#059669", fontWeight: 800 }}>{act}</td>
-                          <td style={{ ...styles.td, color: "#e11d48", fontWeight: 800 }}>{dis}</td>
+                          <td style={{ ...styles.td, fontWeight: 900 }}>{scAds.length}</td>
+                          <td style={{ ...styles.td, color: "#059669", fontWeight: 900 }}>{act}</td>
+                          <td style={{ ...styles.td, color: "#e11d48", fontWeight: 900 }}>{dis}</td>
                           <td style={styles.td}>₹{totAmt.toLocaleString("en-IN")}</td>
-                          <td style={{ ...styles.td, color: "#059669", fontWeight: 800 }}>₹{pdAmt.toLocaleString("en-IN")}</td>
-                          <td style={{ ...styles.td, color: "#e11d48", fontWeight: 800 }}>₹{pndAmt.toLocaleString("en-IN")}</td>
+                          <td style={{ ...styles.td, color: "#059669", fontWeight: 900 }}>₹{pdAmt.toLocaleString("en-IN")}</td>
+                          <td style={{ ...styles.td, color: "#e11d48", fontWeight: 900 }}>₹{pndAmt.toLocaleString("en-IN")}</td>
                           <td style={styles.td}>
                             <button type="button" onClick={() => setSelectedTvId(sc.id)} style={styles.manageAdsBtn}>
                               ⚙ Manage Ads
@@ -2276,11 +2465,11 @@ function AreaClientWorkspace({ data, stats, reload }) {
                               </span>
                             </div>
                           </td>
-                          <td style={{ ...styles.td, fontWeight: 800, color: "#0f172a" }}>
+                          <td style={{ ...styles.td, fontWeight: 900, color: "#0f172a" }}>
                             {ad.name || ad.ad_title}
                           </td>
                           <td style={styles.td}>{ad.clientName || ad.client_name || ""}</td>
-                          <td style={{ ...styles.td, fontFamily: "monospace", fontWeight: 800 }}>
+                          <td style={{ ...styles.td, fontFamily: "monospace", fontWeight: 900 }}>
                             {formatHMS(ad.duration || ad.duration_seconds || 0)}
                           </td>
                           <td style={styles.td}>🔊 {ad.audio_volume ?? 4}%</td>
@@ -2328,7 +2517,7 @@ function AreaClientWorkspace({ data, stats, reload }) {
                                 type="button"
                                 onClick={() => openEditAdModal(ad)}
                                 style={{ ...styles.miniActBtn, background: "#f59e0b" }}
-                                title="Replace Media"
+                                title="Change / Replace Media"
                               >
                                 🔄
                               </button>
@@ -2374,7 +2563,7 @@ function AreaClientWorkspace({ data, stats, reload }) {
                 </button>
               </div>
 
-              <div style={{ fontSize: 12.5, fontWeight: 800, color: "#334155" }}>
+              <div style={{ fontSize: 12.5, fontWeight: 900, color: "#334155" }}>
                 Selected: <b>{selectedRowIds.length}</b> &nbsp; Total Ads: <b>{tvAds.length}</b>
               </div>
             </div>
@@ -2406,7 +2595,7 @@ function AreaClientWorkspace({ data, stats, reload }) {
             ) : (
               <>
                 <div style={{ fontSize: 22 }}>☁️</div>
-                <div style={{ fontSize: 13, fontWeight: 800, color: "#1e293b" }}>Upload Video / Image</div>
+                <div style={{ fontSize: 13, fontWeight: 900, color: "#1e293b" }}>Upload Video / Image</div>
                 <div style={{ fontSize: 10.5, fontWeight: 700, color: "#64748b", marginBottom: 8 }}>
                   MP4, MOV, MKV, AVI, WEBM, JPG, PNG, GIF etc.
                 </div>
@@ -2422,7 +2611,7 @@ function AreaClientWorkspace({ data, stats, reload }) {
                 onChange={(e) => handleChooseFile(e.target.files?.[0])}
               />
             </label>
-            <div style={{ fontSize: 11, color: "#2563eb", marginTop: 6, fontWeight: 800 }}>
+            <div style={{ fontSize: 11, color: "#2563eb", marginTop: 6, fontWeight: 900 }}>
               {adForm.file ? `Selected: ${adForm.file.name}` : "or Drag & Drop Here"}
             </div>
           </div>
@@ -2521,7 +2710,7 @@ function AreaClientWorkspace({ data, stats, reload }) {
           </div>
 
           <div style={{ marginTop: 10 }}>
-            <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11.5, fontWeight: 800, color: "#334155" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11.5, fontWeight: 900, color: "#334155" }}>
               <span>🔊 Audio Sound (0–100%)</span>
               <span style={{ color: "#2563eb" }}>{adForm.audioVolume}%</span>
             </div>
@@ -2536,10 +2725,10 @@ function AreaClientWorkspace({ data, stats, reload }) {
           </div>
 
           <div style={styles.paymentBox}>
-            <div style={{ fontSize: 12, fontWeight: 800, color: "#1e293b", marginBottom: 6 }}>💰 Payment Details (₹)</div>
+            <div style={{ fontSize: 12, fontWeight: 900, color: "#1e293b", marginBottom: 6 }}>💰 Payment Details (₹)</div>
             <div style={styles.formGrid3}>
               <div>
-                <div style={{ fontSize: 10.5, fontWeight: 700, color: "#64748b" }}>Total</div>
+                <div style={{ fontSize: 10.5, fontWeight: 800, color: "#64748b" }}>Total</div>
                 <input
                   type="number"
                   value={adForm.totalAmount}
@@ -2548,7 +2737,7 @@ function AreaClientWorkspace({ data, stats, reload }) {
                 />
               </div>
               <div>
-                <div style={{ fontSize: 10.5, fontWeight: 700, color: "#059669" }}>Paid</div>
+                <div style={{ fontSize: 10.5, fontWeight: 800, color: "#059669" }}>Paid</div>
                 <input
                   type="number"
                   value={adForm.paidAmount}
@@ -2557,7 +2746,7 @@ function AreaClientWorkspace({ data, stats, reload }) {
                 />
               </div>
               <div>
-                <div style={{ fontSize: 10.5, fontWeight: 700, color: "#e11d48" }}>Pending</div>
+                <div style={{ fontSize: 10.5, fontWeight: 800, color: "#e11d48" }}>Pending</div>
                 <input
                   type="number"
                   readOnly
@@ -2652,7 +2841,7 @@ function AreaClientWorkspace({ data, stats, reload }) {
             </div>
           </div>
 
-          <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11, fontWeight: 700, color: "#334155", marginTop: 10 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11, fontWeight: 800, color: "#334155", marginTop: 10 }}>
             <label style={{ display: "flex", alignItems: "center", gap: 4, cursor: "pointer" }}>
               <input
                 type="checkbox"
@@ -2791,7 +2980,7 @@ function AreaClientWorkspace({ data, stats, reload }) {
             </div>
 
             <div style={{ marginTop: 8 }}>
-              <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11.5, fontWeight: 800 }}>
+              <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11.5, fontWeight: 900 }}>
                 <span>🔊 Audio Sound (0–100%)</span>
                 <span>{editingAd.audioVolume}%</span>
               </div>
@@ -2808,7 +2997,7 @@ function AreaClientWorkspace({ data, stats, reload }) {
             <div style={styles.paymentBox}>
               <div style={styles.formGrid3}>
                 <div>
-                  <div style={{ fontSize: 10.5, fontWeight: 700, color: "#64748b" }}>Total ₹</div>
+                  <div style={{ fontSize: 10.5, fontWeight: 800, color: "#64748b" }}>Total ₹</div>
                   <input
                     type="number"
                     value={editingAd.totalAmount}
@@ -2817,7 +3006,7 @@ function AreaClientWorkspace({ data, stats, reload }) {
                   />
                 </div>
                 <div>
-                  <div style={{ fontSize: 10.5, fontWeight: 700, color: "#059669" }}>Paid ₹</div>
+                  <div style={{ fontSize: 10.5, fontWeight: 800, color: "#059669" }}>Paid ₹</div>
                   <input
                     type="number"
                     value={editingAd.paidAmount}
@@ -2826,7 +3015,7 @@ function AreaClientWorkspace({ data, stats, reload }) {
                   />
                 </div>
                 <div>
-                  <div style={{ fontSize: 10.5, fontWeight: 700, color: "#e11d48" }}>Pending ₹</div>
+                  <div style={{ fontSize: 10.5, fontWeight: 800, color: "#e11d48" }}>Pending ₹</div>
                   <input
                     type="number"
                     readOnly
@@ -3016,7 +3205,7 @@ function LoginScreen({ onSuccess }) {
       <form onSubmit={handleLogin} style={styles.loginCard}>
         <img src={TFT_LOGO} alt="TFT" style={{ width: 58, height: 58, borderRadius: 14, margin: "0 auto 10px", display: "block" }} />
         <h2 style={{ margin: "0 0 4px", textAlign: "center", fontWeight: 900, color: "#0f172a" }}>TFT ADS MANAGER PRO</h2>
-        <p style={{ margin: "0 0 18px", textAlign: "center", fontSize: 13, fontWeight: 700, color: "#64748b" }}>
+        <p style={{ margin: "0 0 18px", textAlign: "center", fontSize: 13, fontWeight: 800, color: "#64748b" }}>
           TV Advertisement Management System
         </p>
 
@@ -3045,7 +3234,7 @@ function LoginScreen({ onSuccess }) {
         />
 
         {error && (
-          <div style={{ padding: 10, background: "#fee2e2", color: "#991b1b", borderRadius: 8, fontSize: 12.5, fontWeight: 700, marginBottom: 12 }}>
+          <div style={{ padding: 10, background: "#fee2e2", color: "#991b1b", borderRadius: 8, fontSize: 12.5, fontWeight: 800, marginBottom: 12 }}>
             {error}
           </div>
         )}
@@ -3061,7 +3250,7 @@ function LoginScreen({ onSuccess }) {
 const styles = {
   shell: { display: "flex", minHeight: "100vh", background: "#eaf2fc" },
   sidebar: {
-    width: 232,
+    width: 244,
     flexShrink: 0,
     background: "linear-gradient(180deg, #0952c8 0%, #172554 100%)",
     color: "#ffffff",
@@ -3075,64 +3264,72 @@ const styles = {
     display: "flex",
     alignItems: "center",
     gap: 10,
-    padding: "4px 6px 12px",
+    padding: "4px 6px 10px",
     borderBottom: "1px solid rgba(255,255,255,0.16)",
   },
-  brandLogo: { width: 40, height: 40, borderRadius: "50%", background: "#fff", padding: 2 },
-  brandTitle: { fontSize: 15.5, fontWeight: 900, letterSpacing: 0.4, color: "#fff" },
-  brandSub: { fontSize: 10.5, fontWeight: 800, color: "#fde047", letterSpacing: 1 },
-  navList: { display: "flex", flexDirection: "column", gap: 3, marginTop: 8, overflowY: "auto" },
+  brandLogo: { width: 38, height: 38, borderRadius: "50%", background: "#fff", padding: 2 },
+  brandTitle: { fontSize: 15, fontWeight: 900, letterSpacing: 0.4, color: "#fff" },
+  brandSub: { fontSize: 10, fontWeight: 900, color: "#fde047", letterSpacing: 1 },
+  quickSwitchGroup: {
+    display: "flex",
+    flexDirection: "column",
+    gap: 4,
+    marginTop: 8,
+    paddingBottom: 8,
+    borderBottom: "1px solid rgba(255,255,255,0.16)",
+  },
+  wsBtn: {
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "space-between",
+    width: "100%",
+    padding: "7px 10px",
+    borderRadius: 8,
+    border: "none",
+    background: "rgba(255,255,255,0.08)",
+    color: "#ffffff",
+    fontSize: 12,
+    fontWeight: 800,
+    cursor: "pointer",
+    textAlign: "left",
+  },
+  wsBtnActive: {
+    background: "#ffffff",
+    color: "#0b57d0",
+    fontWeight: 900,
+  },
+  catSidebarTitle: {
+    fontSize: 10,
+    fontWeight: 900,
+    color: "#fde047",
+    letterSpacing: 0.8,
+    padding: "8px 8px 4px",
+  },
+  navList: { display: "flex", flexDirection: "column", gap: 2, overflowY: "auto", flex: 1 },
   navItem: {
     display: "flex",
     alignItems: "center",
     justifyContent: "space-between",
     width: "100%",
-    padding: "8.5px 10px",
-    borderRadius: 9,
+    padding: "6.5px 9px",
+    borderRadius: 8,
     border: "none",
     background: "transparent",
-    color: "#e2e8f0",
-    fontSize: 13,
-    fontWeight: 700,
+    color: "#f1f5f9",
+    fontSize: 12,
+    fontWeight: 800,
     cursor: "pointer",
     textAlign: "left",
   },
   navItemActive: {
-    background: "#ffffff",
-    color: "#0b57d0",
-    fontWeight: 900,
-    boxShadow: "0 4px 12px rgba(0,0,0,0.14)",
-  },
-  subNavBox: {
-    marginLeft: 10,
-    paddingLeft: 8,
-    borderLeft: "1px solid rgba(255,255,255,0.22)",
-    display: "flex",
-    flexDirection: "column",
-    gap: 1.5,
-    marginBottom: 6,
-  },
-  subNavItem: {
-    width: "100%",
-    padding: "4px 8px",
-    borderRadius: 6,
-    border: "none",
-    background: "transparent",
-    color: "#e2e8f0",
-    fontSize: 11.5,
-    fontWeight: 700,
-    cursor: "pointer",
-    textAlign: "left",
-  },
-  subNavItemActive: {
-    background: "rgba(255,255,255,0.2)",
+    background: "rgba(255,255,255,0.22)",
     color: "#fde047",
     fontWeight: 900,
   },
   newBadge: {
     background: "#ef4444",
     color: "#fff",
-    fontSize: 9.5,
+    fontSize: 9,
     fontWeight: 900,
     padding: "2px 6px",
     borderRadius: 6,
@@ -3143,9 +3340,9 @@ const styles = {
     padding: "8px 10px",
     borderRadius: 8,
     border: "none",
-    background: "rgba(255,255,255,0.12)",
+    background: "rgba(255,255,255,0.14)",
     color: "#fff",
-    fontWeight: 800,
+    fontWeight: 900,
     fontSize: 12.5,
     cursor: "pointer",
   },
@@ -3228,7 +3425,7 @@ const styles = {
     alignItems: "center",
     gap: 3,
     fontSize: 11.5,
-    fontWeight: 800,
+    fontWeight: 900,
     color: "#1e293b",
     cursor: "pointer",
   },
@@ -3238,7 +3435,7 @@ const styles = {
     borderRadius: 8,
     padding: "7px 8px",
     fontSize: 11.5,
-    fontWeight: 800,
+    fontWeight: 900,
     color: "#1e293b",
     cursor: "pointer",
   },
@@ -3275,7 +3472,7 @@ const styles = {
     padding: "2px 8px",
     borderRadius: 6,
     fontSize: 11,
-    fontWeight: 800,
+    fontWeight: 900,
   },
   inspectorTopBox: {
     display: "flex",
@@ -3314,7 +3511,7 @@ const styles = {
     padding: "5px 4px",
     borderRadius: 6,
     fontSize: 11,
-    fontWeight: 800,
+    fontWeight: 900,
     color: "#475569",
     cursor: "pointer",
   },
@@ -3339,7 +3536,7 @@ const styles = {
     borderRadius: 8,
     padding: "8px 5px",
     fontSize: 10.5,
-    fontWeight: 800,
+    fontWeight: 900,
     cursor: "pointer",
   },
   kpiGrid5: {
@@ -3367,9 +3564,9 @@ const styles = {
     fontSize: 20,
     flexShrink: 0,
   },
-  kpiLabel: { fontSize: 12.5, fontWeight: 800, opacity: 0.98 },
+  kpiLabel: { fontSize: 12.5, fontWeight: 900, opacity: 0.98 },
   kpiValue: { fontSize: 27, fontWeight: 900, lineHeight: 1.15, marginTop: 2 },
-  kpiSub: { fontSize: 11, fontWeight: 700, opacity: 0.94, marginTop: 2 },
+  kpiSub: { fontSize: 11, fontWeight: 800, opacity: 0.94, marginTop: 2 },
   twoColRow: {
     display: "grid",
     gridTemplateColumns: "repeat(auto-fit, minmax(340px, 1fr))",
@@ -3409,8 +3606,8 @@ const styles = {
   },
   serverInfoList: { display: "flex", flexDirection: "column", gap: 7, flex: 1 },
   infoRow: { display: "flex", justifyContent: "space-between", fontSize: 13, gap: 8 },
-  infoKey: { color: "#475569", fontWeight: 700 },
-  infoVal: { color: "#0f172a", fontWeight: 800 },
+  infoKey: { color: "#475569", fontWeight: 800 },
+  infoVal: { color: "#0f172a", fontWeight: 900 },
   serverRackGraphic: {
     width: 70,
     background: "#e0f2fe",
@@ -3483,7 +3680,7 @@ const styles = {
     padding: "8px 14px",
     borderRadius: 9,
     fontSize: 12,
-    fontWeight: 800,
+    fontWeight: 900,
     cursor: "pointer",
     boxShadow: "0 3px 8px rgba(15,23,42,0.12)",
   },
@@ -3496,7 +3693,7 @@ const styles = {
     background: "transparent",
     border: "none",
     color: "#2563eb",
-    fontWeight: 800,
+    fontWeight: 900,
     fontSize: 12.5,
     cursor: "pointer",
   },
@@ -3504,7 +3701,7 @@ const styles = {
   thRow: { background: "#f8fafc", borderBottom: "1.5px solid #cbd5e1" },
   th: { padding: "9px 8px", textAlign: "left", color: "#334155", fontWeight: 900, whiteSpace: "nowrap" },
   tr: { borderBottom: "1px solid #e2e8f0" },
-  td: { padding: "8.5px 8px", color: "#1e293b", fontWeight: 700, whiteSpace: "nowrap" },
+  td: { padding: "8.5px 8px", color: "#1e293b", fontWeight: 800, whiteSpace: "nowrap" },
   activeBadge: {
     background: "#dcfce7",
     color: "#15803d",
@@ -3519,7 +3716,7 @@ const styles = {
     borderRadius: 6,
     padding: "4px 6px",
     fontSize: 11,
-    fontWeight: 800,
+    fontWeight: 900,
     cursor: "pointer",
   },
   smoothBanner: {
@@ -3529,7 +3726,7 @@ const styles = {
     borderRadius: 10,
     padding: "9px 12px",
     fontSize: 12.5,
-    fontWeight: 800,
+    fontWeight: 900,
   },
   kpiGrid6: {
     display: "grid",
@@ -3542,7 +3739,7 @@ const styles = {
     color: "#ffffff",
     boxShadow: "0 4px 12px rgba(15,23,42,0.1)",
   },
-  smallKpiLabel: { fontSize: 11.5, fontWeight: 800, opacity: 0.98 },
+  smallKpiLabel: { fontSize: 11.5, fontWeight: 900, opacity: 0.98 },
   smallKpiVal: { fontSize: 20, fontWeight: 900, marginTop: 2 },
   areaSplitLayout: {
     display: "grid",
@@ -3555,7 +3752,7 @@ const styles = {
     borderRadius: 8,
     border: "1.5px solid #94a3b8",
     fontSize: 12,
-    fontWeight: 700,
+    fontWeight: 800,
     minWidth: 185,
   },
   btnSlate: {
@@ -3565,7 +3762,7 @@ const styles = {
     background: "#f8fafc",
     color: "#0f172a",
     fontSize: 12,
-    fontWeight: 800,
+    fontWeight: 900,
     cursor: "pointer",
   },
   btnGreen: {
@@ -3575,7 +3772,7 @@ const styles = {
     background: "#059669",
     color: "#ffffff",
     fontSize: 12,
-    fontWeight: 800,
+    fontWeight: 900,
     cursor: "pointer",
   },
   btnBlue: {
@@ -3585,7 +3782,7 @@ const styles = {
     background: "#2563eb",
     color: "#ffffff",
     fontSize: 12,
-    fontWeight: 800,
+    fontWeight: 900,
     cursor: "pointer",
   },
   btnLight: {
@@ -3595,7 +3792,7 @@ const styles = {
     background: "#ffffff",
     color: "#1e293b",
     fontSize: 11.5,
-    fontWeight: 800,
+    fontWeight: 900,
     cursor: "pointer",
   },
   manageAdsBtn: {
@@ -3605,7 +3802,7 @@ const styles = {
     background: "#2563eb",
     color: "#ffffff",
     fontSize: 11,
-    fontWeight: 800,
+    fontWeight: 900,
     cursor: "pointer",
   },
   thumbBox: {
@@ -3619,14 +3816,14 @@ const styles = {
     justifyContent: "space-between",
     padding: "0 6px",
     fontSize: 10,
-    fontWeight: 800,
+    fontWeight: 900,
   },
   thumbTime: {
     background: "rgba(0,0,0,0.65)",
     padding: "1px 4px",
     borderRadius: 4,
     fontSize: 9.5,
-    fontWeight: 800,
+    fontWeight: 900,
   },
   payPill: {
     padding: "2px 8px",
@@ -3659,7 +3856,7 @@ const styles = {
     gap: 10,
     marginTop: 12,
     paddingTop: 10,
-    borderTop: "1px solid #cbd5e1",
+    borderTop: "1.5px solid #cbd5e1",
   },
   rightFormCard: {
     background: "#ffffff",
@@ -3694,19 +3891,19 @@ const styles = {
     padding: "6px 14px",
     borderRadius: 7,
     fontSize: 12,
-    fontWeight: 800,
+    fontWeight: 900,
     cursor: "pointer",
   },
   formGrid2: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginTop: 8 },
   formGrid3: { display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 6 },
-  formLbl: { display: "block", fontSize: 11.5, fontWeight: 800, color: "#1e293b", marginBottom: 3 },
+  formLbl: { display: "block", fontSize: 11.5, fontWeight: 900, color: "#1e293b", marginBottom: 3 },
   formInput: {
     width: "100%",
     padding: "7px 9px",
     borderRadius: 7,
     border: "1.5px solid #94a3b8",
     fontSize: 12,
-    fontWeight: 700,
+    fontWeight: 800,
     color: "#0f172a",
   },
   paymentBox: {
@@ -3731,7 +3928,7 @@ const styles = {
     borderRadius: 6,
     border: "1.5px solid #94a3b8",
     fontSize: 10.5,
-    fontWeight: 700,
+    fontWeight: 800,
     marginTop: 2,
   },
   autoChip: {
@@ -3740,7 +3937,7 @@ const styles = {
     borderRadius: 6,
     padding: "2px 7px",
     fontSize: 10.5,
-    fontWeight: 800,
+    fontWeight: 900,
     cursor: "pointer",
   },
   hmsInput: {
@@ -3770,7 +3967,7 @@ const styles = {
     background: "#f8fafc",
     color: "#334155",
     fontSize: 12,
-    fontWeight: 800,
+    fontWeight: 900,
     cursor: "pointer",
   },
   centerBox: {
