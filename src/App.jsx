@@ -245,7 +245,6 @@ export default function App() {
         }
       `}</style>
 
-      {/* DARK NAVY BLUE SIDEBAR */}
       <aside style={styles.sidebar}>
         <div>
           <div style={styles.brandBox}>
@@ -294,9 +293,7 @@ export default function App() {
         </div>
       </aside>
 
-      {/* MAIN WORKSPACE */}
       <div style={styles.mainArea}>
-        {/* BLUE & PURPLE GRADIENT TOP HEADER */}
         <header style={styles.topHeader}>
           <div>
             <h1 style={styles.headerTitle}>{pageMeta.title}</h1>
@@ -327,15 +324,7 @@ export default function App() {
             />
           )}
 
-          {page === "tft_ads_manager" && (
-            <TftAdsManagerModule
-              data={data}
-              onReload={() => loadState(true)}
-              onNavigatePage={(targetPage) => setPage(targetPage)}
-            />
-          )}
-
-          {page !== "dashboard" && page !== "tft_ads_manager" && (
+          {page !== "dashboard" && (
             <TftAdsManagerModule
               data={data}
               onReload={() => loadState(true)}
@@ -517,7 +506,7 @@ function DashboardOverview({ data, stats, setPage, reload }) {
                   </tr>
                 ) : (
                   recentAds.map((ad, i) => (
-                    <tr key={ad.id || i} style={mStyles.trBody}>
+                    <tr key={ad.id || i} style={styles.tr}>
                       <td style={styles.td}>{i + 1}</td>
                       <td style={{ ...styles.td, fontWeight: 800, color: "#0f172a" }}>
                         {ad.name || ad.ad_title || ""}
@@ -909,6 +898,7 @@ const styles = {
   table: { width: "100%", borderCollapse: "collapse", fontSize: 12.5 },
   thRow: { background: "#f8fafc", borderBottom: "1.5px solid #e2e8f0" },
   th: { padding: "8px", textAlign: "left", color: "#475569", fontWeight: 800, whiteSpace: "nowrap" },
+  tr: { borderBottom: "1px solid #f1f5f9" },
   td: { padding: "8px", color: "#334155", fontWeight: 700, whiteSpace: "nowrap" },
   activeBadge: {
     background: "#dcfce7",
