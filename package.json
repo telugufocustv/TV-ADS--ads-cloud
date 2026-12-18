@@ -1,38 +1,19 @@
 {
-  "name": "tv-ad-manager-pro-all-in-one",
-  "version": "4.2.0",
-  "private": true,
-  "type": "module",
+  "name": "telugu-focus-tv-ads-controller-web",
+  "version": "2.0.0",
+  "description": "TELUGU FOCUS TV ADS CONTROLLER - Web Hosting Dashboard, Player & Real-Time <3s Sync API",
+  "main": "server.js",
   "scripts": {
-    "dev": "node dev-runner.mjs",
-    "server": "node server.js",
-    "build": "vite build",
     "start": "node server.js",
-    "build:web": "vite build",
-    "android:init": "npx cap add android",
-    "android:sync": "npx cap sync android",
-    "android:debug": "npx cap sync android && cd android && gradlew.bat assembleDebug",
-    "build:apk": "npm run build:web && npx cap sync android && cd android && gradlew.bat assembleDebug",
-    "build:all": "npm run build:web && npx cap sync android"
+    "dev": "node server.js"
   },
   "dependencies": {
-    "@capacitor/android": "^7.6.9",
-    "@capacitor/core": "^7.6.9",
-    "axios": "^1.22.0",
     "cors": "^2.8.5",
-    "express": "^5.1.0",
-    "jsonwebtoken": "^9.0.2",
-    "multer": "^2.0.2",
-    "react": "^19.1.1",
-    "react-dom": "^19.1.1"
+    "express": "^4.19.2",
+    "multer": "^1.4.5-lts.1",
+    "ws": "^8.17.1"
   },
-  "devDependencies": {
-    "@capacitor/cli": "^7.6.9",
-    "@vitejs/plugin-react": "^5.0.4",
-    "concurrently": "^9.2.1",
-    "electron": "^45.7.0",
-    "electron-builder": "^26.18.0",
-    "typescript": "^7.0.2",
-    "vite": "^7.1.5"
+  "engines": {
+    "node": ">=18.0.0"
   }
 }
